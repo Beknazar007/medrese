@@ -32,7 +32,7 @@ import {
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "../context/ConfirmContext";
 import { useSingleFlight } from "../hooks/useSingleFlight";
@@ -122,6 +122,9 @@ interface Props<T extends { id: number }> {
   deleteConfirmText?: string;
   /** On wide screens, show "Edit" / "Delete" as labelled buttons rather than bare icons. */
   labeledActions?: boolean;
+  /** Fetches the full record when the edit form opens, for image fields the list may not carry
+   *  (student photos). Other fields keep the list's values. */
+  loadRow?: (row: T) => Promise<T>;
 }
 
 function isBlank(value: unknown): boolean {
@@ -148,6 +151,7 @@ export default function EntityCrudPage<T extends { id: number }>({
   validate,
   deleteConfirmText,
   labeledActions = false,
+  loadRow,
 }: Props<T>) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -183,21 +187,69 @@ export default function EntityCrudPage<T extends { id: number }>({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [snackbar, setSnackbar] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  // Image fields the user picked or removed in this form. Only those go into an update: the list may
+  // come without photos, and sending the untouched value would write `photo: null` over a real photo.
+  const [touchedImages, setTouchedImages] = useState<Set<string>>(() => new Set());
+  // The same set for the loadRow answer, which arrives after the render that started it.
+  const touchedRef = useRef<Set<string>>(new Set());
+  const [loadingFullRow, setLoadingFullRow] = useState(false);
+  // Which open of the form a loadRow answer belongs to: a late answer for a closed or other row is dropped.
+  const loadToken = useRef(0);
+
+  const imageFields = fields.filter((f) => f.type === "image");
 
   function openCreate() {
+    loadToken.current += 1;
     setEditingRow(null);
     setFormValues({ ...defaultValues });
     setFormError(null);
     setFieldErrors({});
+    touchedRef.current = new Set();
+    setTouchedImages(new Set());
+    setLoadingFullRow(false);
     setDialogOpen(true);
   }
 
   function openEdit(row: T) {
+    const token = ++loadToken.current;
     setEditingRow(row);
     setFormValues({ ...row });
     setFormError(null);
     setFieldErrors({});
+    touchedRef.current = new Set();
+    setTouchedImages(new Set());
     setDialogOpen(true);
+    if (!loadRow || imageFields.length === 0) {
+      setLoadingFullRow(false);
+      return;
+    }
+    setLoadingFullRow(true);
+    loadRow(row)
+      .then((full) => {
+        if (loadToken.current !== token) return;
+        // Only image fields the user has not changed meanwhile; the rest stay as typed.
+        setFormValues((prev) => {
+          const next = { ...prev };
+          for (const f of imageFields) {
+            if (!touchedRef.current.has(f.name)) next[f.name] = (full as Record<string, unknown>)[f.name] ?? null;
+          }
+          return next;
+        });
+      })
+      .catch(() => {
+        if (loadToken.current !== token) return;
+        // Without the full record the photo is neither shown nor sent; the other fields still save.
+        setFormValues((prev) => {
+          const next = { ...prev };
+          for (const f of imageFields) {
+            if (!touchedRef.current.has(f.name)) next[f.name] = null;
+          }
+          return next;
+        });
+      })
+      .finally(() => {
+        if (loadToken.current === token) setLoadingFullRow(false);
+      });
   }
 
   function closeDialog() {
@@ -294,6 +346,7 @@ export default function EntityCrudPage<T extends { id: number }>({
       const payload: Record<string, unknown> = {};
       for (const field of fields) {
         if (!isFieldShown(field)) continue;
+        if (editingRow && field.type === "image" && !touchedImages.has(field.name)) continue;
         const raw = formValues[field.name];
         // A switch is saved exactly as it is shown: an untouched one is off, not "unknown".
         if (field.type === "checkbox") payload[field.name] = Boolean(raw);
@@ -303,6 +356,12 @@ export default function EntityCrudPage<T extends { id: number }>({
       if (editingRow) await updateMutation.mutateAsync(payload).catch(() => {});
       else await createMutation.mutateAsync(payload).catch(() => {});
     });
+  }
+
+  function setImage(name: string, value: string | null) {
+    touchedRef.current.add(name);
+    setTouchedImages(new Set(touchedRef.current));
+    setField(name, value);
   }
 
   function setField(name: string, value: unknown) {
@@ -635,9 +694,15 @@ export default function EntityCrudPage<T extends { id: number }>({
 
             if (field.type === "image") {
               const photoValue = typeof value === "string" && value ? value : null;
+              // The full record is still on its way: a placeholder, not a stale or missing photo.
+              const waiting = loadingFullRow && !touchedImages.has(field.name);
               return (
                 <Box key={field.name} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                  <Avatar src={photoValue ?? undefined} sx={{ width: 64, height: 64 }} />
+                  {waiting ? (
+                    <Skeleton variant="circular" width={64} height={64} />
+                  ) : (
+                    <Avatar src={photoValue ?? undefined} sx={{ width: 64, height: 64 }} />
+                  )}
                   <Button component="label" variant="outlined" size="small">
                     {field.label}
                     <input
@@ -649,12 +714,12 @@ export default function EntityCrudPage<T extends { id: number }>({
                         e.target.value = "";
                         if (!file) return;
                         const dataUrl = await resizeImageToDataUrl(file);
-                        setField(field.name, dataUrl);
+                        setImage(field.name, dataUrl);
                       }}
                     />
                   </Button>
-                  {photoValue && (
-                    <Button size="small" color="error" onClick={() => setField(field.name, null)}>
+                  {photoValue && !waiting && (
+                    <Button size="small" color="error" onClick={() => setImage(field.name, null)}>
                       {t("common.remove")}
                     </Button>
                   )}

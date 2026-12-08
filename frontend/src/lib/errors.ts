@@ -76,6 +76,7 @@ const EXACT_MESSAGE_KEYS: Record<string, string> = {
   "Non-working day not found": "errors.non_working_day_not_found",
   "end_date must not be before start_date": "non_working_days.error_end_before_start",
   "Name must not be empty": "non_working_days.error_name_required",
+  "Photo is too large": "errors.photo_too_large",
 };
 
 const PATTERN_MESSAGE_KEYS: { pattern: RegExp; key: string }[] = [
