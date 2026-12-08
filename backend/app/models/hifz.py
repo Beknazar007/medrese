@@ -22,7 +22,7 @@ class HifzTarget(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
     kind: Mapped[HifzKind] = mapped_column(Enum(HifzKind, name="hifz_kind"), nullable=False)
     juz_from: Mapped[int | None] = mapped_column(Integer, nullable=True)
     juz_to: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -48,7 +48,7 @@ class HifzRecord(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
-    date: Mapped[date] = mapped_column(Date, nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     kind: Mapped[HifzKind] = mapped_column(Enum(HifzKind, name="hifz_kind"), nullable=False)
     score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Free text: a juz number or a note like "5 (Бакара)".
@@ -70,7 +70,7 @@ class HifzExam(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
     date: Mapped[date] = mapped_column(Date, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     juz_from: Mapped[int | None] = mapped_column(Integer, nullable=True)

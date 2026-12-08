@@ -23,7 +23,7 @@ class LessonSession(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     schedule_entry_id: Mapped[int] = mapped_column(ForeignKey("schedule_entries.id"), nullable=False)
-    date: Mapped[date] = mapped_column(Date, nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     # Who actually taught this lesson. Copied from the schedule entry when the lesson is opened
     # and never changed afterwards, so replacing the teacher of an assignment mid-semester
     # leaves already-held lessons (journal, history, monitoring) with the teacher who held them.

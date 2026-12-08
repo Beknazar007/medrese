@@ -13,7 +13,7 @@ class GradeRecord(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("lesson_sessions.id"), nullable=False)
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), nullable=False, index=True)
     score: Mapped[int] = mapped_column(nullable=False)
 
     session: Mapped["LessonSession"] = relationship(back_populates="grade_records")
