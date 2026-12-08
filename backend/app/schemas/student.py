@@ -3,6 +3,8 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator
 
+from app.schemas.photo import PhotoDataUrl
+
 
 def _none_to_true(v: Any) -> Any:
     # A newly enrolled student is active unless explicitly marked otherwise; an untouched
@@ -21,7 +23,7 @@ class StudentCreate(BaseModel):
     guardian_phone: str | None = None
     enrollment_date: date | None = None
     is_active: Annotated[bool, BeforeValidator(_none_to_true)] = True
-    photo: str | None = None
+    photo: PhotoDataUrl | None = None
     bio: str | None = None
 
 
@@ -36,7 +38,7 @@ class StudentUpdate(BaseModel):
     guardian_phone: str | None = None
     enrollment_date: date | None = None
     is_active: bool | None = None
-    photo: str | None = None
+    photo: PhotoDataUrl | None = None
     bio: str | None = None
 
 
