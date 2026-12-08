@@ -36,6 +36,79 @@ jobs:
         env:
           JWT_SECRET_KEY: ci-only-not-a-secret-000000000000000000
 
+  backend-test-postgres:
+    name: backend tests (Postgres)
+    runs-on: ubuntu-24.04
+    # Same suite as above, on the database production runs: catches what SQLite lets through.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medrese
+          POSTGRES_PASSWORD: medrese
+          POSTGRES_DB: medrese_test
+        options: >-
+          --health-cmd "pg_isready -U medrese"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt && pip install --no-deps -e . && pip check
+      - run: pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://medrese:medrese@localhost:5432/medrese_test
+          JWT_SECRET_KEY: ci-only-not-a-secret-000000000000000000
+
+  migrations-postgres:
+    name: migrations up/down/up (Postgres)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medrese
+          POSTGRES_PASSWORD: medrese
+          POSTGRES_DB: medrese_migrations
+        options: >-
+          --health-cmd "pg_isready -U medrese"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+psycopg://medrese:medrese@localhost:5432/medrese_migrations
+      JWT_SECRET_KEY: ci-only-not-a-secret-000000000000000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt && pip install --no-deps -e . && pip check
+      # Separate steps so the log shows which direction broke. Every downgrade must leave an empty
+      # database the next upgrade can build on (leftover enum types used to break this).
+      - run: alembic upgrade head
+      - run: alembic downgrade base
+      - run: alembic upgrade head
+      # Models and migrations must agree; a model change without a migration fails here.
+      - run: alembic check
+
   frontend-build:
     name: frontend lint + build
     runs-on: ubuntu-24.04
