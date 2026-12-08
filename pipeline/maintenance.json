@@ -1,0 +1,57 @@
+{
+  "feature": "maintenance",
+  "title": "Обслуживание и надёжность",
+  "branch": "feature/maintenance",
+  "next": "verifier",
+  "waiting_for": null,
+  "review_iteration": 0,
+  "verify_attempt": {
+    "developer": 0,
+    "qa": 0,
+    "video-producer": 0
+  },
+  "version": null,
+  "artifacts": {
+    "spec": "specs/maintenance.md",
+    "plan": "specs/maintenance.plan.md",
+    "review": null,
+    "e2e": [],
+    "user_guide": [],
+    "scenario": null,
+    "videos": null,
+    "verify": null,
+    "code": "branch feature/maintenance (backend/, frontend/src/, e2e/fixtures/, e2e/tests/{monitoring-accuracy,ux-fixes,ux-fixes-2}, .github/workflows/ci.yml, CLAUDE.md, .gitignore)"
+  },
+  "history": [
+    {
+      "agent": "human",
+      "at": "2026-12-07T12:00+06:00",
+      "result": "запрос: «то что ещё не сделано — сделай всё». Стенд e2e с датами от «сегодня»; права декана на /dashboard/workload и /dashboard/unassigned-subjects; замечания ревью monitoring-accuracy №1 (фильтр декана после замены учителя из другой кафедры) и №3 (хелпер семестра в core/deps); /health с проверкой базы; закреплённые версии Python-библиотек; тесты бэкенда и миграции upgrade→downgrade→upgrade на Postgres в CI; список учителей без N+1; индексы для выборок по ученику и дате; лимит размера фото ученика и фото не в списке; удалить мёртвые файлы (egg-info, hero.png, react.svg, шаблонный frontend/README.md).",
+      "next": "pm"
+    },
+    {
+      "agent": "pm",
+      "at": "2026-12-07T14:00+06:00",
+      "result": "спека-черновик specs/maintenance.md: 12 разделов критериев (права декана на /dashboard, фильтр мониторинга после замены, сообщения об ошибках 403/сбой на /monitoring и /dashboard — добавлено по просьбе координатора, /health с БД, lock-файл, Postgres и миграции в CI, N+1 /teachers, индексы, лимит и вынос фото ученика, стенд e2e от сегодня, мёртвые файлы); 12 открытых вопросов, главный — риск стереть фото при выкатке (№4)",
+      "next": "spec_approval → architect"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-08T10:00+06:00",
+      "result": "spec_approval открыты: «утверждено», открытые вопросы — по рекомендуемым ответам",
+      "next": "architect"
+    },
+    {
+      "agent": "architect",
+      "at": "2026-12-08T12:00+06:00",
+      "result": "план specs/maintenance.plan.md: 15 шагов; одна миграция (9 индексов, ни один не вычеркнут; туда же — расхождения alembic check); requirements*.txt через uv pip compile --universal; CI: backend-test-postgres + migrations-postgres (up/down/up + alembic check); dashboard на department_scope, get_semester_or_404 в core/deps; фильтр мониторинга декана по ответственному учителю (подзапросы); /health select(1) с таймаутом 3 с в потоке; фото — лимит 200000 и префикс (ученик и учитель), форма шлёт photo только при изменении, вынос из списка (9.4) — следующим релизом; стенд e2e от сегодня через e2e/fixtures/stand_dates.py + JSON; LoadErrorAlert/NoDepartmentAlert на /monitoring и /dashboard. Конфликты с security расписаны (ci.yml, pyproject/requirements, down_revision миграции, errors.ts, seed/users). Объём L",
+      "next": "developer"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-08T21:49+06:00",
+      "result": "шаги 1–15 плана, 15 коммитов (7ab089a…33cc622): requirements*.txt (uv --universal), Dockerfile/CI из файла версий; conftest с TEST_DATABASE_URL + db_guard; починены downgrade старых миграций (enum-типы в 8716601d4451 и 26e0cf631433); CI backend-test-postgres и migrations-postgres на postgres:18 (по указанию координатора, план — 16); миграция 9fb20d5cf6d7 (9 индексов), alembic check чист; dashboard на department_scope, get_semester_or_404 в core/deps; фильтр мониторинга декана по ответственному учителю; /teachers без N+1; /health с select(1) и таймаутом 3 с; лимит/формат фото ученика и учителя; стенд e2e от сегодня (stand_dates.py + JSON, dean_nodep); LoadErrorAlert/NoDepartmentAlert на /monitoring и /dashboard; форма ученика не стирает фото, аватары инициалами; удалены мёртвые файлы. pytest SQLite 254 passed, Postgres 16 и 18 — 254 passed (0 пропусков), lint ok, build ok, e2e 200 passed / 48 skipped / 0 failed (как база на main)",
+      "next": "verifier (режим developer)"
+    }
+  ]
+}
