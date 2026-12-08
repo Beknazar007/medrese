@@ -2,8 +2,8 @@
   "feature": "monitoring-accuracy",
   "title": "Точный мониторинг учителей",
   "branch": "feature/monitoring-accuracy",
-  "next": "video-producer",
-  "waiting_for": "human_decision",
+  "next": "publisher",
+  "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
@@ -37,7 +37,28 @@
       "videos/scenarios/timeslots.md",
       "videos/scenarios/non-working-days.md"
     ],
-    "videos": null,
+    "videos": [
+      "videos/output/dashboard/rector-ky.mp4",
+      "videos/output/dashboard/rector-ky.srt",
+      "videos/output/dashboard/rector-ru.mp4",
+      "videos/output/dashboard/rector-ru.srt",
+      "videos/output/dashboard/manifest.json",
+      "videos/output/monitoring/rector-ky.mp4",
+      "videos/output/monitoring/rector-ky.srt",
+      "videos/output/monitoring/rector-ru.mp4",
+      "videos/output/monitoring/rector-ru.srt",
+      "videos/output/monitoring/manifest.json",
+      "videos/output/timeslots/rector-ky.mp4",
+      "videos/output/timeslots/rector-ky.srt",
+      "videos/output/timeslots/rector-ru.mp4",
+      "videos/output/timeslots/rector-ru.srt",
+      "videos/output/timeslots/manifest.json",
+      "videos/output/non-working-days/rector-ky.mp4",
+      "videos/output/non-working-days/rector-ky.srt",
+      "videos/output/non-working-days/rector-ru.mp4",
+      "videos/output/non-working-days/rector-ru.srt",
+      "videos/output/non-working-days/manifest.json"
+    ],
     "verify": "reviews/monitoring-accuracy.verify.md",
     "code": "branch feature/monitoring-accuracy (backend/, frontend/src/, e2e/fixtures/seed.py)",
     "release": {
@@ -59,6 +80,16 @@
       "monitoring-rector-ru-v2",
       "timeslots-rector-ky-v2",
       "timeslots-rector-ru-v2"
+    ],
+    "registry_entries": [
+      "dashboard-rector-ky-v3",
+      "dashboard-rector-ru-v3",
+      "monitoring-rector-ky-v3",
+      "monitoring-rector-ru-v3",
+      "timeslots-rector-ky-v3",
+      "timeslots-rector-ru-v3",
+      "non-working-days-rector-ky-v1",
+      "non-working-days-rector-ru-v1"
     ]
   },
   "history": [
@@ -194,6 +225,38 @@
       "at": "2026-11-20T10:00+06:00",
       "result": "решение: видео пока не записывать (расход ElevenLabs); закоммитить инструкции, сценарии, реестр и открыть PR. Запись 8 видео (dashboard, monitoring, timeslots, non-working-days × ky/ru) — по отдельной команде",
       "next": "video-producer"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-07T12:00+06:00",
+      "result": "human_decision: «сделай всё» — записывать 8 видео v1.1.0 (dashboard, monitoring, timeslots, non-working-days × ky/ru)",
+      "next": "video-producer"
+    },
+    {
+      "agent": "video-producer",
+      "at": "2026-12-07T22:26+06:00",
+      "result": "v1.1.0, rector, ky+ru, ElevenLabs + фон: dashboard 54.4/56.8 с, monitoring 74.4/78.3 с, timeslots 45.4/46.0 с, non-working-days 52.3/55.2 с; все шаги прошли без правок сценариев; самопроверка (проход 1) по списку video-producer — все пункты ✓ (видео/аудио/mov_text, голос +38…42 dB к окну до реплики, .srt = таблица Озвучка, вшитые = .srt, хэши сценариев, 24 кадра + 4 доп.). religious_review not_needed; носитель кыргызского нужен для 4 ky-видео",
+      "next": "verifier (режим video-producer)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "video-producer",
+      "at": "2026-12-07T22:35+06:00",
+      "result": "подтверждено: 8 mp4 (h264/aac/mov_text), длительности = duration_s (±0,04 с), .srt 11/16/12/14 реплик = таблица «Озвучка», вшитые = .srt, scenario_hash совпадают, 24 кадра — нужные экраны, люди стенда, ошибок нет; manifest ok (religious not_needed, ky required). Поправка: голос громче окна до реплики на 24,7–33,1 dB, а не 38–42 (порог 10 пройден)",
+      "next": "publisher (режим 1: только регистрация)"
+    },
+    {
+      "agent": "publisher",
+      "mode": "1: регистрация",
+      "at": "2026-12-07T16:30+06:00",
+      "result": "8 записей draft, approved false, v1.1.0: dashboard/monitoring/timeslots-rector-ky/ru-v3 (replaces -v2, те уже outdated), non-working-days-rector-ky/ru-v1; religious not_needed, носитель ky required; news по CHANGELOG [1.1.0], comment пуст (ждёт слов человека); verify — 24,7–33,1 dB. excuses-rector-ru-v2: scenario_hash 5cb50456… (CRLF-хэш abb7a05) → d718237f… (текущий; изменилась только ky-реплика open). Пробный прогон: публиковать нечего, 8 ждут одобрения. Ничего не опубликовано",
+      "next": "video_approval → publisher (режим 1: публикация)"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-08T10:00+06:00",
+      "result": "video_approval открыты: «Одобрить видео» — 8 видео v1.1.0 approved: true; комментарий к постам не задан",
+      "next": "publisher"
     }
   ]
 }

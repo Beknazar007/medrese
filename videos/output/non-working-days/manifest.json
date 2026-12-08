@@ -1,0 +1,51 @@
+{
+  "feature": "non-working-days",
+  "videos": [
+    {
+      "id": "non-working-days-rector-ky",
+      "feature": "non-working-days",
+      "role": "rector",
+      "lang": "ky",
+      "device": "desktop",
+      "file": "videos/output/non-working-days/rector-ky.mp4",
+      "subtitles": "videos/output/non-working-days/rector-ky.srt",
+      "duration_s": 52.3,
+      "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
+      "voice_note": null,
+      "scenario": "videos/scenarios/non-working-days.md",
+      "scenario_hash": "1d3607afb6c5bb0bc98c3ebec0371ddef4f893e59b32ce1cd269d34ffec4c972",
+      "app_version": "1.1.0",
+      "religious_review": "not_needed",
+      "native_speaker_review": "required",
+      "frames": [
+        "videos/output/non-working-days/frames/rector-ky-start.png",
+        "videos/output/non-working-days/frames/rector-ky-middle.png",
+        "videos/output/non-working-days/frames/rector-ky-end.png"
+      ],
+      "created_at": "2026-12-07T22:24:27+06:00"
+    },
+    {
+      "id": "non-working-days-rector-ru",
+      "feature": "non-working-days",
+      "role": "rector",
+      "lang": "ru",
+      "device": "desktop",
+      "file": "videos/output/non-working-days/rector-ru.mp4",
+      "subtitles": "videos/output/non-working-days/rector-ru.srt",
+      "duration_s": 55.2,
+      "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
+      "voice_note": null,
+      "scenario": "videos/scenarios/non-working-days.md",
+      "scenario_hash": "1d3607afb6c5bb0bc98c3ebec0371ddef4f893e59b32ce1cd269d34ffec4c972",
+      "app_version": "1.1.0",
+      "religious_review": "not_needed",
+      "native_speaker_review": "not_needed",
+      "frames": [
+        "videos/output/non-working-days/frames/rector-ru-start.png",
+        "videos/output/non-working-days/frames/rector-ru-middle.png",
+        "videos/output/non-working-days/frames/rector-ru-end.png"
+      ],
+      "created_at": "2026-12-07T22:25:56+06:00"
+    }
+  ]
+}
