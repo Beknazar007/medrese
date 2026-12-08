@@ -163,3 +163,8 @@ export function apiErrorMessage(
   }
   return fallback;
 }
+
+/** The server refused (403): a matter of rights, not a failed load, so pages say why instead of "retry". */
+export function isForbidden(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 403;
+}

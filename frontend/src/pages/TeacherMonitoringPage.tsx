@@ -26,8 +26,13 @@ import { monitoringApi } from "../api/entities";
 import type { SessionStatus, TeacherMonitoringRow, TeacherSessionLogRow } from "../api/types";
 import DateRangePicker from "../components/DateRangePicker";
 import LessonMarkDialog from "../components/LessonMarkDialog";
+import LoadErrorAlert from "../components/LoadErrorAlert";
+import NoDepartmentAlert from "../components/NoDepartmentAlert";
+import { useAuth } from "../context/AuthContext";
 import { nameById, useDepartments, useSemesters } from "../hooks/useReferenceData";
+import { isDeanWithoutDepartment } from "../lib/access";
 import { computeRange, type DateRange } from "../lib/dateRanges";
+import { isForbidden } from "../lib/errors";
 import { filledSx, STATUS_FILL, STATUS_INK } from "../lib/palette";
 import { MARK_REASON_KEYS, percentColor, periodOutsideSemester } from "../lib/monitoring";
 import SemesterSelect from "../components/SemesterSelect";
@@ -89,6 +94,9 @@ export default function TeacherMonitoringPage() {
   const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const { user } = useAuth();
+  // Known up front from /auth/me: no request at all, the server would only answer 403.
+  const deanWithoutDepartment = isDeanWithoutDepartment(user);
   const { data: semesters } = useSemesters();
   const { data: departments } = useDepartments();
 
@@ -102,14 +110,30 @@ export default function TeacherMonitoringPage() {
   const selectedSemester = semesters?.find((s) => s.id === effectiveSemesterId);
   const outsideSemester = periodOutsideSemester(range, selectedSemester);
 
-  const { data: rows, isLoading } = useQuery({
+  const {
+    data: rows,
+    isSuccess,
+    isError,
+    error: rowsError,
+    refetch,
+  } = useQuery({
     queryKey: ["monitoring", "teachers", effectiveSemesterId, range.from, range.to],
     queryFn: () =>
       monitoringApi.teachers({ semester_id: Number(effectiveSemesterId), date_from: range.from, date_to: range.to }),
-    enabled: Boolean(effectiveSemesterId),
+    enabled: Boolean(effectiveSemesterId) && !deanWithoutDepartment,
+    // React Query would retry three times, about 7 s of a blank page before the error shows;
+    // the "Retry" button does the same when the user asks.
+    retry: false,
   });
+  // A 403 here means a stale /auth/me (the dean lost the department since login): same message.
+  const noDepartment = deanWithoutDepartment || isForbidden(rowsError);
+  const loadFailed = isError && !noDepartment;
 
-  const { data: sessionLog } = useQuery({
+  const {
+    data: sessionLog,
+    isError: sessionLogFailed,
+    refetch: refetchSessionLog,
+  } = useQuery({
     queryKey: ["monitoring", "teacher-sessions", drillDownTeacher?.teacher_id, effectiveSemesterId, range.from, range.to],
     queryFn: () =>
       monitoringApi.teacherSessions(drillDownTeacher!.teacher_id, {
@@ -118,6 +142,7 @@ export default function TeacherMonitoringPage() {
         date_to: range.to,
       }),
     enabled: Boolean(drillDownTeacher) && Boolean(effectiveSemesterId),
+    retry: false,
   });
 
   const markButton = (row: TeacherSessionLogRow, fullWidth: boolean) =>
@@ -134,6 +159,17 @@ export default function TeacherMonitoringPage() {
       </Button>
     ) : null;
 
+  if (noDepartment) {
+    return (
+      <Box>
+        <Typography variant="h5" sx={{ mb: 2 }}>
+          {t("monitoring.title")}
+        </Typography>
+        <NoDepartmentAlert />
+      </Box>
+    );
+  }
+
   return (
     <Box>
       <Box sx={{ display: "flex", gap: 2, mb: 2, alignItems: "center", flexWrap: "wrap" }}>
@@ -146,7 +182,10 @@ export default function TeacherMonitoringPage() {
 
       {!effectiveSemesterId && <Alert severity="info">{t("common.pick_semester")}</Alert>}
 
-      {effectiveSemesterId && !isLoading && (rows ?? []).length === 0 && (
+      {effectiveSemesterId && loadFailed && <LoadErrorAlert onRetry={() => refetch()} />}
+
+      {/* Only after a successful empty answer: while loading or after a failure "no lessons" would be a lie. */}
+      {effectiveSemesterId && isSuccess && (rows ?? []).length === 0 && (
         <Alert severity="info">{t(outsideSemester ? "monitoring.out_of_semester" : "monitoring.empty_hint")}</Alert>
       )}
 
@@ -260,7 +299,8 @@ export default function TeacherMonitoringPage() {
       <Dialog open={Boolean(drillDownTeacher)} onClose={() => setDrillDownTeacher(null)} maxWidth="md" fullWidth fullScreen={isMobile}>
         <DialogTitle>{t("monitoring.log_title", { name: drillDownTeacher?.full_name })}</DialogTitle>
         <DialogContent>
-          {isMobile && (
+          {sessionLogFailed && <LoadErrorAlert onRetry={() => refetchSessionLog()} />}
+          {isMobile && !sessionLogFailed && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
               {(sessionLog ?? []).map((row) => (
                 <Paper key={`${row.date}-${row.schedule_entry_id}`} variant="outlined" sx={{ p: 1.25 }}>
@@ -283,7 +323,7 @@ export default function TeacherMonitoringPage() {
               ))}
             </Box>
           )}
-          {!isMobile && (
+          {!isMobile && !sessionLogFailed && (
           <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
             <Table size="small">
               <TableHead>

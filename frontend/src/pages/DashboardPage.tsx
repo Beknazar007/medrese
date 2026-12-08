@@ -21,12 +21,17 @@ import { useTranslation } from "react-i18next";
 import { dashboardApi, reportsApi } from "../api/entities";
 import AttendanceBar from "../components/AttendanceBar";
 import DateRangePicker from "../components/DateRangePicker";
+import LoadErrorAlert from "../components/LoadErrorAlert";
 import MonitoringBar from "../components/MonitoringBar";
+import NoDepartmentAlert from "../components/NoDepartmentAlert";
 import StatTile from "../components/StatTile";
 import SemesterSelect from "../components/SemesterSelect";
 import WorkloadBars from "../components/WorkloadBars";
+import { useAuth } from "../context/AuthContext";
 import { useDepartments, useGroups, useSemesters } from "../hooks/useReferenceData";
+import { isDeanWithoutDepartment } from "../lib/access";
 import { computeRange, type DateRange } from "../lib/dateRanges";
+import { isForbidden } from "../lib/errors";
 import { percentColor, percentTone } from "../lib/monitoring";
 import { filledSx, STATUS_FILL } from "../lib/palette";
 
@@ -43,6 +48,9 @@ const ATTENDANCE_LEGEND = (["present", "late", "excused", "absent"] as const).ma
 
 export default function DashboardPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  // Known up front from /auth/me: no requests at all, the server would only answer 403.
+  const deanWithoutDepartment = isDeanWithoutDepartment(user);
   const { data: semesters } = useSemesters();
   const { data: departments } = useDepartments();
   const { data: groups } = useGroups();
@@ -63,19 +71,25 @@ export default function DashboardPage() {
     onSuccess: (blob) => downloadBlob(blob, `report_${range.from}_${range.to}.xlsx`),
   });
 
-  const { data: workload } = useQuery({
+  const enabled = Boolean(effectiveSemesterId) && !deanWithoutDepartment;
+  // No automatic retries: three of them kept a failed block blank for ~7 s; each block has its own "Retry".
+  const workloadQuery = useQuery({
     queryKey: ["dashboard-workload", effectiveSemesterId],
     queryFn: () => dashboardApi.workload(Number(effectiveSemesterId)),
-    enabled: Boolean(effectiveSemesterId),
+    enabled,
+    retry: false,
   });
+  const workload = workloadQuery.data;
 
-  const { data: unassigned } = useQuery({
+  const unassignedQuery = useQuery({
     queryKey: ["dashboard-unassigned", effectiveSemesterId],
     queryFn: () => dashboardApi.unassignedSubjects(Number(effectiveSemesterId)),
-    enabled: Boolean(effectiveSemesterId),
+    enabled,
+    retry: false,
   });
+  const unassigned = unassignedQuery.data;
 
-  const { data: teacherSummary } = useQuery({
+  const teacherSummaryQuery = useQuery({
     queryKey: ["dashboard-teacher-monitoring", effectiveSemesterId, range.from, range.to],
     queryFn: () =>
       dashboardApi.teacherMonitoringSummary({
@@ -83,10 +97,12 @@ export default function DashboardPage() {
         date_from: range.from,
         date_to: range.to,
       }),
-    enabled: Boolean(effectiveSemesterId),
+    enabled,
+    retry: false,
   });
+  const teacherSummary = teacherSummaryQuery.data;
 
-  const { data: studentSummary } = useQuery({
+  const studentSummaryQuery = useQuery({
     queryKey: ["dashboard-student-attendance", effectiveSemesterId, range.from, range.to],
     queryFn: () =>
       dashboardApi.studentAttendanceSummary({
@@ -94,8 +110,14 @@ export default function DashboardPage() {
         date_from: range.from,
         date_to: range.to,
       }),
-    enabled: Boolean(effectiveSemesterId),
+    enabled,
+    retry: false,
   });
+  const studentSummary = studentSummaryQuery.data;
+
+  const queries = [workloadQuery, unassignedQuery, teacherSummaryQuery, studentSummaryQuery];
+  // A 403 from any block means the same thing (a stale /auth/me): one message for the page, not four.
+  const noDepartment = deanWithoutDepartment || queries.some((q) => isForbidden(q.error));
 
   const rowsWithDept = useMemo(
     () =>
@@ -136,39 +158,61 @@ export default function DashboardPage() {
         <SemesterSelect value={semesterId} onChange={setSemesterId} sx={{ minWidth: 220 }} />
       </Box>
 
-      {!effectiveSemesterId && <Alert severity="info">{t("dashboard.pick_semester_hint")}</Alert>}
+      {noDepartment && <NoDepartmentAlert />}
 
-      {effectiveSemesterId && workload && (
+      {!noDepartment && !effectiveSemesterId && <Alert severity="info">{t("dashboard.pick_semester_hint")}</Alert>}
+
+      {!noDepartment && effectiveSemesterId && (
         <>
-          <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2 }, mb: 4, flexWrap: "wrap" }}>
-            <StatTile label={t("dashboard.stat_teachers")} value={totals.teachers} />
-            <StatTile label={t("dashboard.stat_assignments")} value={totals.assignments} />
-            <StatTile label={t("dashboard.stat_placed")} value={totals.placed} />
-            <StatTile
-              label={t("dashboard.stat_coverage")}
-              value={totals.coverage === null ? "—" : `${totals.coverage}%`}
-              tone={totals.coverage === null ? "neutral" : totals.coverage >= 100 ? "good" : "warning"}
-            />
-            <StatTile
-              label={t("dashboard.stat_unassigned")}
-              value={unassigned?.length ?? "—"}
-              tone={!unassigned ? "neutral" : unassigned.length === 0 ? "good" : "warning"}
-            />
-          </Box>
+          {/* Each block shows its own state, so one failed request no longer hides the others. */}
+          {workloadQuery.isError && (
+            <>
+              <Typography variant="h6" sx={{ mb: 1 }}>
+                {t("dashboard.teacher_workload")}
+              </Typography>
+              <Box sx={{ mb: 4 }}>
+                <LoadErrorAlert onRetry={() => workloadQuery.refetch()} />
+              </Box>
+            </>
+          )}
+          {workload && (
+            <>
+              <Box sx={{ display: "flex", gap: { xs: 1.5, sm: 2 }, mb: 4, flexWrap: "wrap" }}>
+                <StatTile label={t("dashboard.stat_teachers")} value={totals.teachers} />
+                <StatTile label={t("dashboard.stat_assignments")} value={totals.assignments} />
+                <StatTile label={t("dashboard.stat_placed")} value={totals.placed} />
+                <StatTile
+                  label={t("dashboard.stat_coverage")}
+                  value={totals.coverage === null ? "—" : `${totals.coverage}%`}
+                  tone={totals.coverage === null ? "neutral" : totals.coverage >= 100 ? "good" : "warning"}
+                />
+                <StatTile
+                  label={t("dashboard.stat_unassigned")}
+                  value={unassigned?.length ?? "—"}
+                  tone={!unassigned ? "neutral" : unassigned.length === 0 ? "good" : "warning"}
+                />
+              </Box>
 
-          <Typography variant="h6" sx={{ mb: 1 }}>
-            {t("dashboard.teacher_workload")}
-          </Typography>
-          {workload.length === 0 && <Alert severity="info">{t("dashboard.no_teachers")}</Alert>}
-          {workload.length > 0 && (
-            <Paper variant="outlined" sx={{ p: 2, mb: 4, overflowX: "auto" }}>
-              <WorkloadBars rows={rowsWithDept} />
-            </Paper>
+              <Typography variant="h6" sx={{ mb: 1 }}>
+                {t("dashboard.teacher_workload")}
+              </Typography>
+              {workload.length === 0 && <Alert severity="info">{t("dashboard.no_teachers")}</Alert>}
+              {workload.length > 0 && (
+                <Paper variant="outlined" sx={{ p: 2, mb: 4, overflowX: "auto" }}>
+                  <WorkloadBars rows={rowsWithDept} />
+                </Paper>
+              )}
+            </>
           )}
 
           <Typography variant="h6" sx={{ mb: 1 }}>
             {t("dashboard.unassigned_subjects")}
           </Typography>
+          {unassignedQuery.isError && (
+            <Box sx={{ mb: 4 }}>
+              <LoadErrorAlert onRetry={() => unassignedQuery.refetch()} />
+            </Box>
+          )}
           {unassigned && unassigned.length === 0 && <Alert severity="success">{t("dashboard.all_assigned")}</Alert>}
           {unassigned && unassigned.length > 0 && (
             <TableContainer component={Paper} sx={{ overflowX: "auto", mb: 4 }}>
@@ -229,6 +273,7 @@ export default function DashboardPage() {
               <Typography variant="subtitle1" sx={{ mb: 1 }}>
                 {t("dashboard.teacher_monitoring_title")}
               </Typography>
+              {teacherSummaryQuery.isError && <LoadErrorAlert onRetry={() => teacherSummaryQuery.refetch()} />}
               {teacherSummary && (
                 <>
                   <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
@@ -301,6 +346,7 @@ export default function DashboardPage() {
               <Typography variant="subtitle1" sx={{ mb: 1 }}>
                 {t("dashboard.student_stats_title")}
               </Typography>
+              {studentSummaryQuery.isError && <LoadErrorAlert onRetry={() => studentSummaryQuery.refetch()} />}
               {studentSummary && attendanceCounts && (
                 <>
                   <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>

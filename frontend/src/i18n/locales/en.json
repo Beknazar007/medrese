@@ -71,7 +71,8 @@
     "remove": "Remove",
     "error": "Error",
     "show_more": "Show {{count}} more ({{total}} left)",
-    "server_waking": "The server is waking up — the first sign-in can take up to 30 seconds. Please wait…"
+    "server_waking": "The server is waking up — the first sign-in can take up to 30 seconds. Please wait…",
+    "retry": "Retry"
   },
   "days": {
     "1": "Mon",
@@ -579,7 +580,9 @@
     "mark_non_working_day": "This is a non-working day.",
     "mark_wrong_weekday": "There is no such lesson on this day.",
     "lesson_mark_not_found": "Mark not found.",
-    "non_working_day_not_found": "Non-working day not found."
+    "non_working_day_not_found": "Non-working day not found.",
+    "no_department": "You are not assigned to a department — contact the rector",
+    "load_failed": "Could not load data. Please try again."
   },
   "app_short_title": "Medrese",
   "validation": {
