@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.deps import (
     accessible_department_ids,
@@ -25,7 +25,8 @@ def list_teachers(
     current_user: User = Depends(get_current_user),
 ) -> list[TeacherProfile]:
     dept_ids = accessible_department_ids(current_user)
-    stmt = select(TeacherProfile)
+    # TeacherOut.username comes from the user row: load them all in one query, not one per teacher.
+    stmt = select(TeacherProfile).options(selectinload(TeacherProfile.user))
     if dept_ids is not None:
         stmt = stmt.where(TeacherProfile.department_id.in_(dept_ids))
     return list(db.scalars(stmt).all())
