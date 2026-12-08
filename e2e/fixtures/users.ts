@@ -20,6 +20,8 @@ export const EXTRA_USERS = {
   pwd_teacher_mobile: { username: "pwd_teacher_mobile", home: "/schedule" },
   pwd_teacher_desktop: { username: "pwd_teacher_desktop", home: "/schedule" },
   pwd_rector: { username: "pwd_rector", home: "/dashboard" },
+  // maintenance, 10.8: a dean who heads no department.
+  dean_nodep: { username: "dean_nodep", home: "/dashboard" },
   // ux-fixes-2, criterion 43: exactly 60 characters.
   long_name_teacher: {
     username: "long_name_teacher",

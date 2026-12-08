@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr, type Lang } from "../../fixtures/app";
 import { formDialog, pick } from "../ux-fixes/stand";
-import { DATED_EXAM, HAFIZ_DATED, LANGS, question, rectorApi, standDays, statusLabel, switchLanguage, track, uniq } from "./stand";
+import { datedExam, HAFIZ_DATED, LANGS, question, rectorApi, standDays, statusLabel, switchLanguage, track, uniq } from "./stand";
 
 const ROLE = "rector" as const;
 const [, , D3] = standDays();
@@ -39,7 +39,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     await loginAs(page, ROLE, lang);
   });
 
-  test("AC-12, AC-33, AC-37: в журнале-сетке хафиза нет кнопок посещаемости, экзамен «05.11.2026» только для чтения", async ({ page }) => {
+  test("AC-12, AC-33, AC-37: в журнале-сетке хафиза нет кнопок посещаемости, экзамен с фиксированной датой только для чтения", async ({ page }) => {
     await page.goto("/hifz-journal");
     await expect(page.getByRole("tab", { name: tr("hifz.tab_journal"), exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: tr("hifz.tab_lesson"), exact: true })).toHaveCount(0);
@@ -49,8 +49,8 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     }
     await page.getByRole("row").filter({ hasText: HAFIZ_DATED }).getByRole("cell").nth(2).click();
     const dialog = page.getByRole("dialog").filter({ hasText: tr("hifz.exams_title").replace("{{name}}", HAFIZ_DATED) });
-    await expect(dialog).toContainText(`${DATED_EXAM.shown} — ${DATED_EXAM.title}`);
-    await expect(dialog).not.toContainText("2026-11-05");
+    await expect(dialog).toContainText(`${datedExam().shown} — ${datedExam().title}`);
+    await expect(dialog).not.toContainText(datedExam().date);
     await expect(dialog.getByRole("button", { name: tr("hifz.exam_add"), exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: tr("common.edit"), exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: tr("common.remove"), exact: true })).toHaveCount(0);
@@ -59,7 +59,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     const api = await rectorApi(page.request);
     const res = await page.request.post(`${API_URL}/hifz/exams`, {
       headers,
-      data: { student_id: await api.studentId(HAFIZ_DATED), date: "2026-11-05", title: "ректор" },
+      data: { student_id: await api.studentId(HAFIZ_DATED), date: datedExam().date, title: "ректор" },
     });
     expect(res.status()).toBe(403);
   });
@@ -72,8 +72,8 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
         await page.goto("/users");
         await expect(page.getByText("dean", { exact: true })).toBeVisible();
         if (isMobile) {
-          // Phone cards: "Кызматы: Кафедра башчысы".
-          await expect(page.getByText(`${tr("users.role", lang)}: ${ROLE_WORDS[lang].dean}`, { exact: true })).toBeVisible();
+          // Phone cards: "Кызматы: Кафедра башчысы". The stand has two deans (dean, dean_nodep), hence first().
+          await expect(page.getByText(`${tr("users.role", lang)}: ${ROLE_WORDS[lang].dean}`, { exact: true }).first()).toBeVisible();
           await expect(page.getByText(`${tr("users.role", lang)}: ${ROLE_WORDS[lang].rector}`, { exact: true }).first()).toBeVisible();
         } else {
           const deanRow = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "dean", exact: true }) });

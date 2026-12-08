@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
 import { formDialog, pick } from "../ux-fixes/stand";
-import { DATED_EXAM, HAFIZ_DATED, question, rectorApi, standDays, statusLabel, track, uniq } from "./stand";
+import { datedExam, HAFIZ_DATED, question, rectorApi, standDays, statusLabel, track, uniq } from "./stand";
 
 const ROLE = "dean" as const;
 const [, , D3] = standDays();
@@ -21,7 +21,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     await loginAs(page, ROLE);
   });
 
-  test("AC-12, AC-33, AC-37: в журнале-сетке хафиза нет кнопок посещаемости, экзамен «05.11.2026» только для чтения", async ({ page }) => {
+  test("AC-12, AC-33, AC-37: в журнале-сетке хафиза нет кнопок посещаемости, экзамен с фиксированной датой только для чтения", async ({ page }) => {
     await page.goto("/hifz-journal");
     await expect(page.getByRole("tab", { name: tr("hifz.tab_lesson"), exact: true })).toHaveCount(0);
     const student = page.getByRole("row").filter({ hasText: HAFIZ_DATED });
@@ -31,15 +31,15 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     }
     await student.getByRole("cell").nth(2).click();
     const dialog = page.getByRole("dialog").filter({ hasText: tr("hifz.exams_title").replace("{{name}}", HAFIZ_DATED) });
-    await expect(dialog).toContainText(`${DATED_EXAM.shown} — ${DATED_EXAM.title}`);
-    await expect(dialog).not.toContainText("2026-11-05");
+    await expect(dialog).toContainText(`${datedExam().shown} — ${datedExam().title}`);
+    await expect(dialog).not.toContainText(datedExam().date);
     await expect(dialog.getByRole("button", { name: tr("hifz.exam_add"), exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: tr("common.edit"), exact: true })).toHaveCount(0);
 
     const api = await rectorApi(page.request);
     const res = await page.request.post(`${API_URL}/hifz/exams`, {
       headers: await authHeader(page),
-      data: { student_id: await api.studentId(HAFIZ_DATED), date: "2026-11-05", title: "декан" },
+      data: { student_id: await api.studentId(HAFIZ_DATED), date: datedExam().date, title: "декан" },
     });
     expect(res.status()).toBe(403);
   });

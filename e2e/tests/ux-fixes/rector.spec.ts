@@ -5,13 +5,15 @@
 // чтобы второй прогон (mobile) не упирался в уже изменённые записи.
 import type { Page } from "@playwright/test";
 import { expect, loginAs, test, tr } from "../../fixtures/app";
+import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
 import { changePassword, expectPasswordChangedMessage, formDialog, pick, save, saveAndConfirm, standDays, uniq } from "./stand";
 
 const ROLE = "rector" as const;
 const [D1] = standDays();
-const ACTIVE_SEMESTER = "2026 Күз";
-const OTHER_SEMESTER = "2026 Жаз";
+// Seeded semesters, named after their start (fixtures/stand_dates.py); functions — the stand file is read lazily.
+const activeSemester = () => standDates().active_name;
+const otherSemester = () => standDates().past_name;
 
 /** A table row (desktop) that contains every given text. */
 function row(page: Page, ...texts: string[]) {
@@ -64,7 +66,7 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     const dialog = formDialog(page);
     await expect(dialog.getByText(tr("common.new_title").replace("{{title}}", tr("semesters.title")))).toBeVisible();
     await dialog.getByLabel(tr("semesters.name")).fill("Толук эмес семестр");
-    await dialog.getByLabel(tr("semesters.end")).fill("2027-06-30");
+    await dialog.getByLabel(tr("semesters.end")).fill(standDates().next_end);
     await dialog.getByRole("button", { name: tr("common.save"), exact: true }).click();
 
     const start = dialog.getByLabel(tr("semesters.start"));
@@ -73,11 +75,11 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await expect(page.getByText(tr("common.confirm_save"))).toHaveCount(0);
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel(tr("semesters.name"))).toHaveValue("Толук эмес семестр");
-    await expect(dialog.getByLabel(tr("semesters.end"))).toHaveValue("2027-06-30");
+    await expect(dialog.getByLabel(tr("semesters.end"))).toHaveValue(standDates().next_end);
     expect(posts).toEqual([]);
 
     // The highlight goes away as soon as the field is filled.
-    await start.fill("2027-02-01");
+    await start.fill(standDates().next_start);
     await expect(start).not.toHaveAttribute("aria-invalid", "true");
     await expect(dialog.getByText(tr("validation.required"), { exact: true })).toHaveCount(0);
   });
@@ -174,13 +176,13 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await openAdd(page, "/semesters");
     const dialog = formDialog(page);
     await dialog.getByLabel(tr("semesters.name")).fill(name);
-    await dialog.getByLabel(tr("semesters.start")).fill("2027-02-01");
-    await dialog.getByLabel(tr("semesters.end")).fill("2027-06-30");
+    await dialog.getByLabel(tr("semesters.start")).fill(standDates().next_start);
+    await dialog.getByLabel(tr("semesters.end")).fill(standDates().next_end);
     await expect(dialog.getByLabel(tr("semesters.active"))).not.toBeChecked();
     await save(page);
     await expect(page.getByText(tr("common.created"), { exact: true })).toBeVisible();
     await expect(row(page, name).getByRole("cell", { name: tr("common.no"), exact: true })).toBeVisible();
-    await expect(row(page, ACTIVE_SEMESTER).getByRole("cell", { name: tr("common.yes"), exact: true })).toBeVisible();
+    await expect(row(page, activeSemester()).getByRole("cell", { name: tr("common.yes"), exact: true })).toBeVisible();
   });
 
   test("AC-21: новый студент без касания «Активдүү» создаётся активным, переключатель показан включённым", async ({ page, isMobile }) => {
@@ -201,16 +203,16 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await openAdd(page, "/assignments");
     let dialog = formDialog(page);
     const semester = dialog.getByRole("combobox", { name: tr("assignments.field_semester"), exact: true });
-    await expect(semester).toHaveValue(ACTIVE_SEMESTER);
+    await expect(semester).toHaveValue(activeSemester());
     await dialog.getByRole("button", { name: tr("common.cancel") }).click();
 
     await page.getByRole("combobox", { name: tr("assignments.filter_semester") }).click();
-    await page.getByRole("option", { name: OTHER_SEMESTER, exact: true }).click();
+    await page.getByRole("option", { name: otherSemester(), exact: true }).click();
     await page.getByRole("button", { name: tr("common.add"), exact: true }).first().click();
     dialog = formDialog(page);
-    await expect(dialog.getByRole("combobox", { name: tr("assignments.field_semester"), exact: true })).toHaveValue(OTHER_SEMESTER);
+    await expect(dialog.getByRole("combobox", { name: tr("assignments.field_semester"), exact: true })).toHaveValue(otherSemester());
     // …and it can still be changed.
-    await pick(page, dialog, tr("assignments.field_semester"), ACTIVE_SEMESTER);
+    await pick(page, dialog, tr("assignments.field_semester"), activeSemester());
   });
 
   test("AC-26: у назначения есть подписанная кнопка «Өзгөртүү», форма открывается с текущими значениями", async ({ page, isMobile }) => {
@@ -233,7 +235,7 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await expect(value("assignments.field_teacher")).toHaveValue("Эсенов Бакыт");
     await expect(value("assignments.field_subject")).toHaveValue("Сира (SIR1)");
     await expect(value("assignments.field_group")).toHaveValue("Кары 3");
-    await expect(value("assignments.field_semester")).toHaveValue(ACTIVE_SEMESTER);
+    await expect(value("assignments.field_semester")).toHaveValue(activeSemester());
     await expect(value("assignments.field_type")).toHaveValue(tr("hour_type.LECTURE"));
   });
 
@@ -247,13 +249,13 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
       await pick(page, dialog, tr("assignments.field_teacher"), "Токтоматов Нурлан");
       await pick(page, dialog, tr("assignments.field_subject"), "Тарых (TAR1)");
       await pick(page, dialog, tr("assignments.field_group"), "Кары 1");
-      await pick(page, dialog, tr("assignments.field_semester"), OTHER_SEMESTER);
+      await pick(page, dialog, tr("assignments.field_semester"), otherSemester());
       await pick(page, dialog, tr("assignments.field_type"), tr("hour_type.LAB"));
       const question = await saveAndConfirm(page);
       expect(question).toContain(tr("assignments.teacher_replace_warning"));
       await expect(page.getByText(tr("common.saved"), { exact: true })).toBeVisible();
       await expect(dialog).toBeHidden();
-      await expect(row(page, "Токтоматов Нурлан", "Тарых", "Кары 1", OTHER_SEMESTER, tr("hour_type.LAB"))).toHaveCount(1);
+      await expect(row(page, "Токтоматов Нурлан", "Тарых", "Кары 1", otherSemester(), tr("hour_type.LAB"))).toHaveCount(1);
     });
 
     test("AC-29: изменение, дающее дубль, отклоняется понятным сообщением", async ({ page }) => {
@@ -346,19 +348,19 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await openAdd(page, "/semesters");
     const dialog = formDialog(page);
     await dialog.getByLabel(tr("semesters.name")).fill(name);
-    await dialog.getByLabel(tr("semesters.start")).fill("2027-02-01");
-    await dialog.getByLabel(tr("semesters.end")).fill("2027-06-30");
+    await dialog.getByLabel(tr("semesters.start")).fill(standDates().next_start);
+    await dialog.getByLabel(tr("semesters.end")).fill(standDates().next_end);
     await dialog.getByLabel(tr("semesters.active")).check();
     await save(page);
     await expect(page.getByText(tr("common.created"), { exact: true })).toBeVisible();
     await expect(row(page, name).getByRole("cell", { name: tr("common.yes"), exact: true })).toBeVisible();
-    await expect(row(page, ACTIVE_SEMESTER).getByRole("cell", { name: tr("common.no"), exact: true })).toBeVisible();
+    await expect(row(page, activeSemester()).getByRole("cell", { name: tr("common.no"), exact: true })).toBeVisible();
 
-    // Put the stand back: «2026 Күз» active again.
-    await row(page, ACTIVE_SEMESTER).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+    // Put the stand back: the seeded semester active again.
+    await row(page, activeSemester()).getByRole("button", { name: tr("common.edit"), exact: true }).click();
     await formDialog(page).getByLabel(tr("semesters.active")).check();
     await save(page);
-    await expect(row(page, ACTIVE_SEMESTER).getByRole("cell", { name: tr("common.yes"), exact: true })).toBeVisible();
+    await expect(row(page, activeSemester()).getByRole("cell", { name: tr("common.yes"), exact: true })).toBeVisible();
     await expect(row(page, name).getByRole("cell", { name: tr("common.no"), exact: true })).toBeVisible();
   });
 });

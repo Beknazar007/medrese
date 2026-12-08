@@ -2,11 +2,12 @@
 // ставит и снимает отметки своим учителям (2.24), не может чужим (2.25), не управляет нерабочими днями
 // и порогом опоздания (2.26, 2.27). Спека: specs/monitoring-accuracy.md. Данные — e2e/fixtures/seed.py.
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
+import { standDates } from "../../fixtures/standDates";
 import {
   HAFIZ_DEPARTMENT,
   HAFIZ_TEACHER,
   MAMYTOV,
-  SEMESTER_START,
+  semesterStart,
   T6,
   T6_GROUP,
   bishkekToday,
@@ -37,7 +38,7 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
 
     test("AC-1.15, AC-1.11, AC-1.12, AC-2.20: в «Мониторинге» и на главной — только учителя и суммы «Хафиздик бөлүмү»", async ({ page }) => {
       await page.goto("/monitoring");
-      await setPeriod(page, SEMESTER_START, TODAY);
+      await setPeriod(page, semesterStart(), TODAY);
       const rows = await readMonitoringTable(page);
       expect(rows.map((r) => r.name).sort()).toEqual([HAFIZ_TEACHER, T6].sort());
       for (const r of rows) expect(r.department, r.name).toBe(HAFIZ_DEPARTMENT);
@@ -45,7 +46,7 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
 
       const sum = (k: "expected" | "conducted" | "missed" | "late" | "attention") => rows.reduce((s, r) => s + r[k], 0);
       await goViaMenu(page, "dashboard");
-      await setPeriod(page, SEMESTER_START, TODAY, "/dashboard/teacher-monitoring-summary");
+      await setPeriod(page, semesterStart(), TODAY, "/dashboard/teacher-monitoring-summary");
       await expect.poll(() => tileValue(page, "monitoring.col_expected")).toBe(String(sum("expected")));
       await expect.poll(() => tileValue(page, "monitoring.col_conducted")).toBe(String(sum("conducted")));
       await expect.poll(() => tileValue(page, "monitoring.col_missed")).toBe(String(sum("missed")));
@@ -61,7 +62,7 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
       const target = missed(await rector.log(await rector.teacherId(T6)), T6_GROUP)[1];
       try {
         await page.goto("/monitoring");
-        await setPeriod(page, SEMESTER_START, TODAY);
+        await setPeriod(page, semesterStart(), TODAY);
         const before = await teacherRow(page, T6);
 
         let dialog = await openLog(page, T6);
@@ -107,7 +108,7 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
     const headers = await authHeader(page);
 
     const logRes = await page.request.get(
-      `${API_URL}/monitoring/teachers/${mamytovId}/sessions?semester_id=${rector.semesterId}&date_from=${SEMESTER_START}&date_to=${TODAY}`,
+      `${API_URL}/monitoring/teachers/${mamytovId}/sessions?semester_id=${rector.semesterId}&date_from=${semesterStart()}&date_to=${TODAY}`,
       { headers },
     );
     expect(logRes.status()).toBe(403);
@@ -142,14 +143,14 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
     const headers = await authHeader(page);
     const create = await page.request.post(`${API_URL}/non-working-days`, {
       headers,
-      data: { name: "Декандын майрамы", start_date: "2026-12-01", end_date: "2026-12-01" },
+      data: { name: "Декандын майрамы", start_date: standDates().non_working_1, end_date: standDates().non_working_1 },
     });
     expect(create.status()).toBe(403);
     // Change and delete a day the rector made.
     const rector = await staffApi(request);
     const made = await request.post(`${API_URL}/non-working-days`, {
       headers: rector.headers,
-      data: { name: "Ректордун күнү (e2e)", start_date: "2026-12-02", end_date: "2026-12-02" },
+      data: { name: "Ректордун күнү (e2e)", start_date: standDates().non_working_2, end_date: standDates().non_working_2 },
     });
     expect(made.status()).toBe(201);
     const id = (await made.json()).id as number;

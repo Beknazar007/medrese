@@ -148,6 +148,8 @@ jobs:
         working-directory: frontend
       - run: npm ci && npx playwright install --with-deps chromium
         working-directory: e2e
+      # The stand's dates for awkward "todays" (year end, leap day): cheap, and it fails before a long browser run.
+      - run: python -m pytest -q e2e/fixtures/test_stand_dates.py
       - run: npx playwright test
         working-directory: e2e
         env:

@@ -1,14 +1,15 @@
 // ux-fixes-2 — хафиз-учитель «Абдыкадыров Ислам»: посещаемость на вкладке «Сабак» (B7), планы, экзамены и
 // задания без вопроса и с вопросом (B8: C11–C19), даты в планах и экзаменах (B10), ФИО (B11).
 // Спека: specs/ux-fixes-2.md. Данные — e2e/fixtures/seed.py: урок «Хафиз 1» сегодня (пара на весь день),
-// у «Токтогулов Умар» план 2026-10-27 — 2026-11-16 и экзамен 2026-11-05, «Сыдыков Билал» освобождён сегодня.
+// у «Токтогулов Умар» план (6–3 недели назад) и экзамен (5 недель назад) — даты из fixtures/stand_dates.py,
+// «Сыдыков Билал» освобождён сегодня.
 // Всё, что тест создаёт, он сам же удаляет; урок не завершается.
 import type { Locator, Page } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr, type Lang } from "../../fixtures/app";
 import { USERS } from "../../fixtures/users";
 import {
-  DATED_EXAM,
-  DATED_PLAN,
+  datedExam,
+  datedPlan,
   HAFIZ_DATED,
   HAFIZ_EXCUSED,
   HAFIZ_STUDENT,
@@ -402,11 +403,11 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     test.describe(`даты, ${lang}`, () => {
       test.use({ lang });
 
-      test(`AC-32: в «Пландар» срок плана — «${DATED_PLAN.shown}», без ГГГГ-ММ-ДД и «→» (${lang})`, async ({ page, isMobile }) => {
+      test(`AC-32: в «Пландар» срок плана — ДД.ММ.ГГГГ — ДД.ММ.ГГГГ, без ГГГГ-ММ-ДД и «→» (${lang})`, async ({ page, isMobile }) => {
         await openLesson(page, lang);
         const dialog = await openPlans(page, isMobile, HAFIZ_DATED, lang);
-        await expect(dialog).toContainText(`${tr("hifz.kind_hifz", lang)} — ${DATED_PLAN.shown}`);
-        await expect(dialog).not.toContainText(DATED_PLAN.start);
+        await expect(dialog).toContainText(`${tr("hifz.kind_hifz", lang)} — ${datedPlan().shown}`);
+        await expect(dialog).not.toContainText(datedPlan().start);
         await expect(dialog).not.toContainText(/\d{4}-\d\d-\d\d/);
         await expect(dialog).not.toContainText("→");
       });
@@ -418,11 +419,11 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       test.use({ lang });
 
       // Decision 4 (spec, «Открытые вопросы») replaced «5 Nov 2026» in criterion 33: one format on every language.
-      test(`AC-33: дата экзамена — «${DATED_EXAM.shown}» на вкладке «Сабак» (${lang})`, async ({ page, isMobile }) => {
+      test(`AC-33: дата экзамена — ДД.ММ.ГГГГ на вкладке «Сабак» (${lang})`, async ({ page, isMobile }) => {
         await openLesson(page, lang);
         const dialog = await openExams(page, isMobile, HAFIZ_DATED, lang);
-        await expect(dialog).toContainText(`${DATED_EXAM.shown} — ${DATED_EXAM.title}`);
-        await expect(dialog).not.toContainText("2026-11-05");
+        await expect(dialog).toContainText(`${datedExam().shown} — ${datedExam().title}`);
+        await expect(dialog).not.toContainText(datedExam().date);
       });
     });
   }
@@ -438,13 +439,13 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
         await page.getByRole("combobox", { name: tr("hifz.status") }).click();
         await page.getByRole("option", { name: tr("hifz.status_all"), exact: true }).click();
         const card = page.locator("div").filter({ hasText: "e2e план" }).filter({ has: page.getByRole("button", { name: tr("hifz.edit"), exact: true }) }).last();
-        // The same fmtDate as in «Пландар»: «27.10.2026 — 16.11.2026».
-        await expect(card).toContainText(DATED_PLAN.shown);
+        // The same fmtDate as in «Пландар»: «ДД.ММ.ГГГГ — ДД.ММ.ГГГГ».
+        await expect(card).toContainText(datedPlan().shown);
 
         await page.getByRole("tab", { name: tr("hifz.tab_journal"), exact: true }).click();
         await page.getByRole("row").filter({ hasText: HAFIZ_DATED }).getByRole("cell").nth(2).click();
         const dialog = await examsDialog(page, HAFIZ_DATED);
-        await expect(dialog).toContainText(`${DATED_EXAM.shown} — ${DATED_EXAM.title}`);
+        await expect(dialog).toContainText(`${datedExam().shown} — ${datedExam().title}`);
       });
     });
   }
@@ -452,15 +453,15 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
   test("AC-36: поле даты в форме плана — ГГГГ-ММ-ДД, на сервер уходит то же значение", async ({ page, isMobile }) => {
     await openLesson(page);
     const dialog = await openPlans(page, isMobile, HAFIZ_DATED);
-    await entry(dialog, DATED_PLAN.shown).getByRole("button", { name: tr("common.edit"), exact: true }).click();
-    await expect(dialog.getByLabel(tr("hifz.target_start_date"))).toHaveValue(DATED_PLAN.start);
-    await expect(dialog.getByLabel(tr("hifz.target_end_date"))).toHaveValue(DATED_PLAN.end);
+    await entry(dialog, datedPlan().shown).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+    await expect(dialog.getByLabel(tr("hifz.target_start_date"))).toHaveValue(datedPlan().start);
+    await expect(dialog.getByLabel(tr("hifz.target_end_date"))).toHaveValue(datedPlan().end);
     const patch = page.waitForRequest((r) => r.method() === "PATCH" && /\/hifz\/targets\/\d+$/.test(r.url()));
     await dialog.getByRole("button", { name: tr("hifz.target_save"), exact: true }).click();
     const body = (await patch).postDataJSON();
-    expect(body.start_date).toBe(DATED_PLAN.start);
-    expect(body.end_date).toBe(DATED_PLAN.end);
-    await expect(entry(dialog, DATED_PLAN.shown)).toBeVisible();
+    expect(body.start_date).toBe(datedPlan().start);
+    expect(body.end_date).toBe(datedPlan().end);
+    await expect(entry(dialog, datedPlan().shown)).toBeVisible();
   });
 
   test("AC-41: в меню (телефон) и шапке (компьютер) — ФИО хафиз-учителя, логина нет", async ({ page, isMobile }) => {
