@@ -42,7 +42,7 @@ jobs:
     # Same suite as above, on the database production runs: catches what SQLite lets through.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: medrese
           POSTGRES_PASSWORD: medrese
@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: medrese
           POSTGRES_PASSWORD: medrese
