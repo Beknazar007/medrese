@@ -2,9 +2,9 @@
   "feature": "maintenance",
   "title": "Обслуживание и надёжность",
   "branch": "feature/maintenance",
-  "next": "verifier",
-  "waiting_for": null,
-  "review_iteration": 0,
+  "next": "release",
+  "waiting_for": "pr_merge",
+  "review_iteration": 1,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
@@ -14,12 +14,20 @@
   "artifacts": {
     "spec": "specs/maintenance.md",
     "plan": "specs/maintenance.plan.md",
-    "review": null,
-    "e2e": [],
+    "review": "reviews/maintenance.md",
+    "e2e": [
+      "e2e/tests/maintenance/rector.spec.ts",
+      "e2e/tests/maintenance/dean.spec.ts",
+      "e2e/tests/maintenance/dean_nodep.spec.ts",
+      "e2e/tests/maintenance/teacher.spec.ts",
+      "e2e/tests/maintenance/hafiz.spec.ts",
+      "e2e/tests/maintenance/stand.ts",
+      "e2e/playwright-report/"
+    ],
     "user_guide": [],
     "scenario": null,
     "videos": null,
-    "verify": null,
+    "verify": "reviews/maintenance.verify.md",
     "code": "branch feature/maintenance (backend/, frontend/src/, e2e/fixtures/, e2e/tests/{monitoring-accuracy,ux-fixes,ux-fixes-2}, .github/workflows/ci.yml, CLAUDE.md, .gitignore)"
   },
   "history": [
@@ -52,6 +60,32 @@
       "at": "2026-12-08T21:49+06:00",
       "result": "шаги 1–15 плана, 15 коммитов (7ab089a…33cc622): requirements*.txt (uv --universal), Dockerfile/CI из файла версий; conftest с TEST_DATABASE_URL + db_guard; починены downgrade старых миграций (enum-типы в 8716601d4451 и 26e0cf631433); CI backend-test-postgres и migrations-postgres на postgres:18 (по указанию координатора, план — 16); миграция 9fb20d5cf6d7 (9 индексов), alembic check чист; dashboard на department_scope, get_semester_or_404 в core/deps; фильтр мониторинга декана по ответственному учителю; /teachers без N+1; /health с select(1) и таймаутом 3 с; лимит/формат фото ученика и учителя; стенд e2e от сегодня (stand_dates.py + JSON, dean_nodep); LoadErrorAlert/NoDepartmentAlert на /monitoring и /dashboard; форма ученика не стирает фото, аватары инициалами; удалены мёртвые файлы. pytest SQLite 254 passed, Postgres 16 и 18 — 254 passed (0 пропусков), lint ok, build ok, e2e 200 passed / 48 skipped / 0 failed (как база на main)",
       "next": "verifier (режим developer)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-08T23:55+06:00",
+      "result": "подтверждено: pytest 254 passed на SQLite, Postgres 16 и 18 (0 пропусков); lint ок (2 старых предупреждения), build ок; e2e 200/48/0; миграции up/down base/up/check/down -1/up на временном PG18 ок; /health 200 / 503 ≤3,4 с; i18n 561×3; расхождений нет",
+      "next": "reviewer"
+    },
+    {
+      "agent": "reviewer",
+      "at": "2026-12-08T16:10+06:00",
+      "result": "итерация 1 — ОДОБРЕНО: 0 блокеров, 0 важных, 3 мелочи (CLAUDE.md:32 лишний `cd backend &&`; CLAUDE.md:8 и docker-compose всё ещё Postgres 16 при проде/CI 18; 403 в окне журнала мониторинга показывается как сбой с «Повторить»). pytest 254 passed, lint ок, build ок",
+      "next": "qa"
+    },
+    {
+      "agent": "qa",
+      "at": "2026-12-08T16:48+06:00",
+      "result": "e2e/tests/maintenance: 27 тестов (54 с двумя устройствами), коммит 1e6dc9f; tests/maintenance — 45 passed, 9 skipped (по устройству), 0 failed; весь набор — 245 passed, 57 skipped, 0 failed (база до работ 200/48/0); багов не найдено; не покрыто e2e: 1.6, 2.5, 4.2–4.3, 5, 6, 7.1, 8, 9.4 (список — следующим релизом), 10, 11, 12.1, 12.3 — причины в отчёте",
+      "next": "verifier (режим qa)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "qa",
+      "at": "2026-12-08T23:07+06:00",
+      "result": "подтверждено: tests/maintenance 45 passed / 9 skipped (только по isMobile) / 0 failed, весь набор 245/57/0 на отдельном стенде; 27 тестов, изменения только в e2e/tests/maintenance/; запреты teacher/hafiz/dean_nodep (меню, URL, 403) есть; после прогона остаются только qa_dean_a/b; багов нет. Поправки к отчёту: 9.4 покрыт частично (одиночная запись), 12.2 для чужого декана — только pytest, 4.5 фактически проверяется стартом стенда",
+      "next": "pr_merge → release"
     }
   ]
 }
