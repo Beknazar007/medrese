@@ -2809,7 +2809,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2819,8 +2819,8 @@
         "- Цифры на главной совпадают с «Мониторингом»: только прошедшие пары, в датах семестра, по времени Бишкека."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/131",
+      "published_at": "2026-12-08T21:35:52+06:00"
     },
     {
       "id": "dashboard-rector-ru-v3",
@@ -2837,7 +2837,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2847,8 +2847,8 @@
         "- Цифры на главной совпадают с «Мониторингом»: только прошедшие пары, в датах семестра, по времени Бишкека."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/132",
+      "published_at": "2026-12-08T21:35:53+06:00"
     },
     {
       "id": "monitoring-rector-ky-v3",
@@ -2865,7 +2865,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2875,8 +2875,8 @@
         "- Кнопка «Себебин белгилөө» у пропущенного урока: проведён, уважительная причина или урок отменён."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/133",
+      "published_at": "2026-12-08T21:35:55+06:00"
     },
     {
       "id": "monitoring-rector-ru-v3",
@@ -2893,7 +2893,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2903,8 +2903,8 @@
         "- Кнопка «Отметить причину» у пропущенного урока: проведён, уважительная причина или урок отменён."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/134",
+      "published_at": "2026-12-08T21:35:56+06:00"
     },
     {
       "id": "timeslots-rector-ky-v3",
@@ -2921,7 +2921,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2930,8 +2930,8 @@
         "- На странице «Сабак убактылары» ректор меняет порог опоздания в минутах (0–60, по умолчанию 15)."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/135",
+      "published_at": "2026-12-08T21:35:57+06:00"
     },
     {
       "id": "timeslots-rector-ru-v3",
@@ -2948,7 +2948,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2957,8 +2957,8 @@
         "- На странице «Звонки» ректор меняет порог опоздания в минутах (0–60, по умолчанию 15)."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/136",
+      "published_at": "2026-12-08T21:35:58+06:00"
     },
     {
       "id": "non-working-days-rector-ky-v1",
@@ -2975,7 +2975,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -2985,8 +2985,8 @@
         "- Неоткрытые уроки в эти дни не считаются пропусками."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/137",
+      "published_at": "2026-12-08T21:36:00+06:00"
     },
     {
       "id": "non-working-days-rector-ru-v1",
@@ -3003,7 +3003,7 @@
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "music": "фон: трек Aiken (инструментальный) — проверен устазом 12.11.2026",
-      "status": "draft",
+      "status": "published",
       "approved": true,
       "approved_by": "Beknazar (в чате 08.12.2026: «Одобрить видео»)",
       "verify": "reviews/monitoring-accuracy.verify.md (video-producer · попытка 1) — ПОДТВЕРЖДЕНО; голос громче фона на 24,7–33,1 dB",
@@ -3013,8 +3013,8 @@
         "- Неоткрытые уроки в эти дни не считаются пропусками."
       ],
       "comment": null,
-      "published_url": null,
-      "published_at": null
+      "published_url": "https://t.me/c/4361585977/138",
+      "published_at": "2026-12-08T21:36:05+06:00"
     }
   ]
 }

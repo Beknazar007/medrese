@@ -2,7 +2,7 @@
   "feature": "monitoring-accuracy",
   "title": "Точный мониторинг учителей",
   "branch": "feature/monitoring-accuracy",
-  "next": "publisher",
+  "next": "done",
   "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
@@ -257,6 +257,12 @@
       "at": "2026-12-08T10:00+06:00",
       "result": "video_approval открыты: «Одобрить видео» — 8 видео v1.1.0 approved: true; комментарий к постам не задан",
       "next": "publisher"
+    },
+    {
+      "agent": "publisher",
+      "at": "2026-12-08T12:00+06:00",
+      "result": "после «Публикуй видео» опубликовано 8 видео v1.1.0 в Telegram (посты 131–138); -v2 → outdated",
+      "next": "done"
     }
   ]
 }
