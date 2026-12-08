@@ -28,7 +28,8 @@ specs/  reviews/  e2e/  docs/user-guide/  videos/   — артефакты аг�
 
 ```bash
 docker compose up -d db                          # локальный Postgres
-cd backend && pip install -e ".[dev]"
+cd backend && pip install -r requirements-dev.txt && pip install --no-deps -e .
+cd backend && uv pip compile pyproject.toml --universal --python-version 3.11 -o requirements.txt && uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements-dev.txt   # пересобрать файлы версий после правки pyproject.toml
 alembic upgrade head && python -m app.seed       # схема + первый ректор
 uvicorn app.main:app --reload --port 8000
 pytest -q                                        # тесты бэкенда (обязательно перед коммитом)
