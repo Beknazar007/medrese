@@ -86,3 +86,6 @@ def downgrade() -> None:
     op.drop_table('student_notes')
     op.drop_table('students')
     # ### end Alembic commands ###
+    # Postgres keeps enum types after their tables are gone; drop them so a re-upgrade can create them.
+    for enum_name in ('attendance_status', 'note_visibility'):
+        sa.Enum(name=enum_name).drop(op.get_bind(), checkfirst=True)
