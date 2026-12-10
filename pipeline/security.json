@@ -2,7 +2,7 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "reviewer",
+  "next": "developer",
   "waiting_for": null,
   "review_iteration": 1,
   "verify_attempt": {
@@ -14,7 +14,7 @@
   "artifacts": {
     "spec": "specs/security.md",
     "plan": "specs/security.plan.md",
-    "review": null,
+    "review": "reviews/security.md",
     "e2e": [],
     "user_guide": [],
     "scenario": null,
@@ -74,6 +74,12 @@
       "at": "2026-12-10T14:25+06:00",
       "result": "подтверждено: pytest 330 passed (SQLite) и 330 passed (Postgres 18.7); lint 0 ошибок (2 старых предупреждения); build ok, sw.js и manifest.webmanifest есть; миграция cff167f82551 up/down/up/check и down base/up/check чисто; pip-audit 0; npm audit high 0 (frontend 4 moderate, e2e 0); слабый JWT-секрет — старт прерывается; репетиция pg_dump|gpg -> pg_restore -> restore_check пройдена; e2e 245/57/0; шаги 1-14 в коммитах. Поправки к отчёту: не назван pipeline/maintenance.json; ручная проверка UI на телефоне и прогон workflow на GitHub не повторены (qa / человек)",
       "next": "reviewer"
+    },
+    {
+      "agent": "reviewer",
+      "at": "2026-12-10T20:30+06:00",
+      "result": "итерация 1 — НУЖНЫ ИСПРАВЛЕНИЯ: 1 важно (restore-check.yml берёт любой артефакт medrese-backup-* — артефакт из fork-PR с незашифрованным OpenPGP-пакетом проходит gpg --decrypt с кодом 0 и даёт ложно-зелёную проверку; брать только прогоны backup.yml по schedule/workflow_dispatch из этого репозитория и проверять :symkey enc packet:), 4 мелочи (token_version += 1 в Python, порядок TRUSTED_PROXY_HOPS только в плане, возврат на страницу другому пользователю, нет Postgres-теста гонки). pytest 330 passed; lint 0 ошибок; build ok; гонка входа на postgres:18 — 20 параллельных → 5×401, 15×429",
+      "next": "developer (итерация 2)"
     }
   ]
 }
