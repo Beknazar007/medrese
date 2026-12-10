@@ -264,9 +264,15 @@ services: postgres: image postgres:17 (та же мажорная версия),
 
 **Оставшиеся moderate/low в `npm audit` (п. 37).** Запустить `npm audit` в этой сессии я не могу. Developer на шаге 9 дописывает сюда таблицу «пакет — уровень — причина (нет исправления / только мажорное обновление вне рамок)» для `frontend/` и `e2e/`:
 
+Заполнено developer 10.12.2026 после `npm install -D vite@^8.4.2 vite-plugin-pwa@^2.0.0` и `npm audit fix` (без `--force`): `frontend/` — 4 moderate, 0 low/high/critical (было 13: 1 low, 7 moderate, 4 high, 1 critical); `e2e/` — 0.
+
 | Каталог | Пакет | Уровень | Причина |
 |---|---|---|---|
-| — | — | — | заполняет developer |
+| frontend | `glob` ≤ 14.0.5 (через `workbox-build`) | moderate | Исправления в линейке, которую тянет `workbox-build` 7.4, нет; `npm audit fix --force` предлагает откатить `vite-plugin-pwa` до 1.1.0 (мажорный откат, у 1.x свои уязвимости). Только сборка service worker, в браузер не попадает |
+| frontend | `minimatch` 7.0.0–11.0.7 (через `glob`) | moderate | То же: зависимость `glob` в `workbox-build`, исправление только откатом `vite-plugin-pwa` |
+| frontend | `workbox-build` ≥ 7.4.0 | moderate | Помечен из-за `glob`; новее 7.4 нет |
+| frontend | `vite-plugin-pwa` ≥ 1.2.0 | moderate | Помечен из-за `workbox-build`; 2.0.0 — последняя версия |
+| e2e | — | — | уязвимостей нет |
 
 ## Риски
 
