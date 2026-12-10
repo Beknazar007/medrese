@@ -87,8 +87,8 @@ jobs:
           | gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback \
               --passphrase-fd 3 --output "$OUT" 3<<<"$BACKUP_PASSPHRASE"
 
-      # The file must decrypt with the same passphrase and be a readable dump; the table of contents goes
-      # to /dev/null, not to the log.
+      # The file must be encrypted, decrypt with the same passphrase and be a readable dump; the table of
+      # contents goes to /dev/null, not to the log.
       - name: Verify the encrypted file
         shell: bash
         env:
@@ -97,6 +97,16 @@ jobs:
         run: |
           set -euo pipefail
           test -s "$OUT"
+          # Same check as restore-check.yml: the file must be a symmetrically encrypted OpenPGP message.
+          # Without the passphrase gpg lists the outer packets and exits 2 — that is expected.
+          packets=$(gpg --batch --list-packets "$OUT" 2>/dev/null | awk -F: '/^:/ { print $2 }' || true)
+          case "$packets" in
+            $'symkey enc packet\nencrypted data packet' | $'symkey enc packet\naead encrypted packet') ;;
+            *)
+              echo "::error::файл бэкапа не зашифрован паролем"
+              exit 1
+              ;;
+          esac
           gpg --batch --quiet --decrypt --pinentry-mode loopback --passphrase-fd 3 "$OUT" 3<<<"$BACKUP_PASSPHRASE" \
           | docker run --rm -i "$PG_IMAGE" pg_restore --list > /dev/null
           echo "зашифрованная копия: $(stat -c %s "$OUT") байт, расшифровывается и читается"

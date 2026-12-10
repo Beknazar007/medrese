@@ -58,6 +58,10 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r backend/requirements.txt && pip install --no-deps -e backend && pip check
 
+      # The repository is public: a pull request from a fork runs its own workflow files, and its artifacts
+      # land in this repository's artifact list too. So only artifacts of successful backup.yml runs
+      # started by the schedule or by a person (workflow_dispatch) in this repository count — never
+      # "the newest artifact named medrese-backup-*".
       - name: Find the latest backup
         id: latest
         shell: bash
@@ -65,11 +69,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          latest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.expired == false and (.name | startswith("medrese-backup-"))) | [.created_at, (.id | tostring)] | join(" ")' \
-            | sort | tail -n 1)
+          runs=""
+          # One query per event: fork runs (event pull_request) cannot push trusted runs out of the page.
+          for event in schedule workflow_dispatch; do
+            runs+=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/runs?status=success&event=$event&per_page=20" \
+              --jq '.workflow_runs[] | select(.head_repository.full_name == env.GITHUB_REPOSITORY) | [.created_at, (.id | tostring)] | join(" ")')
+            runs+=$'\n'
+          done
+          # || true: grep finds nothing when there are no trusted runs; the empty check below reports it.
+          run_id=$(printf '%s\n' "$runs" | { grep -v '^$' || true; } | sort | tail -n 1 | cut -d ' ' -f 2)
+          if [ -z "$run_id" ]; then
+            echo "::error::итог: проверки не пройдены: нет успешного прогона backup.yml"
+            exit 1
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+            --jq '[.artifacts[] | select(.expired == false and (.name | startswith("medrese-backup-")))]
+                  | if length == 1 then .[0] | [.created_at, (.id | tostring)] | join(" ") else empty end')
           if [ -z "$latest" ]; then
-            echo "::error::итог: проверки не пройдены: нет артефакта бэкапа"
+            echo "::error::итог: проверки не пройдены: у последнего прогона backup.yml нет артефакта бэкапа"
             exit 1
           fi
           created_at=${latest%% *}
@@ -79,7 +96,7 @@ jobs:
             exit 1
           fi
           echo "id=${latest##* }" >> "$GITHUB_OUTPUT"
-          echo "последний бэкап: $created_at"
+          echo "последний бэкап: $created_at (прогон backup.yml $run_id)"
 
       - name: Download and inspect the artifact
         shell: bash
@@ -98,6 +115,17 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/backup"
           unzip -q "$RUNNER_TEMP/backup.zip" -d "$RUNNER_TEMP/backup"
+          # gpg --decrypt happily outputs an unencrypted OpenPGP file (gpg --store) whatever the passphrase,
+          # so make sure the file really is symmetrically encrypted: exactly a symkey packet followed by
+          # encrypted data. Without the passphrase gpg stops there and exits 2 — that is expected.
+          packets=$(gpg --batch --list-packets "$RUNNER_TEMP/backup/$files" 2>/dev/null | awk -F: '/^:/ { print $2 }' || true)
+          case "$packets" in
+            $'symkey enc packet\nencrypted data packet' | $'symkey enc packet\naead encrypted packet') ;;
+            *)
+              echo "::error::итог: проверки не пройдены: файл бэкапа не зашифрован паролем"
+              exit 1
+              ;;
+          esac
           echo "BACKUP_FILE=$RUNNER_TEMP/backup/$files" >> "$GITHUB_ENV"
 
       - name: Compare Postgres versions
