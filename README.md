@@ -29,7 +29,7 @@ docker-compose up -d db
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-cp ../.env.example ../.env   # edit if you want different credentials
+cp ../.env.example ../.env   # set JWT_SECRET_KEY (32+ random characters) — uvicorn will not start without it
 alembic upgrade head
 python -m app.seed           # creates the first Rector account
 uvicorn app.main:app --reload --port 8000
@@ -53,7 +53,7 @@ Opens on http://localhost:5173 (or the next free port — check the terminal out
 
 ## Docker
 
-`cp .env.example .env`, put a random `JWT_SECRET_KEY` there, then `docker compose up -d --build` — app on http://localhost:8080, API on :8000. First rector: `docker compose exec backend python -m app.seed`.
+`cp .env.example .env`, put a random `JWT_SECRET_KEY` there (at least 32 characters — the backend refuses to start without it everywhere, not only in Docker: `python -c "import secrets; print(secrets.token_urlsafe(48))"`), then `docker compose up -d --build` — app on http://localhost:8080, API on :8000. First rector: `docker compose exec backend python -m app.seed`.
 
 ## Deploy
 

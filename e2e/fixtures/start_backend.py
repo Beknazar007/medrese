@@ -18,7 +18,8 @@ env = {
     **os.environ,
     # E2E_DB lets a second stand run beside the first (e.g. exploring while a video records).
     "DATABASE_URL": f"sqlite:///{(STAND / os.environ.get('E2E_DB', 'e2e.db')).as_posix()}",
-    "JWT_SECRET_KEY": "e2e-only-secret-not-for-servers",
+    # The API refuses secrets shorter than 32 characters (app/core/startup.py).
+    "JWT_SECRET_KEY": "e2e-only-secret-not-for-servers-0123456789",
     "CORS_ORIGINS": f"http://localhost:{frontend_port},http://127.0.0.1:{frontend_port}",
 }
 subprocess.run([sys.executable, str(ROOT / "e2e" / "fixtures" / "seed.py")], env=env, check=True)

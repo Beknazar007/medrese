@@ -10,6 +10,8 @@ if IS_POSTGRES:
     os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 else:
     os.environ["DATABASE_URL"] = "sqlite://"
+# app.main refuses to import without a real-looking secret; this one exists only for tests.
+os.environ["JWT_SECRET_KEY"] = "pytest-only-secret-" + "x" * 24
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
