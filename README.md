@@ -65,6 +65,8 @@ Opens on http://localhost:5173 (or the next free port — check the terminal out
 
 Backups: an encrypted daily copy of the database (`.github/workflows/backup.yml`) and a monthly restore check (`restore-check.yml`); secrets, restore steps and what to do when a run is red — [docs/backup-restore.md](docs/backup-restore.md). Dependency audit: `audit.yml`.
 
+Login security on Render (`JWT_SECRET_KEY`, start command without `--forwarded-allow-ips "*"`, choosing `TRUSTED_PROXY_HOPS` with `LOG_FORWARDED_FOR`) — [docs/deploy-security.md](docs/deploy-security.md).
+
 ## What's built (v1)
 
 - Faculties, Departments (with a Dean as head), Teachers, Subjects, Groups, Semesters, Rooms, Time Slots
