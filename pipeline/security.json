@@ -2,9 +2,9 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "verifier",
+  "next": "reviewer",
   "waiting_for": null,
-  "review_iteration": 1,
+  "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
@@ -93,6 +93,13 @@
       "at": "2026-12-10T14:50+06:00",
       "result": "итерация 2: закрыты замечания ревью 1–5. №1 restore-check.yml берёт артефакт только из успешных прогонов backup.yml с event schedule/workflow_dispatch и head_repository == этот репозиторий; перед расшифровкой gpg --list-packets = ровно symkey enc + encrypted data (то же в самопроверке backup.yml); №2 token_version = User.token_version + 1 в SQL (auth.py, teachers.py) + 2 теста гонки; №3 docs/deploy-security.md, LOG_FORWARDED_FOR=false в .env.example, ссылка в README; №4 возврат на прежнюю страницу только тому же пользователю (sub из токена); №5 test_login_throttle_concurrency.py (Postgres, 20 потоков -> 5x401/15x429, без FOR UPDATE падает). pytest SQLite 332 passed/2 skipped, Postgres 18 334 passed; lint 0 ошибок; build ok; actionlint 0; alembic up/down/up/check ok; e2e 245/57/0",
       "next": "verifier (developer, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-10T15:21+06:00",
+      "result": "подтверждено (итерация 2): pytest SQLite 332 passed/2 skipped, Postgres 18 334 passed; lint 0 ошибок; build ok; alembic up/down/up/check ok; e2e 245/57/0; мутации: без SQL-инкремента 2 теста token_version падают, без FOR UPDATE тест гонки падает (Counter 401:20); gpg-проверка пакетов отвергает gpg --store и пропускает настоящий файл (ubuntu 24.04, gnupg 2.4.4). Поправка к отчёту: actionlint 0 по workflow ветки, по репозиторию 1 старое SC2010 в post-release.yml",
+      "next": "reviewer"
     }
   ]
 }

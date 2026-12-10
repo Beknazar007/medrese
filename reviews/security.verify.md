@@ -59,3 +59,35 @@ pytest SQLite — 330 passed · pytest Postgres 18.7 (временный кон�
 1) В диффе есть `pipeline/maintenance.json` (запись человека о мерже PR #18 и `waiting_for: null`) — в отчёте не упомянут; это состояние конвейера, на код не влияет.
 2) Ручную проверку фронтенда на телефонной ширине (шаг 9 плана) повторить не удалось: браузера в этой сессии нет. Поведение 429 / «Сеанс завершён» / возврата на страницу должен проверить qa (e2e `tests/security/`, сейчас его нет).
 3) Сами workflow `backup.yml` и `restore-check.yml` на GitHub не запускались (секреты добавляет человек): проверены чтением и локальной репетицией той же цепочки команд.
+
+## developer · попытка 1 (итерация ревью 2) — 2026-12-10 — ПОДТВЕРЖДЕНО
+Перезапущено на `bbbb909` (коммиты f851e19..bbbb909): pytest SQLite 332 passed / 2 skipped · pytest на временном postgres:18 (18.7, порт 55499) 334 passed · lint 0 ошибок (2 старых предупреждения only-export-components) · build ok (sw.js есть) · alembic up → down -1 → up → check на временной базе того же контейнера — «No new upgrade operations detected» · actionlint (docker rhysd/actionlint) · e2e полный прогон 245 passed / 57 skipped / 0 failed (15,4 мин) · мутационные прогоны в отдельном worktree. Контейнер и worktree удалены, `.env` не использовался.
+
+| Утверждение агента / пункт списка | Что увидел | Итог |
+|---|---|---|
+| Ветка `feature/security`, дерево чистое | `git status` пуст, HEAD bbbb909 | ✓ |
+| №1 restore-check: только успешные прогоны backup.yml, event schedule/workflow_dispatch отдельными запросами, `head_repository.full_name == $GITHUB_REPOSITORY` | `gh api …/workflows/backup.yml/runs?status=success&event=$event` в цикле по двум событиям, фильтр `env.GITHUB_REPOSITORY`; jq-фильтр проверил на поддельных данных (jq в docker): прогон из `evil/medrese` и прогон с `head_repository: null` отброшены, свой оставлен | ✓ |
+| №1 ровно один неистёкший `medrese-backup-*`, возраст ≤ 48 ч | `if length == 1 … else empty` — на 2 неистёкших пусто (красный прогон), на 1 неистёкший + 1 истёкший — берётся один; проверка `age_hours -gt 48` на месте | ✓ |
+| №1 `gpg --list-packets`: ровно symkey enc + encrypted data / aead encrypted; то же в backup.yml | Код в обоих workflow. Проверил в ubuntu:24.04 (gnupg 2.4.4, как на раннере): настоящий `--symmetric AES256` → `symkey enc packet / encrypted data packet` → принят, в т. ч. при **запущенном gpg-agent сразу после шифрования** (кэш фразы не раскрывает пакеты — самопроверка backup.yml не покраснеет ложно); после `gpg --store` → `compressed packet / literal data packet` → отвергнут; расшифровка тем же паролем совпадает с исходником | ✓ (сам workflow на GitHub не запускал — нет секретов) |
+| №1 docs/backup-restore.md обновлён | Описание отбора прогонов, совет брать schedule/workflow_dispatch в 4.1, новая строка «файл бэкапа не зашифрован паролем» в таблице ошибок | ✓ |
+| №2 `token_version = User.token_version + 1` в auth.py и teachers.py; `db.refresh` после commit в change-password | Так в коде | ✓ |
+| №2 два теста падают без исправления, проходят с ним | Worktree с `+= 1` в обоих файлах: оба `*_increment_is_atomic` → `assert 1 == 2`, FAILED (2 failed, 15 passed); с исправлением — зелёные | ✓ |
+| №3 docs/deploy-security.md, `.env.example` LOG_FORWARDED_FOR=false, ссылка в README | Документ: JWT_SECRET_KEY, команда без `--proxy-headers/--forwarded-allow-ips "*"`, подбор TRUSTED_PROXY_HOPS через LOG_FORWARDED_FOR (6 шагов); `.env.example` — `LOG_FORWARDED_FOR=false`, новых секретов нет; ссылка в README | ✓ |
+| №4 возврат на прежнюю страницу только тому же пользователю | `SessionEnded.userId` из `sub` хранимого токена (`tokenUserId`), в LoginPage `sameUser = !sessionEnded \|\| sessionEnded.userId === me.id`; `/auth/me` отдаёт `id = user.id`, токен `sub = str(user.id)` — значения сопоставимы; при нечитаемом токене userId null → стартовая страница | ✓ (кодом; в браузере вручную не проверял, e2e зелёные) |
+| №5 тест гонки: пропуск без TEST_DATABASE_URL; на Postgres 5×401 + 15×429, затем верный пароль 429 | SQLite-прогон: 2 skipped — это он; на postgres:18 — 2 passed, 3 прогона подряд | ✓ |
+| №5 без `.with_for_update()` тест падает | Worktree без FOR UPDATE: оба параметра падают `Counter({401: 20})`, 3 из 3 прогонов | ✓ |
+| №5 выполняется в CI «backend tests (Postgres)» | ci.yml: задача с `TEST_DATABASE_URL` и `pytest -q` — подхватит файл | ✓ |
+| pytest 332/2 (SQLite), 334 (Postgres 18) | 332 passed, 2 skipped; 334 passed | ✓ |
+| lint 0 ошибок, build ok | Да | ✓ |
+| actionlint 0 замечаний | По workflow ветки (backup, restore-check, audit, ci) — 0. По всему репозиторию — 1 предупреждение SC2010 в `post-release.yml:55`, файл из main, веткой не менялся | ✗ отчёт |
+| alembic up/down/up + check | ok (миграция в итерации 2 не менялась) | ✓ |
+| e2e 245 / 57 / 0 | 245 passed, 57 skipped, 0 failed | ✓ |
+| Лишние файлы, секреты, отладочный код | Дифф итерации: только файлы замечаний + reviews/security.md и pipeline; нет `print`, `console.log`, `debugger`, `toISOString`, hex, сырого SQL | ✓ |
+| i18n | Новых ключей в итерации 2 нет (locale-файлы не менялись) | ✓ |
+| Замечания ревью 1–5 закрыты в коде | Все пять — см. строки выше | ✓ |
+
+Расхождения в работе: нет.
+
+Поправки к отчёту:
+1) было «actionlint 0 замечаний» → на деле 0 по workflow ветки; по всему репозиторию 1 старое предупреждение shellcheck SC2010 в `.github/workflows/post-release.yml:55` (из main, к фиче не относится).
+2) Workflow на GitHub и поведение «Сеанс завершён → другой пользователь» в браузере не прогонялись — остаётся qa / человеку.
