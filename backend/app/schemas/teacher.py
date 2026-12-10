@@ -2,12 +2,13 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.schemas.password import NewPassword, OptionalNewPassword
 from app.schemas.photo import PhotoDataUrl
 
 
 class TeacherCreate(BaseModel):
     username: str
-    password: str
+    password: NewPassword
     email: str | None = None
     full_name: str
     department_id: int
@@ -25,7 +26,7 @@ class TeacherCreate(BaseModel):
 
 class TeacherUpdate(BaseModel):
     username: str | None = None
-    password: str | None = None
+    password: OptionalNewPassword = None
     full_name: str | None = None
     department_id: int | None = None
     academic_degree: str | None = None
