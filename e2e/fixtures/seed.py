@@ -275,6 +275,18 @@ with Session(engine) as db:
                 f.make_student(db, sess_hafiz_group, name)
             f.make_schedule_entry(db, f.make_assignment(db, sess_hafiz, sess_hifz_subject, sess_hafiz_group, sem),
                                   sess_hafiz_room, slot1, dow_today)
+        # security, criteria 22 and 26: a dean resets a teacher's password. Not "dean": his department's
+        # teacher list is checked exactly by the monitoring tests. Own department, teachers without lessons.
+        sess_dean = User(username="sess_dean", hashed_password=hash_password(PASSWORD), role=UserRole.DEAN,
+                         must_change_password=False)
+        db.add(sess_dean)
+        db.flush()
+        sess_dep = f.make_department(db, "Сессия бөлүмү")
+        sess_dep.head_user_id = sess_dean.id
+        for device in ("mobile", "desktop"):
+            sess_dean_teacher = f.make_teacher(db, sess_dep, f"sess_dean_teacher_{device}")
+            sess_dean_teacher.full_name = f"Сессия Декан Мугалими ({device})"
+            sess_dean_teacher.user.must_change_password = False
 
         # monitoring-accuracy: a teacher of the dean's department whose lessons cover every case,
         # so the tests don't depend on the random history above. Times go in as UTC (SQLite keeps
