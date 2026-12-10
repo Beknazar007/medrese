@@ -56,8 +56,13 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const me = await login(username, password);
+      // After "session ended" someone else may sign in on this device (a rector on a teacher's phone):
+      // the previous user's page means nothing to them, so they start from their own home page.
+      const sameUser = !sessionEnded || sessionEnded.userId === me.id;
       clearSessionEnded();
-      navigate(returnPath ?? (me.role === "TEACHER" ? "/schedule" : "/dashboard"), { replace: true });
+      navigate((sameUser ? returnPath : null) ?? (me.role === "TEACHER" ? "/schedule" : "/dashboard"), {
+        replace: true,
+      });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 429) {
         setError(t("login.too_many_attempts", { minutes: lockoutMinutes(err.response.headers["retry-after"]) }));

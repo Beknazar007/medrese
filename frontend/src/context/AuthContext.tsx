@@ -2,9 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, setUnauthorizedHandler, type CurrentUser } from "../api/client";
 
-/** Set when the server stopped accepting the token mid-session; `from` is the page to return to. */
+/** Set when the server stopped accepting the token mid-session; `from` is the page to return to,
+ * `userId` whose page it was (null if the token could not be read). */
 export interface SessionEnded {
   from: string;
+  userId: number | null;
 }
 
 interface AuthContextValue {
@@ -22,6 +24,18 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const TOKEN_KEY = "access_token";
 
+// The token's own `sub` says whose session ended, even when /auth/me never answered (page reloaded
+// after the password was changed elsewhere). Only read, never trusted: the server checks the signature.
+function tokenUserId(token: string): number | null {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const id = Number(JSON.parse(atob(payload)).sub);
+    return Number.isInteger(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -36,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // or a late 401 for a token already replaced (after a password change or a new login), are ignored.
       if (!stored || sentAuthorization !== `Bearer ${stored}`) return;
       localStorage.removeItem(TOKEN_KEY);
-      setSessionEnded({ from: window.location.pathname + window.location.search });
+      setSessionEnded({ from: window.location.pathname + window.location.search, userId: tokenUserId(stored) });
       setUser(null);
       // Whoever signs in next on this device must not see the previous user's cached data.
       queryClient.clear();
