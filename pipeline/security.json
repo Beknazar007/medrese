@@ -1,0 +1,56 @@
+{
+  "feature": "security",
+  "title": "Безопасность входа и резервные копии",
+  "branch": "feature/security",
+  "next": "developer",
+  "waiting_for": null,
+  "review_iteration": 0,
+  "verify_attempt": {
+    "developer": 0,
+    "qa": 0,
+    "video-producer": 0
+  },
+  "version": null,
+  "artifacts": {
+    "spec": "specs/security.md",
+    "plan": "specs/security.plan.md",
+    "review": null,
+    "e2e": [],
+    "user_guide": [],
+    "scenario": null,
+    "videos": null,
+    "verify": null
+  },
+  "history": [
+    {
+      "agent": "human",
+      "at": "2026-12-07T12:00+06:00",
+      "result": "запрос: «то что ещё не сделано — сделай всё». Сервер не запускается без настоящего JWT_SECRET_KEY; ограничение попыток входа (пауза после 5 ошибок подряд на логин и IP); минимум 8 символов в пароле (создание учителя, аккаунта, смена пароля; сообщения на ky/ru/en); версия токена у пользователя — старые токены недействительны после смены пароля или удаления; python-jose → PyJWT, passlib → bcrypt напрямую; обновить Vite и npm-пакеты с уязвимостями; ежедневная зашифрованная резервная копия базы через GitHub Actions (репозиторий ПУБЛИЧНЫЙ — артефакты видны всем, поэтому только шифрованный дамп, ключ и DATABASE_URL — в секретах GitHub, которые добавляет человек) и ежемесячная проверка восстановления на временном Postgres.",
+      "next": "pm"
+    },
+    {
+      "agent": "pm",
+      "at": "2026-12-07T12:30+06:00",
+      "result": "спека-черновик specs/security.md: 62 критерия (секрет JWT, 429 после 5 ошибок на логин+IP с доверенным прокси, пароль 8..72 байт, token_version + новый токен при смене своего пароля, переход на /login при 401, PyJWT/bcrypt с совместимостью хэшей, npm audit, ежедневный gpg-шифрованный бэкап и ежемесячная проверка восстановления, docs/backup-restore.md); 11 открытых вопросов с рекомендациями",
+      "next": "spec_approval → architect"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-08T10:00+06:00",
+      "result": "spec_approval открыты: «утверждено», открытые вопросы — по рекомендуемым ответам",
+      "next": "architect"
+    },
+    {
+      "agent": "architect",
+      "at": "2026-12-08T11:30+06:00",
+      "result": "план specs/security.plan.md (объём L): одна миграция (users.token_version + таблица login_attempts с FOR UPDATE), sqlite_autoincrement у users вместо сценария «тот же id» в п. 27, проверка секрета в app.main и core/startup.py (alembic и restore-check без секрета), TRUSTED_PROXY_HOPS + убран --forwarded-allow-ips * из Dockerfile, CORS expose Retry-After, change-password → 200 Token, перехват 401 во фронтенде с возвратом на страницу; workflows backup.yml (pg_dump | gpg в трубе, без незашифрованного файла), restore-check.yml (gh api → последний артефакт, pg_restore в сервис-контейнер, scripts/restore_check.py), audit.yml отдельно от ci.yml. Начинать после мержа maintenance (точки стыковки помечены [⇄ maintenance]). Таблицу оставшихся moderate/low npm audit дописывает developer",
+      "next": "developer"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-08T12:10+06:00",
+      "result": "проверено чтением боевой базы (с разрешения человека): Neon = PostgreSQL 18.7 → в backup.yml и restore-check.yml образ/клиент pg_dump должен быть postgres:18, не 17 (вопрос плана №1 закрыт)",
+      "next": "developer"
+    }
+  ]
+}

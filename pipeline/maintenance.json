@@ -3,7 +3,7 @@
   "title": "Обслуживание и надёжность",
   "branch": "feature/maintenance",
   "next": "release",
-  "waiting_for": "pr_merge",
+  "waiting_for": null,
   "review_iteration": 1,
   "verify_attempt": {
     "developer": 0,
@@ -86,6 +86,12 @@
       "at": "2026-12-08T23:07+06:00",
       "result": "подтверждено: tests/maintenance 45 passed / 9 skipped (только по isMobile) / 0 failed, весь набор 245/57/0 на отдельном стенде; 27 тестов, изменения только в e2e/tests/maintenance/; запреты teacher/hafiz/dean_nodep (меню, URL, 403) есть; после прогона остаются только qa_dean_a/b; багов нет. Поправки к отчёту: 9.4 покрыт частично (одиночная запись), 12.2 для чужого декана — только pytest, 4.5 фактически проверяется стартом стенда",
       "next": "pr_merge → release"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-10T12:00+06:00",
+      "result": "pr_merge открыты: PR #18 смержен в main (11cf81d) по команде «Мержи»; релиз отложен до мержа security — выпускаем одну версию с обеими частями",
+      "next": "release"
     }
   ]
 }
