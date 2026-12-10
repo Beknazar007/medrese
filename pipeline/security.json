@@ -2,7 +2,7 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "developer",
+  "next": "verifier",
   "waiting_for": null,
   "review_iteration": 1,
   "verify_attempt": {
@@ -22,13 +22,20 @@
     "verify": "reviews/security.verify.md",
     "code": {
       "branch": "feature/security",
-      "docs": "docs/backup-restore.md",
+      "docs": [
+        "docs/backup-restore.md",
+        "docs/deploy-security.md"
+      ],
       "workflows": [
         ".github/workflows/backup.yml",
         ".github/workflows/restore-check.yml",
         ".github/workflows/audit.yml"
       ],
-      "migration": "backend/alembic/versions/cff167f82551_security_token_version_login_attempts.py"
+      "migration": "backend/alembic/versions/cff167f82551_security_token_version_login_attempts.py",
+      "tests_added_iteration_2": [
+        "backend/tests/test_login_throttle_concurrency.py",
+        "backend/tests/test_token_version.py"
+      ]
     }
   },
   "history": [
@@ -80,6 +87,12 @@
       "at": "2026-12-10T20:30+06:00",
       "result": "итерация 1 — НУЖНЫ ИСПРАВЛЕНИЯ: 1 важно (restore-check.yml берёт любой артефакт medrese-backup-* — артефакт из fork-PR с незашифрованным OpenPGP-пакетом проходит gpg --decrypt с кодом 0 и даёт ложно-зелёную проверку; брать только прогоны backup.yml по schedule/workflow_dispatch из этого репозитория и проверять :symkey enc packet:), 4 мелочи (token_version += 1 в Python, порядок TRUSTED_PROXY_HOPS только в плане, возврат на страницу другому пользователю, нет Postgres-теста гонки). pytest 330 passed; lint 0 ошибок; build ok; гонка входа на postgres:18 — 20 параллельных → 5×401, 15×429",
       "next": "developer (итерация 2)"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-10T14:50+06:00",
+      "result": "итерация 2: закрыты замечания ревью 1–5. №1 restore-check.yml берёт артефакт только из успешных прогонов backup.yml с event schedule/workflow_dispatch и head_repository == этот репозиторий; перед расшифровкой gpg --list-packets = ровно symkey enc + encrypted data (то же в самопроверке backup.yml); №2 token_version = User.token_version + 1 в SQL (auth.py, teachers.py) + 2 теста гонки; №3 docs/deploy-security.md, LOG_FORWARDED_FOR=false в .env.example, ссылка в README; №4 возврат на прежнюю страницу только тому же пользователю (sub из токена); №5 test_login_throttle_concurrency.py (Postgres, 20 потоков -> 5x401/15x429, без FOR UPDATE падает). pytest SQLite 332 passed/2 skipped, Postgres 18 334 passed; lint 0 ошибок; build ok; actionlint 0; alembic up/down/up/check ok; e2e 245/57/0",
+      "next": "verifier (developer, попытка 1)"
     }
   ]
 }
