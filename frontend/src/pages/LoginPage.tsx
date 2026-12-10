@@ -1,15 +1,40 @@
 import { Alert, Box, Button, Paper, TextField, Typography } from "@mui/material";
+import axios from "axios";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SlowServerAlert } from "../components/SlowServerNotice";
 import { useAuth } from "../context/AuthContext";
 
+const LOCKOUT_MINUTES = 15;
+// Pages where a teacher marks attendance or hifz: a mark sent with an ended session may be lost.
+const JOURNAL_PATHS = ["/my-class", "/hifz-journal"];
+
+// Only a path inside this app: "//evil.example" or "/\evil.example" would leave the site.
+function safeReturnPath(from: unknown): string | null {
+  if (typeof from !== "string" || !from.startsWith("/")) return null;
+  if (from.startsWith("//") || from.startsWith("/\\") || from.startsWith("/login")) return null;
+  return from;
+}
+
+function isUnder(location: string, path: string): boolean {
+  return location === path || location.startsWith(`${path}?`) || location.startsWith(`${path}/`);
+}
+
+function lockoutMinutes(retryAfter: unknown): number {
+  const seconds = Number(retryAfter);
+  if (!Number.isFinite(seconds) || seconds <= 0) return LOCKOUT_MINUTES;
+  return Math.min(LOCKOUT_MINUTES, Math.max(1, Math.ceil(seconds / 60)));
+}
+
 export default function LoginPage() {
   const { t } = useTranslation();
-  const { login } = useAuth();
+  const { login, sessionEnded, clearSessionEnded } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnPath = safeReturnPath((location.state as { from?: unknown } | null)?.from ?? sessionEnded?.from);
+  const markMaybeLost = Boolean(sessionEnded && JOURNAL_PATHS.some((path) => isUnder(sessionEnded.from, path)));
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -31,9 +56,14 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const me = await login(username, password);
-      navigate(me.role === "TEACHER" ? "/schedule" : "/dashboard");
-    } catch {
-      setError(t("login.error"));
+      clearSessionEnded();
+      navigate(returnPath ?? (me.role === "TEACHER" ? "/schedule" : "/dashboard"), { replace: true });
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 429) {
+        setError(t("login.too_many_attempts", { minutes: lockoutMinutes(err.response.headers["retry-after"]) }));
+      } else {
+        setError(t("login.error"));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -76,6 +106,17 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          {sessionEnded && !error && (
+            <Alert severity="warning" data-testid="session-ended">
+              {t("login.session_ended")}
+              {markMaybeLost && (
+                <>
+                  <br />
+                  {t("login.last_mark_maybe_lost")}
+                </>
+              )}
+            </Alert>
+          )}
           {error && <Alert severity="error">{error}</Alert>}
           <SlowServerAlert active={submitting} />
           <Button type="submit" variant="contained" size="large" disabled={submitting}>

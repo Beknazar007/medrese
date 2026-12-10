@@ -77,6 +77,10 @@ const EXACT_MESSAGE_KEYS: Record<string, string> = {
   "end_date must not be before start_date": "non_working_days.error_end_before_start",
   "Name must not be empty": "non_working_days.error_name_required",
   "Photo is too large": "errors.photo_too_large",
+  "Password must be at least 8 characters": "password.too_short",
+  "Password must be at most 72 bytes": "password.too_long",
+  // Without {{minutes}}: this shared translator passes no parameters; the login page shows the minutes itself.
+  "Too many login attempts": "errors.too_many_login_attempts",
 };
 
 const PATTERN_MESSAGE_KEYS: { pattern: RegExp; key: string }[] = [

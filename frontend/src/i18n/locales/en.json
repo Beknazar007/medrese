@@ -5,7 +5,10 @@
     "username": "Username",
     "password": "Password",
     "submit": "Sign in",
-    "error": "Incorrect username or password"
+    "error": "Incorrect username or password",
+    "too_many_attempts": "Too many failed attempts. Try again in {{minutes}} min.",
+    "session_ended": "Your session has ended. Please sign in again.",
+    "last_mark_maybe_lost": "Your last mark may not have been saved — check it after signing in."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -499,14 +502,16 @@
     "new_password": "New password",
     "confirm": "Confirm new password",
     "mismatch": "Passwords do not match",
-    "too_short": "Password must be at least 6 characters",
+    "too_short": "Password must be at least 8 characters",
     "save": "Save",
     "cancel": "Cancel",
     "changed": "Password changed",
     "change_failed": "Failed to change password",
     "recommend_banner": "We recommend changing your password to one of your own choosing.",
     "recommend_action": "Change password",
-    "recommend_dismiss": "Later"
+    "recommend_dismiss": "Later",
+    "too_long": "Password is too long (at most 72 bytes)",
+    "min_hint": "At least 8 characters"
   },
   "errors": {
     "incorrect_credentials": "Incorrect username or password",
@@ -583,7 +588,8 @@
     "non_working_day_not_found": "Non-working day not found.",
     "no_department": "You are not assigned to a department — contact the rector",
     "load_failed": "Could not load data. Please try again.",
-    "photo_too_large": "Photo is too large"
+    "photo_too_large": "Photo is too large",
+    "too_many_login_attempts": "Too many failed attempts. Try again later."
   },
   "app_short_title": "Medrese",
   "validation": {

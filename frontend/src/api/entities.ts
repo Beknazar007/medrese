@@ -32,6 +32,7 @@ import type {
   TeacherWorkload,
   TeachingAssignment,
   TimeSlot,
+  Token,
 } from "./types";
 
 function crud<T, TCreate = Partial<T>, TUpdate = Partial<T>>(path: string) {
@@ -90,8 +91,10 @@ export const scheduleApi = {
 };
 
 export const authApi = {
-  changePassword: async (current_password: string, new_password: string): Promise<void> => {
-    await api.patch("/auth/change-password", { current_password, new_password });
+  // The server answers with a fresh token (the old one stops working); null from an older server that answered 204.
+  changePassword: async (current_password: string, new_password: string): Promise<Token | null> => {
+    const res = await api.patch<Token | "">("/auth/change-password", { current_password, new_password });
+    return res.data && typeof res.data === "object" && res.data.access_token ? res.data : null;
   },
 };
 
