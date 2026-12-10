@@ -2,7 +2,8 @@
 // Shared by teacher.spec.ts and hafiz.spec.ts — the rules are the same for both.
 import type { APIResponse, Page } from "@playwright/test";
 import { API_URL, authHeader, expect, tr } from "../../fixtures/app";
-import { SEMESTER_START, bishkekToday } from "./stand";
+import { standDates } from "../../fixtures/standDates";
+import { bishkekToday, semesterStart } from "./stand";
 
 /** Menu without «Мониторинг», «Башкы бет» and «Иш эмес күндөр»; the addresses lead to /schedule. */
 export async function expectNoStaffScreens(page: Page, isMobile: boolean) {
@@ -22,7 +23,8 @@ export async function expectNoStaffScreens(page: Page, isMobile: boolean) {
 /** Every monitoring, dashboard, non-working-day, settings and lesson-mark address answers 403. */
 export async function expectStaffApiForbidden(page: Page) {
   const headers = await authHeader(page);
-  const period = `semester_id=1&date_from=${SEMESTER_START}&date_to=${bishkekToday()}`;
+  const period = `semester_id=1&date_from=${semesterStart()}&date_to=${bishkekToday()}`;
+  const day = standDates().non_working_1;
   const calls: [string, () => Promise<APIResponse>][] = [
     ["GET /monitoring/teachers", () => page.request.get(`${API_URL}/monitoring/teachers?${period}`, { headers })],
     ["GET /monitoring/teachers/1/sessions", () => page.request.get(`${API_URL}/monitoring/teachers/1/sessions?${period}`, { headers })],
@@ -34,7 +36,7 @@ export async function expectStaffApiForbidden(page: Page) {
       () =>
         page.request.post(`${API_URL}/non-working-days`, {
           headers,
-          data: { name: "x", start_date: "2026-12-01", end_date: "2026-12-01" },
+          data: { name: "x", start_date: day, end_date: day },
         }),
     ],
     ["PATCH /non-working-days/1", () => page.request.patch(`${API_URL}/non-working-days/1`, { headers, data: { name: "x" } })],
@@ -46,7 +48,7 @@ export async function expectStaffApiForbidden(page: Page) {
       () =>
         page.request.put(`${API_URL}/monitoring/lesson-marks`, {
           headers,
-          data: { schedule_entry_id: 1, date: SEMESTER_START, kind: "EXCUSED" },
+          data: { schedule_entry_id: 1, date: semesterStart(), kind: "EXCUSED" },
         }),
     ],
     ["DELETE /monitoring/lesson-marks/1", () => page.request.delete(`${API_URL}/monitoring/lesson-marks/1`, { headers })],

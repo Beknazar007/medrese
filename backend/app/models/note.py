@@ -16,7 +16,7 @@ class StudentNote(Base):
     __tablename__ = "student_notes"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), nullable=False, index=True)
     author_teacher_id: Mapped[int] = mapped_column(ForeignKey("teacher_profiles.id"), nullable=False)
     body: Mapped[str] = mapped_column(String(2000), nullable=False)
     visibility: Mapped[NoteVisibility] = mapped_column(Enum(NoteVisibility, name="note_visibility"), nullable=False)

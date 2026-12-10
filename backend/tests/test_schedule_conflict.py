@@ -1,8 +1,10 @@
 import pytest
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.enums import DayOfWeek
 from app.models.schedule import ScheduleEntry
+from app.models.subject import Subject
 from app.services.schedule_conflict import ScheduleConflictError, check_for_conflicts
 from tests.factories import (
     make_assignment,
@@ -17,8 +19,12 @@ from tests.factories import (
 
 
 def _place(db: Session, *, semester, teacher, group, room, slot, day=DayOfWeek.MONDAY) -> ScheduleEntry:
+    # A real assignment, not a made-up id: SQLite ignores foreign keys, Postgres rejects the row.
+    subject_count = db.scalar(select(func.count()).select_from(Subject))
+    subject = make_subject(db, teacher.department, code=f"SC{subject_count + 1}")
+    assignment = make_assignment(db, teacher, subject, group, semester)
     entry = ScheduleEntry(
-        assignment_id=1,  # not exercised by conflict checks directly
+        assignment_id=assignment.id,
         semester_id=semester.id,
         teacher_id=teacher.id,
         group_id=group.id,

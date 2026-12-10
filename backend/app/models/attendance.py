@@ -11,7 +11,7 @@ class AttendanceRecord(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("lesson_sessions.id"), nullable=False)
-    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), nullable=False)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), nullable=False, index=True)
     status: Mapped[AttendanceStatus] = mapped_column(Enum(AttendanceStatus, name="attendance_status"), nullable=False)
     comment: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     # Set when the dean's office excused this absence — the teacher can't change such a record.

@@ -3,8 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.v1.monitoring import get_semester_or_404
-from app.core.deps import department_scope, require_role
+from app.core.deps import department_scope, get_semester_or_404, require_role
 from app.db.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
@@ -21,10 +20,9 @@ def get_workload(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
 ):
-    department_id = None
-    if current_user.role == UserRole.DEAN and current_user.headed_department is not None:
-        department_id = current_user.headed_department.id
-
+    # Rights before existence: a dean without a department must not learn which semester ids exist.
+    department_id = department_scope(current_user)
+    get_semester_or_404(db, semester_id)
     return teacher_workload(db, semester_id=semester_id, department_id=department_id)
 
 
@@ -34,10 +32,8 @@ def get_unassigned_subjects(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
 ):
-    department_id = None
-    if current_user.role == UserRole.DEAN and current_user.headed_department is not None:
-        department_id = current_user.headed_department.id
-
+    department_id = department_scope(current_user)
+    get_semester_or_404(db, semester_id)
     return unassigned_subjects(db, semester_id=semester_id, department_id=department_id)
 
 

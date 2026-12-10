@@ -5,6 +5,7 @@ tests or the video recording run. Six past weeks of lessons with marks, exam gra
 a note and an excuse make the summary, monitoring and dashboard screens look like real use.
 Usage: DATABASE_URL=sqlite:///... python e2e/fixtures/seed.py
 """
+import json
 import os
 import random
 import sys
@@ -14,8 +15,10 @@ from zoneinfo import ZoneInfo
 
 BACKEND = Path(__file__).resolve().parents[2] / "backend"
 sys.path.insert(0, str(BACKEND))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.security import hash_password  # noqa: E402
@@ -31,6 +34,7 @@ from app.models.note import StudentNote  # noqa: E402
 from app.models.semester import Semester  # noqa: E402
 from app.models.timeslot import TimeSlot  # noqa: E402
 from app.models.user import User  # noqa: E402
+from stand_dates import stand_dates  # noqa: E402
 from tests import factories as f  # noqa: E402
 
 # Logins used by e2e/fixtures/users.ts and videos/scenarios/*. Same password for all.
@@ -49,6 +53,8 @@ tz = ZoneInfo("Asia/Bishkek")
 now = datetime.now(tz)
 today = now.date()
 dow_today = DayOfWeek(today.isoweekday())
+# Every date the tests rely on comes from here, counted from today: the stand works on any run day.
+dates = stand_dates(today)
 
 
 def other_days(n: int) -> list[DayOfWeek]:
@@ -76,7 +82,10 @@ with Session(engine) as db:
     ilim = f.make_department(db, "Илим бөлүмү")
     hafiz_dep = f.make_department(db, "Хафиздик бөлүмү")
     hafiz_dep.head_user_id = dean.id
-    sem = f.make_semester(db, "2026 Күз")
+    sem = Semester(name=dates["active_name"], start_date=date.fromisoformat(dates["active_start"]),
+                   end_date=date.fromisoformat(dates["active_end"]), is_active=True)
+    db.add(sem)
+    db.flush()
     room1, room2, room3 = f.make_room(db, "101"), f.make_room(db, "102"), f.make_room(db, "201")
 
     # Pair 1 lasts all day so "today" lessons open at any hour; the others look like a real timetable.
@@ -178,7 +187,8 @@ with Session(engine) as db:
     # Extra data for e2e/tests/ux-fixes only (Playwright sets E2E_EXTRA_DATA=1). Video recording
     # runs without it, so the screens in the videos stay exactly as they were. No rnd here.
     if os.environ.get("E2E_EXTRA_DATA") == "1":
-        db.add(Semester(name="2026 Жаз", start_date=date(2026, 2, 1), end_date=date(2026, 6, 30), is_active=False))
+        db.add(Semester(name=dates["past_name"], start_date=date.fromisoformat(dates["past_start"]),
+                        end_date=date.fromisoformat(dates["past_end"]), is_active=False))
         group3 = f.make_group(db, ilim, "Кары 3")
         prep_group = f.make_group(db, hafiz_dep, "Даярдоо 1")  # another department's ordinary group
         for name in ("Иманалиев Саид", "Жолдошев Бекзат"):
@@ -228,13 +238,17 @@ with Session(engine) as db:
         # ux-fixes-2, criterion 10: excused by the deanery today — locked buttons in both journals.
         for s, reason in ((students[7], "Үй-бүлөлүк себеп (e2e)"), (hafiz_students[2], "Ооруканада (e2e)")):
             db.add(StudentExcuse(student_id=s.id, date_from=today, date_to=today, reason=reason, created_by_id=dean.id))
-        # ux-fixes-2, criteria 32–34: fixed dates, so the expected text is the same on any run day.
+        # ux-fixes-2, criteria 32–34: dates the tests read from <db>.dates.json, so they know the expected text.
         db.add(HifzTarget(student_id=hafiz_students[1].id, kind=HifzKind.HIFZ, juz_from=2, juz_to=2, page_from=1, page_to=20,
-                          start_date=date(2026, 10, 27), end_date=date(2026, 11, 16), note="e2e план"))
-        db.add(HifzExam(student_id=hafiz_students[1].id, date=date(2026, 11, 5), title="2-жуз (e2e)", juz_from=2, juz_to=2,
-                        score=88))
+                          start_date=date.fromisoformat(dates["dated_plan_start"]),
+                          end_date=date.fromisoformat(dates["dated_plan_end"]), note="e2e план"))
+        db.add(HifzExam(student_id=hafiz_students[1].id, date=date.fromisoformat(dates["dated_exam"]), title="2-жуз (e2e)",
+                        juz_from=2, juz_to=2, score=88))
         db.add(User(username="pwd_rector", hashed_password=hash_password(PASSWORD), role=UserRole.RECTOR,
                     must_change_password=True))
+        # maintenance, 10.8: a dean who heads no department, for the "contact the rector" screens.
+        db.add(User(username="dean_nodep", hashed_password=hash_password(PASSWORD), role=UserRole.DEAN,
+                    must_change_password=False))
 
         # monitoring-accuracy: a teacher of the dean's department whose lessons cover every case,
         # so the tests don't depend on the random history above. Times go in as UTC (SQLite keeps
@@ -268,5 +282,10 @@ with Session(engine) as db:
         t6_session(e_t6_hifz, b_dates[2], (11, 1), (12, 20))
         # Every other date of both entries since the semester start is a missed lesson.
     db.commit()
+
+# Next to the stand database, for the Playwright tests (fixtures/standDates.ts).
+db_path = make_url(url).database
+if db_path:
+    Path(f"{db_path}.dates.json").write_text(json.dumps(dates, ensure_ascii=False, indent=2), encoding="utf-8")
 
 print(f"stand seeded for {today} ({dow_today.name})")

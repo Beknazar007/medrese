@@ -3,6 +3,7 @@
 // Спека: specs/ux-fixes.md. Данные — e2e/fixtures/seed.py.
 import type { APIRequestContext } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
+import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
 import { formDialog } from "./stand";
 
@@ -48,7 +49,7 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
   test("AC-24: в новом назначении декана уже стоит активный семестр", async ({ page }) => {
     await page.goto("/assignments");
     await page.getByRole("button", { name: tr("common.add"), exact: true }).first().click();
-    await expect(formDialog(page).getByRole("combobox", { name: tr("assignments.field_semester"), exact: true })).toHaveValue("2026 Күз");
+    await expect(formDialog(page).getByRole("combobox", { name: tr("assignments.field_semester"), exact: true })).toHaveValue(standDates().active_name);
   });
 
   test("AC-26: у назначения своей кафедры есть «Өзгөртүү», форма с текущими значениями", async ({ page, isMobile }) => {
@@ -92,7 +93,7 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     const headers = await authHeader(page);
     const create = await page.request.post(`${API_URL}/semesters`, {
       headers,
-      data: { name: "Декандын семестри", start_date: "2027-02-01", end_date: "2027-06-30" },
+      data: { name: "Декандын семестри", start_date: standDates().next_start, end_date: standDates().next_end },
     });
     expect(create.status()).toBe(403);
     const semesters = (await (await page.request.get(`${API_URL}/semesters`, { headers })).json()) as { id: number }[];

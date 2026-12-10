@@ -1,8 +1,15 @@
 import os
 
+from tests.db_guard import IS_POSTGRES, TEST_DATABASE_URL, assert_safe_test_database_url
+
 # Tests must never reach a real database: without this, importing app.db.session builds an
 # engine from ../.env, which may point at production. Set before any app module is imported.
-os.environ["DATABASE_URL"] = "sqlite://"
+# TEST_DATABASE_URL (the Postgres CI job) is checked first: every test drops all tables there.
+if IS_POSTGRES:
+    assert_safe_test_database_url(TEST_DATABASE_URL)
+    os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+else:
+    os.environ["DATABASE_URL"] = "sqlite://"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -14,10 +21,24 @@ from app.db.base import Base  # noqa: E402
 from app.models import *  # noqa: F401,F403,E402 — ensures all models are registered on Base.metadata
 
 
+@pytest.fixture(scope="session")
+def _postgres_engine():
+    engine = create_engine(TEST_DATABASE_URL)
+    yield engine
+    engine.dispose()
+
+
 @pytest.fixture()
-def db() -> Session:
-    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
+def db(request) -> Session:
+    if IS_POSTGRES:
+        engine = request.getfixturevalue("_postgres_engine")
+        # Recreated per test rather than rolled back: Postgres sequences survive a rollback, and tests
+        # rely on fresh ids (e.g. "id 999 does not exist", rows numbered from 1).
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+    else:
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        Base.metadata.create_all(engine)
     session_local = sessionmaker(bind=engine)
     session = session_local()
     try:

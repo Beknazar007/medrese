@@ -123,7 +123,8 @@ export interface Student {
   guardian_phone: string | null;
   enrollment_date: string | null;
   is_active: boolean;
-  photo: string | null;
+  /** May be missing in the list (GET /students drops it in a later release); the full photo is in GET /students/{id}. */
+  photo?: string | null;
   bio: string | null;
 }
 

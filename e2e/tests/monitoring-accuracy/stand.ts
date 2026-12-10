@@ -6,12 +6,13 @@
 //     half time); the one before — no pupils marked; the third — no pupils marked and finished at 11:20;
 //   «Хифз» · «Хафиз 1»: the latest date — opened without attendance, the group has hifz scores that day;
 //     the third — the same, but no hifz scores (older than the seeded two weeks of scores);
-//   every other date since 01.09 is a missed lesson.
+//   every other date since the semester start is a missed lesson.
 // Stand times of the older seeded lessons are shifted by +6 h (seed stores Bishkek wall clock, the app
 // reads it as UTC), and pair 1 starts at 00:00 — so almost every seeded lesson is «Кечиккен». Tests
 // never expect a fixed number of late lessons except for «Бейшеев Тилек», whose times are correct.
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { API_URL, expect, tr } from "../../fixtures/app";
+import { standDates } from "../../fixtures/standDates";
 import { USERS } from "../../fixtures/users";
 import { apiLogin, bishkekToday } from "../ux-fixes-2/stand";
 
@@ -24,8 +25,10 @@ export const MAMYTOV = USERS.teacher.fullName;
 export const HAFIZ_TEACHER = USERS.hafiz.fullName;
 export const HAFIZ_DEPARTMENT = "Хафиздик бөлүмү";
 export const ILIM_DEPARTMENT = "Илим бөлүмү";
-/** Seeded semester «2026 Күз»: 01.09–31.12.2026 (backend/tests/factories.py make_semester). */
-export const SEMESTER_START = "2026-09-01";
+/** Start of the seeded active semester: ten weeks before the stand's "today" (fixtures/stand_dates.py). */
+export function semesterStart(): string {
+  return standDates().active_start;
+}
 
 /** lib/palette.ts STATUS_FILL as the browser reports it: ≥ 90 % green, 70–89 % yellow, < 70 % red. */
 export const PERCENT_RGB = { good: "rgb(12, 163, 12)", warning: "rgb(250, 178, 25)", bad: "rgb(208, 59, 59)" };
@@ -61,7 +64,7 @@ export async function staffApi(request: APIRequestContext, username = "rector") 
   const semesterId = (await get<{ id: number; is_active: boolean }[]>("/semesters")).find((s) => s.is_active)!.id;
   const teacherId = async (name: string) =>
     (await get<{ id: number; full_name: string }[]>("/teachers")).find((t) => t.full_name === name)!.id;
-  const log = async (teacherId: number, from = SEMESTER_START, to = bishkekToday()) =>
+  const log = async (teacherId: number, from = semesterStart(), to = bishkekToday()) =>
     get<LogRow[]>(`/monitoring/teachers/${teacherId}/sessions?semester_id=${semesterId}&date_from=${from}&date_to=${to}`);
   const nonWorkingDays = () => get<{ id: number; name: string }[]>("/non-working-days");
   return { headers, get, semesterId, teacherId, log, nonWorkingDays };

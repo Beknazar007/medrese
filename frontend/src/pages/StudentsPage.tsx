@@ -27,6 +27,7 @@ export default function StudentsPage() {
         queryKey={["students"]}
         listParams={filterGroupId ? { group_id: filterGroupId } : undefined}
         api={studentsApi}
+        loadRow={(row) => studentsApi.get(row.id)}
         canCreate={canWrite}
         canEdit={canWrite}
         canDelete={canWrite}
@@ -56,8 +57,10 @@ export default function StudentsPage() {
           {
             key: "photo",
             label: "",
+            // Initials only: the list is about to stop carrying photos, and one request per row would be
+            // worse. The photo is in the profile card and the edit form.
             render: (row) => (
-              <Avatar src={row.photo ?? undefined} sx={{ width: 32, height: 32, fontSize: 14 }}>
+              <Avatar sx={{ width: 32, height: 32, fontSize: 14 }}>
                 {row.full_name.charAt(0)}
               </Avatar>
             ),

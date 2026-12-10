@@ -158,3 +158,7 @@ def downgrade() -> None:
     op.drop_table('rooms')
     op.drop_table('faculties')
     # ### end Alembic commands ###
+    # Postgres keeps enum types after their tables are gone; without this a downgrade to base
+    # followed by upgrade fails on "type user_role already exists". Only downgrade changes here.
+    for enum_name in ('day_of_week', 'hour_type', 'user_role'):
+        sa.Enum(name=enum_name).drop(op.get_bind(), checkfirst=True)

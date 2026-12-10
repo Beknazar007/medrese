@@ -2,6 +2,7 @@
 // by the role files. Names here must match seed.py.
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { API_URL, expect, tr, type Lang } from "../../fixtures/app";
+import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
 
 export const LANGS: Lang[] = ["ky", "ru", "en"];
@@ -31,8 +32,15 @@ export const CLASS_EXCUSED = { name: "Сатыбалдиев Аким", reason: 
 export const HAFIZ_STUDENT = "Осмонов Абдулла";
 export const HAFIZ_DATED = "Токтогулов Умар";
 export const HAFIZ_EXCUSED = { name: "Сыдыков Билал", reason: "Ооруканада (e2e)" };
-export const DATED_PLAN = { start: "2026-10-27", end: "2026-11-16", shown: "27.10.2026 — 16.11.2026" };
-export const DATED_EXAM = { title: "2-жуз (e2e)", shown: "05.11.2026" };
+// Dates counted from the stand's "today" (fixtures/stand_dates.py); functions, because the file is read lazily.
+export function datedPlan() {
+  const d = standDates();
+  return { start: d.dated_plan_start, end: d.dated_plan_end, shown: d.dated_plan_shown };
+}
+export function datedExam() {
+  const d = standDates();
+  return { title: "2-жуз (e2e)", date: d.dated_exam, shown: d.dated_exam_shown };
+}
 
 /** A unique suffix, so records created by the mobile and desktop runs never collide. */
 export function uniq(): string {

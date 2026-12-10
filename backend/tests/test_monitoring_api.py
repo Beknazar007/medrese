@@ -3,8 +3,10 @@
 from datetime import date, datetime, time, timezone
 
 import pytest
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from app.models.assignment_teacher_change import AssignmentTeacherChange
 from app.models.enums import DayOfWeek, GroupType, UserRole
 from app.models.timeslot import TimeSlot
 from app.services import monitoring as monitoring_service
@@ -191,3 +193,145 @@ def test_endpoint_uses_bishkek_now(db: Session, client_as, monkeypatch):
     assert (row["expected_lessons"], row["missed_lessons"]) == (1, 1)
     log = client.get(f"/api/v1/monitoring/teachers/{teacher.id}/sessions", params=params).json()
     assert [r["date"] for r in log] == ["2026-11-13"]
+
+
+# --- Dean's view after a replacement by a teacher of another department (spec block 2) ---
+
+CROSS_NOW = bishkek(date(2026, 11, 13), 12)
+CROSS_SWITCH = date(2026, 9, 21)  # Monday: T_A answered for 7.09 and 14.09, T_B from 21.09 on
+CROSS_PARAMS = {"date_from": "2026-09-01", "date_to": "2026-09-30"}
+
+
+def _replace_across_departments(db: Session, assignment, entry, new_teacher) -> None:
+    """The replacement as the API leaves it, made directly: through the API a teacher of another
+    department can't take over, so this stands for "T_B took over, then moved to department B"."""
+    db.add(
+        AssignmentTeacherChange(
+            assignment_id=assignment.id,
+            from_teacher_id=assignment.teacher_id,
+            to_teacher_id=new_teacher.id,
+            effective_from=CROSS_SWITCH,
+        )
+    )
+    assignment.teacher_id = new_teacher.id
+    entry.teacher_id = new_teacher.id
+    db.flush()
+
+
+def _cross_department_world(db: Session, monkeypatch, replacements: int = 1):
+    monkeypatch.setattr(monitoring_service, "now_bishkek", lambda: CROSS_NOW)
+    dep_a = make_department(db, "A")
+    dep_b = make_department(db, "B")
+    teacher_a = make_teacher(db, dep_a, "teacher_a")
+    teacher_b = make_teacher(db, dep_b, "teacher_b")
+    semester = make_semester(db)
+    room = make_room(db)
+    # T_B's own lesson in department B, on Tuesdays: five in September, all missed.
+    own_slot = make_time_slot(db, order=99)
+    make_schedule_entry(
+        db,
+        make_assignment(db, teacher_b, make_subject(db, dep_b, "B-OWN"), make_group(db, dep_b, "GB"), semester),
+        room,
+        own_slot,
+        DayOfWeek.TUESDAY,
+    )
+    group_a = make_group(db, dep_a, "GA")
+    for i in range(replacements):
+        assignment = make_assignment(db, teacher_a, make_subject(db, dep_a, f"A{i}"), group_a, semester)
+        entry = make_schedule_entry(db, assignment, room, make_time_slot(db, order=i + 1), DayOfWeek.MONDAY)
+        _replace_across_departments(db, assignment, entry, teacher_b)
+    return {
+        "dep_a": dep_a,
+        "dep_b": dep_b,
+        "teacher_a": teacher_a,
+        "teacher_b": teacher_b,
+        "semester": semester,
+        "room": room,
+        "group_a": group_a,
+        "rector": make_rector(db),
+        "dean_a": make_dean(db, dep_a, "dean_a"),
+        "dean_b": make_dean(db, dep_b, "dean_b"),
+    }
+
+
+def _monitoring(client, w) -> tuple[dict[int, dict], dict]:
+    params = {"semester_id": w["semester"].id, **CROSS_PARAMS}
+    response = client.get("/api/v1/monitoring/teachers", params=params)
+    assert response.status_code == 200
+    summary = client.get("/api/v1/dashboard/teacher-monitoring-summary", params=params)
+    assert summary.status_code == 200
+    return {r["teacher_id"]: r for r in response.json()}, summary.json()
+
+
+def _assert_summary_is_sum(rows: dict[int, dict], summary: dict) -> None:
+    for key in ("expected_lessons", "conducted_lessons", "missed_lessons", "late_lessons", "attention_lessons"):
+        assert summary[key] == sum(r[key] for r in rows.values()), key
+
+
+def test_dean_a_sees_own_teacher_after_cross_department_replacement(db: Session, client_as, monkeypatch):
+    w = _cross_department_world(db, monkeypatch)
+    rows, summary = _monitoring(client_as(w["dean_a"]), w)
+    assert set(rows) == {w["teacher_a"].id}
+    row = rows[w["teacher_a"].id]
+    # 7.09 and 14.09 — before the replacement, never opened.
+    assert (row["expected_lessons"], row["missed_lessons"]) == (2, 2)
+    _assert_summary_is_sum(rows, summary)
+    assert summary["missed_lessons"] == 2
+
+
+def test_dean_b_does_not_see_teacher_a(db: Session, client_as, monkeypatch):
+    w = _cross_department_world(db, monkeypatch)
+    rows, summary = _monitoring(client_as(w["dean_b"]), w)
+    assert set(rows) == {w["teacher_b"].id}
+    # T_B: five own Tuesdays plus 21.09 and 28.09 taken over; T_A's two Mondays are not here.
+    assert (rows[w["teacher_b"].id]["expected_lessons"], rows[w["teacher_b"].id]["missed_lessons"]) == (7, 7)
+    _assert_summary_is_sum(rows, summary)
+    assert summary["missed_lessons"] == 7
+
+
+def test_dean_rows_are_only_own_department(db: Session, client_as, monkeypatch):
+    w = _cross_department_world(db, monkeypatch)
+    for dean, dep in (("dean_a", "dep_a"), ("dean_b", "dep_b")):
+        rows, summary = _monitoring(client_as(w[dean]), w)
+        assert rows and all(r["department_id"] == w[dep].id for r in rows.values()), dean
+        assert all(r["department_id"] == w[dep].id for r in summary["lowest_percent"]), dean
+
+
+def test_rector_numbers_unchanged_after_cross_department_replacement(db: Session, client_as, monkeypatch):
+    w = _cross_department_world(db, monkeypatch)
+    rows, summary = _monitoring(client_as(w["rector"]), w)
+    counts = {tid: (r["expected_lessons"], r["conducted_lessons"], r["missed_lessons"]) for tid, r in rows.items()}
+    assert counts == {w["teacher_a"].id: (2, 0, 2), w["teacher_b"].id: (7, 0, 7)}
+    assert (summary["expected_lessons"], summary["missed_lessons"]) == (9, 9)
+
+
+def test_monitoring_query_count_does_not_grow_with_replacements(db: Session, client_as, monkeypatch):
+    def count_queries(world) -> tuple[int, list[dict]]:
+        statements: list[str] = []
+
+        def _on_execute(conn, cursor, statement, parameters, context, executemany):
+            statements.append(statement)
+
+        engine = db.get_bind()
+        client = client_as(world["dean_a"])
+        params = {"semester_id": world["semester"].id, **CROSS_PARAMS}
+        event.listen(engine, "before_cursor_execute", _on_execute)
+        try:
+            response = client.get("/api/v1/monitoring/teachers", params=params)
+        finally:
+            event.remove(engine, "before_cursor_execute", _on_execute)
+        assert response.status_code == 200
+        return len(statements), response.json()
+
+    w = _cross_department_world(db, monkeypatch, replacements=1)
+    one, rows_one = count_queries(w)
+    # Nine more replaced assignments of the same department: ten in all.
+    for i in range(1, 10):
+        assignment = make_assignment(
+            db, w["teacher_a"], make_subject(db, w["dep_a"], f"A{i}"), w["group_a"], w["semester"]
+        )
+        entry = make_schedule_entry(db, assignment, w["room"], make_time_slot(db, order=i + 1), DayOfWeek.MONDAY)
+        _replace_across_departments(db, assignment, entry, w["teacher_b"])
+    ten, rows_ten = count_queries(w)
+    assert rows_ten[0]["missed_lessons"] == 10 * rows_one[0]["missed_lessons"]
+    assert one == ten

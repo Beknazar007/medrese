@@ -22,3 +22,6 @@ videos/output/**/*.mp4
 videos/output/**/frames/
 videos/output/_voice_samples/
 videos/.voice-cache/
+
+# pip install -e builds this next to pyproject.toml
+*.egg-info/

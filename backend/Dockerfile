@@ -7,9 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Dependencies first so code edits do not reinstall them.
-COPY pyproject.toml ./
-RUN mkdir app && touch app/__init__.py && pip install . && rm -rf app
+# Dependencies first so code edits do not reinstall them. Exact versions from the lock file, the ones CI tested.
+COPY pyproject.toml requirements.txt ./
+RUN pip install -r requirements.txt
 
 COPY alembic.ini ./
 COPY alembic ./alembic

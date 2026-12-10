@@ -3,12 +3,11 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.deps import assert_department_access, department_scope, require_role
+from app.core.deps import assert_department_access, department_scope, get_semester_or_404, require_role
 from app.db.session import get_db
 from app.models.enums import UserRole
 from app.models.lesson_mark import LessonMark
 from app.models.schedule import ScheduleEntry
-from app.models.semester import Semester
 from app.models.teacher import TeacherProfile
 from app.models.user import User
 from app.schemas.monitoring import LessonMarkOut, LessonMarkUpsert, TeacherMonitoringRowOut, TeacherSessionLogRowOut
@@ -16,13 +15,6 @@ from app.services import monitoring as monitoring_service
 from app.services.monitoring import teacher_monitoring, teacher_session_log
 
 router = APIRouter(prefix="/monitoring", tags=["monitoring"])
-
-
-def get_semester_or_404(db: Session, semester_id: int) -> Semester:
-    semester = db.get(Semester, semester_id)
-    if semester is None:
-        raise HTTPException(status_code=404, detail="Semester not found")
-    return semester
 
 
 @router.get("/teachers", response_model=list[TeacherMonitoringRowOut])

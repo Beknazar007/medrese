@@ -2,6 +2,8 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.schemas.photo import PhotoDataUrl
+
 
 class TeacherCreate(BaseModel):
     username: str
@@ -13,7 +15,7 @@ class TeacherCreate(BaseModel):
     phone: str | None = None
     hire_date: date | None = None
     bio: str | None = None
-    photo: str | None = None
+    photo: PhotoDataUrl | None = None
     education: str | None = None
     competency: str | None = None
     teaching_experience_years: int | None = None
@@ -30,7 +32,7 @@ class TeacherUpdate(BaseModel):
     phone: str | None = None
     hire_date: date | None = None
     bio: str | None = None
-    photo: str | None = None
+    photo: PhotoDataUrl | None = None
     education: str | None = None
     competency: str | None = None
     teaching_experience_years: int | None = None

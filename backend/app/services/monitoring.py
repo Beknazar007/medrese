@@ -200,8 +200,21 @@ def _occurrences(
         .where(ScheduleEntry.semester_id == semester_id)
     )
     if department_id is not None:
-        entries_stmt = entries_stmt.join(TeacherProfile, ScheduleEntry.teacher_id == TeacherProfile.id).where(
-            TeacherProfile.department_id == department_id
+        # Not only entries whose *current* teacher is in the department: a lesson replaced by a
+        # teacher of another department still has dates the department's own teacher answered for.
+        # Subqueries, so the number of queries does not grow with the number of replacements.
+        dept_teacher_ids = select(TeacherProfile.id).where(TeacherProfile.department_id == department_id)
+        changed_assignment_ids = select(AssignmentTeacherChange.assignment_id).where(
+            or_(
+                AssignmentTeacherChange.from_teacher_id.in_(dept_teacher_ids),
+                AssignmentTeacherChange.to_teacher_id.in_(dept_teacher_ids),
+            )
+        )
+        entries_stmt = entries_stmt.where(
+            or_(
+                ScheduleEntry.teacher_id.in_(dept_teacher_ids),
+                ScheduleEntry.assignment_id.in_(changed_assignment_ids),
+            )
         )
     if teacher_id is not None:
         replaced_assignment_ids = select(AssignmentTeacherChange.assignment_id).where(
@@ -372,7 +385,11 @@ def teacher_monitoring(
             attention_lessons=counts["attention"],
         )
         for tid, counts in totals.items()
-        if tid in teachers
+        # A lesson counts for the teacher who answered for it on that date (as lesson_teacher_id
+        # does), so a dean's view may pull in dates of another department's teacher on a shared
+        # assignment; only the dean's own teachers get rows. A teacher moved to another department
+        # since is shown by their current department.
+        if tid in teachers and (department_id is None or teachers[tid].department_id == department_id)
     ]
     rows.sort(key=_sort_key)
     return rows
