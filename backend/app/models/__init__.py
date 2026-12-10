@@ -18,6 +18,7 @@ from app.models.grade import GradeRecord
 from app.models.group import Group
 from app.models.hifz import HifzExam, HifzRecord, HifzTarget
 from app.models.lesson_mark import LessonMark
+from app.models.login_attempt import LoginAttempt
 from app.models.lesson_session import LessonSession
 from app.models.non_working_day import NonWorkingDay
 from app.models.note import StudentNote
@@ -50,6 +51,7 @@ __all__ = [
     "HifzRecord",
     "HifzTarget",
     "LessonMark",
+    "LoginAttempt",
     "LessonSession",
     "NonWorkingDay",
     "StudentNote",
