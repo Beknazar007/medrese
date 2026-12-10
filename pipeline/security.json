@@ -2,7 +2,7 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "developer",
+  "next": "verifier",
   "waiting_for": null,
   "review_iteration": 0,
   "verify_attempt": {
@@ -19,7 +19,17 @@
     "user_guide": [],
     "scenario": null,
     "videos": null,
-    "verify": null
+    "verify": null,
+    "code": {
+      "branch": "feature/security",
+      "docs": "docs/backup-restore.md",
+      "workflows": [
+        ".github/workflows/backup.yml",
+        ".github/workflows/restore-check.yml",
+        ".github/workflows/audit.yml"
+      ],
+      "migration": "backend/alembic/versions/cff167f82551_security_token_version_login_attempts.py"
+    }
   },
   "history": [
     {
@@ -51,6 +61,12 @@
       "at": "2026-12-08T12:10+06:00",
       "result": "проверено чтением боевой базы (с разрешения человека): Neon = PostgreSQL 18.7 → в backup.yml и restore-check.yml образ/клиент pg_dump должен быть postgres:18, не 17 (вопрос плана №1 закрыт)",
       "next": "developer"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-10T19:45+06:00",
+      "result": "шаги 1–14 плана в feature/security: PyJWT+bcrypt (совместимость хэшей passlib и токенов jose — тесты), проверка JWT_SECRET_KEY (app.main и docker-entrypoint), миграция cff167f82551 (users.token_version, login_attempts), отзыв токенов при смене пароля, пароль 8 символов…72 байта, пауза входа 5/15 мин на логин+IP (TRUSTED_PROXY_HOPS), фронтенд (429, «Сеанс завершён», возврат на страницу, проверки пароля, i18n ky/ru/en), vite 8.4.2 + vite-plugin-pwa 2.0.0 (npm audit: 0 high/critical, 4 moderate — в плане), backup.yml/restore-check.yml/audit.yml, scripts/restore_check.py, docs/backup-restore.md. pytest 330 passed (SQLite и Postgres 18); lint 0 ошибок; build ok; alembic up/down/up/check ok на Postgres 18; e2e 245 passed / 57 skipped / 0 failed. Отклонения: ON CONFLICT DO NOTHING вместо begin_nested; аккаунты sess_*_{mobile,desktop} в «Илим бөлүмү»; локальное восстановление в postgres:18, не в compose db (16); DROP SCHEMA public перед pg_restore",
+      "next": "verifier (developer, попытка 1)"
     }
   ]
 }
