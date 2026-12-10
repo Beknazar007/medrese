@@ -1,0 +1,43 @@
+name: Dependency audit
+
+# Known vulnerabilities in pinned dependencies. Kept out of ci.yml on purpose: a new advisory against
+# someone else's package must not turn CI red and block Render's auto-deploy of an unrelated fix.
+# Fails on: any pip-audit finding; npm high/critical (moderate/low are listed in specs/security.plan.md).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1" # Monday 09:00 in Bishkek
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    name: pip-audit (backend)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      # The lock files pin every package, so nothing needs resolving: audit exactly what is listed.
+      - run: pip-audit --no-deps --disable-pip -r backend/requirements.txt
+      - run: pip-audit --no-deps --disable-pip -r backend/requirements-dev.txt
+
+  npm-audit:
+    name: npm audit (frontend, e2e)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm audit --audit-level=high
+        working-directory: frontend
+      - run: npm audit --audit-level=high
+        working-directory: e2e
