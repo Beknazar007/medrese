@@ -1,12 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.client_ip import client_ip
 from app.core.deps import get_current_user
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import create_access_token, dummy_verify, hash_password, verify_password
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import ChangePasswordRequest, MeOut, Token
+from app.services import login_throttle
+
+# Matches the login_attempts.username column; longer input is cut, not rejected, so it is still counted.
+MAX_USERNAME_LENGTH = 255
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -19,11 +25,40 @@ def _issue_token(user: User) -> Token:
 
 
 @router.post("/login", response_model=Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)) -> Token:
-    user = db.query(User).filter(User.username == form_data.username).first()
-    if user is None or not verify_password(form_data.password, user.hashed_password) or not user.is_active:
+def login(
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+) -> Token:
+    ip = client_ip(request)
+    username = form_data.username[:MAX_USERNAME_LENGTH]
+    now = login_throttle.utcnow()
+    login_throttle.purge_stale(db, now)
+    attempt = login_throttle.acquire(db, username, ip)
+
+    wait = login_throttle.retry_after(attempt, now)
+    if wait is not None:
+        db.commit()
+        # The password is not even checked during a pause — a correct guess must not be confirmed either.
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts",
+            headers={"Retry-After": str(wait)},
+        )
+
+    user = db.scalar(select(User).where(User.username == form_data.username))
+    if user is None:
+        dummy_verify(form_data.password)
+        ok = False
+    else:
+        ok = verify_password(form_data.password, user.hashed_password) and user.is_active
+    if not ok:
+        login_throttle.register_failure(attempt, now)
+        db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect username or password")
 
+    login_throttle.register_success(db, attempt)
+    db.commit()
     return _issue_token(user)
 
 
