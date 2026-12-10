@@ -2,12 +2,12 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "verifier",
+  "next": "qa",
   "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
-    "qa": 0,
+    "qa": 1,
     "video-producer": 0
   },
   "version": null,
@@ -119,6 +119,13 @@
       "at": "2026-12-10T16:08+06:00",
       "result": "e2e/tests/security/{teacher,hafiz,rector,dean}.spec.ts — 70 тестов (35 × mobile/desktop): AC-13, 19, 20, 21, 22, 30, 31, 32, 39, 61 + запреты 58–60, сброс ректором/деканом (26), возврат на страницу только тому же пользователю. В seed.py добавлены sess_dean («Сессия бөлүмү») и sess_dean_teacher_{mobile,desktop}. Прогон tests/security: 69 passed, 1 skipped (PWA только desktop), 0 failed; полный e2e: 314 passed, 58 skipped, 0 failed. Багов нет. Коммит a1040a1, не запушен",
       "next": "verifier (qa, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "qa",
+      "at": "2026-12-10T16:47+06:00",
+      "result": "не подтверждено: AC-39 (rector.spec.ts) собирает фронтенд без VITE_API_BASE_URL — Vite берёт локальный frontend/.env.production, и /login сборки шлёт fetch на боевой https://medrese-backend.onrender.com/api/v1/health. Остальное подтверждено: 70 тестов, все [e2e]-критерии (13,19,20,21,22,30,31,32,39,61) + 26, 58-60; tests/security 69 passed/1 skipped/0 failed дважды подряд на одном стенде; полный e2e 314/58/0; изменения только в e2e/ и pipeline; багов нет",
+      "next": "qa (попытка 2)"
     }
   ]
 }
