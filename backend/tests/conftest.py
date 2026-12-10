@@ -21,6 +21,15 @@ from app.db.base import Base  # noqa: E402
 from app.models import *  # noqa: F401,F403,E402 — ensures all models are registered on Base.metadata
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _fast_bcrypt():
+    # Production cost (12) makes every hash ~0.25 s; the cost is stored in the hash, so verifying still works.
+    from app.core import security
+
+    security.BCRYPT_ROUNDS = 4
+    yield
+
+
 @pytest.fixture(scope="session")
 def _postgres_engine():
     engine = create_engine(TEST_DATABASE_URL)

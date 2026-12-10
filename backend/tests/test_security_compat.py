@@ -28,6 +28,11 @@ def test_passlib_hash_verifies():
     assert security.verify_password("", PASSLIB_HASH_OF_PASSWORD) is False
 
 
+@pytest.mark.parametrize("broken", ["", "garbage", PASSLIB_HASH_OF_PASSWORD[:30]])
+def test_broken_or_empty_hash_is_false(broken):
+    assert security.verify_password("password", broken) is False
+
+
 def test_72_byte_password_roundtrip():
     password = "я" * 36  # 2 bytes each in UTF-8 — exactly bcrypt's limit
     assert len(password.encode("utf-8")) == 72
