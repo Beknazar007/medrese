@@ -20,6 +20,11 @@ export const EXTRA_USERS = {
   pwd_teacher_mobile: { username: "pwd_teacher_mobile", home: "/schedule" },
   pwd_teacher_desktop: { username: "pwd_teacher_desktop", home: "/schedule" },
   pwd_rector: { username: "pwd_rector", home: "/dashboard" },
+  // security, criteria 30–31: their passwords get changed during the test — one pair per device project.
+  sess_teacher_mobile: { username: "sess_teacher_mobile", home: "/schedule" },
+  sess_teacher_desktop: { username: "sess_teacher_desktop", home: "/schedule" },
+  sess_hafiz_mobile: { username: "sess_hafiz_mobile", home: "/schedule" },
+  sess_hafiz_desktop: { username: "sess_hafiz_desktop", home: "/schedule" },
   // maintenance, 10.8: a dean who heads no department.
   dean_nodep: { username: "dean_nodep", home: "/dashboard" },
   // ux-fixes-2, criterion 43: exactly 60 characters.
