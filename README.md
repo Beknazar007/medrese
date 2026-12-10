@@ -63,6 +63,8 @@ Opens on http://localhost:5173 (or the next free port — check the terminal out
 | Backend | Render, https://medrese-backend.onrender.com | Render auto-deploy from `main`, "After CI Checks Pass" (`.github/workflows/ci.yml`) |
 | Database | Neon Postgres | `alembic upgrade head` in Render's start command, before `uvicorn` |
 
+Backups: an encrypted daily copy of the database (`.github/workflows/backup.yml`) and a monthly restore check (`restore-check.yml`); secrets, restore steps and what to do when a run is red — [docs/backup-restore.md](docs/backup-restore.md). Dependency audit: `audit.yml`.
+
 ## What's built (v1)
 
 - Faculties, Departments (with a Dean as head), Teachers, Subjects, Groups, Semesters, Rooms, Time Slots
