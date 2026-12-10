@@ -2,9 +2,9 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "verifier",
+  "next": "reviewer",
   "waiting_for": null,
-  "review_iteration": 0,
+  "review_iteration": 1,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
@@ -19,7 +19,7 @@
     "user_guide": [],
     "scenario": null,
     "videos": null,
-    "verify": null,
+    "verify": "reviews/security.verify.md",
     "code": {
       "branch": "feature/security",
       "docs": "docs/backup-restore.md",
@@ -67,6 +67,13 @@
       "at": "2026-12-10T19:45+06:00",
       "result": "шаги 1–14 плана в feature/security: PyJWT+bcrypt (совместимость хэшей passlib и токенов jose — тесты), проверка JWT_SECRET_KEY (app.main и docker-entrypoint), миграция cff167f82551 (users.token_version, login_attempts), отзыв токенов при смене пароля, пароль 8 символов…72 байта, пауза входа 5/15 мин на логин+IP (TRUSTED_PROXY_HOPS), фронтенд (429, «Сеанс завершён», возврат на страницу, проверки пароля, i18n ky/ru/en), vite 8.4.2 + vite-plugin-pwa 2.0.0 (npm audit: 0 high/critical, 4 moderate — в плане), backup.yml/restore-check.yml/audit.yml, scripts/restore_check.py, docs/backup-restore.md. pytest 330 passed (SQLite и Postgres 18); lint 0 ошибок; build ok; alembic up/down/up/check ok на Postgres 18; e2e 245 passed / 57 skipped / 0 failed. Отклонения: ON CONFLICT DO NOTHING вместо begin_nested; аккаунты sess_*_{mobile,desktop} в «Илим бөлүмү»; локальное восстановление в postgres:18, не в compose db (16); DROP SCHEMA public перед pg_restore",
       "next": "verifier (developer, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-10T14:25+06:00",
+      "result": "подтверждено: pytest 330 passed (SQLite) и 330 passed (Postgres 18.7); lint 0 ошибок (2 старых предупреждения); build ok, sw.js и manifest.webmanifest есть; миграция cff167f82551 up/down/up/check и down base/up/check чисто; pip-audit 0; npm audit high 0 (frontend 4 moderate, e2e 0); слабый JWT-секрет — старт прерывается; репетиция pg_dump|gpg -> pg_restore -> restore_check пройдена; e2e 245/57/0; шаги 1-14 в коммитах. Поправки к отчёту: не назван pipeline/maintenance.json; ручная проверка UI на телефоне и прогон workflow на GitHub не повторены (qa / человек)",
+      "next": "reviewer"
     }
   ]
 }

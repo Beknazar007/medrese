@@ -1,0 +1,61 @@
+# Проверка: security
+
+## developer · попытка 1 — 2026-12-10 — ПОДТВЕРЖДЕНО
+
+Перезапущено на `feature/security` @ 28bd384 (рабочее дерево чистое до и после):
+pytest SQLite — 330 passed · pytest Postgres 18.7 (временный контейнер `postgres:18`, порт 56789, удалён) — 330 passed · `npm run lint` — 0 ошибок, 2 предупреждения · `npm run build` — ok · alembic upgrade/downgrade -1/upgrade/check и downgrade base/upgrade/check на Postgres 18 · pip-audit · npm audit · `restore_check.py` · репетиция `pg_dump | gpg` → `pg_restore` · полный e2e — 245 passed / 57 skipped / 0 failed (15,4 мин).
+
+| Утверждение агента / пункт списка | Что увидел | Итог |
+|---|---|---|
+| Ветка `feature/security`, не `main`; дерево чистое | `git status` — чисто; 15 коммитов e408ea8..28bd384, merge-base с `main` = 11cf81d | ✓ |
+| Шаг 1 «Старт» | e408ea8: спека, план, pipeline-файл; ветка от 11cf81d (maintenance смержен) | ✓ |
+| Шаг 2 «Константы совместимости до замены» | 9fa7890 (только `test_security_compat.py`) идёт до f67168b | ✓ |
+| Шаг 3 «Замена библиотек» | f67168b: `pyproject.toml` (PyJWT>=2.10, bcrypt>=4.2; jose/passlib убраны), `requirements*.txt` (pyjwt 2.15.1, bcrypt 5.1.0, без jose/passlib/ecdsa/rsa), `security.py`, `conftest.py` (BCRYPT_ROUNDS=4) | ✓ |
+| Шаг 4 «Секрет JWT» | be27fbf: `config.py` (ключ по умолчанию пуст), `core/startup.py`, `main.py`, `docker-entrypoint.sh` (`python -m app.core.startup`), `start_backend.py`, `.env.example`, README, `test_startup_secret.py` | ✓ |
+| Шаг 5 «Миграция и модели» | 0fa075e: `cff167f82551` (down_revision `9fb20d5cf6d7` = голова `main`), `models/login_attempt.py`, `user.py` (`token_version`, `sqlite_autoincrement`) | ✓ |
+| Шаг 6 «Версия токена» | 333a09b: `deps.py` (ver, нечисловой sub → 401), `auth.py` change-password → 200 Token, `teachers.py` (+1 при сбросе), `test_token_version.py` | ✓ |
+| Шаг 7 «Правило пароля» | fca3714: `schemas/password.py`, `auth/teacher/user` схемы, `test_password_policy.py` | ✓ |
+| Шаг 8 «Ограничение попыток» | 6b6d685: `client_ip.py`, `services/login_throttle.py`, `auth.py login`, CORS `expose_headers=["Retry-After"]`, Dockerfile CMD без `--proxy-headers --forwarded-allow-ips "*"`, `test_login_throttle.py` | ✓ |
+| Шаг 9 «Фронтенд» | 47826af: `client.ts` (перехват 401 кроме `/auth/login`), `AuthContext` (sessionEnded, setToken, `queryClient.clear()`), `ProtectedRoute`, `LoginPage` (429 + минуты, «Сеанс завершён», возврат со защитой от `//`), `lib/password.ts`, `ChangePasswordDialog`, `EntityCrudPage`, `TeachersPage`, `UsersPage`, `errors.ts`, i18n | ✓ (ручная проверка на телефонной ширине — не удалось проверить: нет браузера в этой сессии; это зона qa) |
+| Шаг 10 «Пакеты npm» | 0d79fdd (vite 8.4.2, vite-plugin-pwa 2.0.0), 096359c (таблица 4 moderate в плане, строки 267–274); `e2e/` не менялся — там уже 0 уязвимостей | ✓ |
+| Шаг 11 «Стенд e2e» | 62c280c: `seed.py` (4 аккаунта `sess_{teacher,hafiz}_{mobile,desktop}` в «Илим бөлүмү», только при `E2E_EXTRA_DATA`), `users.ts` | ✓ (отклонение названо) |
+| Шаг 12 «Бэкап» | 2125ff1: `backup.yml`, `restore-check.yml`, `audit.yml`, `scripts/restore_check.py`, `test_restore_check.py` | ✓ |
+| Шаг 13 «Инструкция» | 7d3c21c: `docs/backup-restore.md` (разделы 1–7), ссылка в README | ✓ |
+| Шаг 14 «Финал» | 28bd384: запись в `pipeline/security.json`; итоговые прогоны перезапущены мной (ниже) | ✓ |
+| Лишние файлы в диффе | Всё из плана, кроме `pipeline/maintenance.json` (запись человека о мерже PR #18, `waiting_for: null`) — в отчёте не упомянуто, но это состояние конвейера, не код. `.env`, ключей, дампов нет | ✓ / ✗ отчёт (не назван `pipeline/maintenance.json`) |
+| Отладочный код | `print(` только в CLI (`startup.py` → stderr, `restore_check.py` итоговая строка, `::add-mask::` в backup.yml); `console.log`, `debugger` нет | ✓ |
+| pytest 330 passed SQLite | 330 passed, 37 с | ✓ |
+| pytest 330 passed Postgres 18 | 330 passed на PostgreSQL 18.7 через `TEST_DATABASE_URL` (guard пускает только localhost), 143 с | ✓ |
+| lint 0 ошибок, 2 предупреждения были раньше | `oxlint` exit 0; 2 × `only-export-components` в `AuthContext.tsx:101` и `ConfirmContext.tsx:58`; в `main` оба файла уже экспортировали хук рядом с провайдером | ✓ |
+| build ok, в dist `sw.js` и `manifest.webmanifest` | сборка ok (PWA v2.0.0, generateSW, 56 записей), оба файла в `dist/` | ✓ |
+| Миграция cff167f82551 ← 9fb20d5cf6d7: `users.token_version` + `login_attempts` | `token_version integer NOT NULL default 0`; `login_attempts` с 6 колонками, `uq_login_attempts_username_ip`, `ix_login_attempts_last_failed_at` | ✓ |
+| upgrade/downgrade/upgrade на Postgres 18; alembic check; downgrade удаляет всё | upgrade head → downgrade -1 (ревизия 9fb20d5cf6d7; таблицы, колонки и связанных relation `%login_attempts%` — 0) → upgrade head → `alembic check`: «No new upgrade operations detected»; также downgrade base → upgrade head → check — чисто | ✓ |
+| jose/passlib → PyJWT/bcrypt; requirements пересобраны | В обоих файлах версий нет jose/passlib. Повторная `uv pip compile` сегодня отличается только более свежими fastapi 0.166.0 и uvloop 0.24.0 — вышли после коммита, не ошибка | ✓ |
+| pip-audit — 0 | `pip_audit -r requirements.txt` и `-r requirements-dev.txt` — «No known vulnerabilities found» | ✓ |
+| Не стартует без сильного JWT-секрета | `import app.main` с пустым ключом, `change-me-to-a-random-secret`, `short` → `InsecureSettingsError` (значение в тексте не выводится); `python -m app.core.startup` → exit 1; с 40 символами — импорт ok | ✓ |
+| Смена пароля отзывает токены; пароль 8 символов…72 байта | `deps.py` сравнивает `ver` (без него — 0) с `token_version`; `change-password` и сброс учителю делают +1; тесты `test_token_version.py` (13), `test_password_policy.py` (в т. ч. 72 байта принят, 73 → 422, кириллица считается символами) зелёные | ✓ |
+| Пауза после 5 неудач на «логин + IP», Retry-After через CORS, TRUSTED_PROXY_HOPS = 0 | `MAX_FAILURES = 5`, `LOCKOUT` 15 мин, ключ — пара; 429 без проверки пароля; `expose_headers=["Retry-After"]` + тест; `trusted_proxy_hops = Field(default=0, ge=0)`, при 0 X-Forwarded-For игнорируется (тест) | ✓ |
+| Фронтенд: пауза, «Сеанс завершён» с возвратом, длина пароля; i18n по 567 ключей, наборы совпадают | Код есть (см. шаг 9). Скрипт по вложенным ключам: ky 567, ru 567, en 567, все разности пусты | ✓ |
+| npm audit high: 0 в frontend и e2e; 4 moderate в плане | frontend: 4 moderate (glob, minimatch, workbox-build, vite-plugin-pwa), exit 0 при `--audit-level=high`; e2e: 0; таблица в плане совпадает | ✓ |
+| backup.yml: `pg_dump \| gpg` AES256, postgres:18, секреты только из GitHub secrets, без утечки хоста/логина | Один шаг-труба без файла открытого дампа, `--cipher-algo AES256`, `PG_IMAGE: postgres:18`, URL через env (не argv), части URL маскируются `::add-mask::`, нет `set -x` и `--verbose`; проверка расшифровки с `pg_restore --list > /dev/null`; в артефакте только `*.dump.gpg` | ✓ (сам workflow на GitHub не запускал — нет секретов; проверил чтением и локальной репетицией той же цепочки) |
+| restore-check.yml: DROP SCHEMA public CASCADE перед pg_restore | Есть; плюс сверка мажорной версии, проверка «ровно один `*.dump.gpg`», вывод pg_restore в `/dev/null` | ✓ |
+| audit.yml | pip-audit обоих файлов версий + `npm audit --audit-level=high` в frontend и e2e; отдельно от ci.yml | ✓ |
+| docs/backup-restore.md | Разделы 1–7; пример URL Neon — заглушка `ep-xxxx-xxxxxx.REGION…` | ✓ |
+| restore_check.py только с локальной базой | `DATABASE_URL=…@db.example.invalid…` → «не пройдены: должен указывать на временную локальную базу», exit 1; на пустой базе → «users пуста; semesters пуста», exit 1 | ✓ |
+| Репетиция бэкапа локально | Сам повторил: база на Postgres 18 с данными → `pg_dump --format=custom --schema=public` → `gpg --symmetric AES256` (файл бинарный, открытого текста нет) → `gpg -d` → `DROP SCHEMA public CASCADE` → `pg_restore --exit-on-error` в другую базу (код 0) → `restore_check.py`: «итог: восстановлено 25 таблиц, проверки пройдены», exit 0 | ✓ |
+| Права: учитель меняет пароль другому → 403 | `test_teacher_cannot_patch_teacher` (чужой и свой PATCH /teachers → 403, версия жертвы не изменилась, её токен жив) | ✓ |
+| Права: декан чужой кафедры → 403 | `test_dean_other_department_cannot_reset_password` | ✓ |
+| Права: декан/учитель на POST /users → 403 | `test_dean_cannot_create_users` (оба) | ✓ |
+| Права: учитель на POST /teachers → 403 | `test_teacher_cannot_create_teacher` | ✓ |
+| Тест на каждое изменение бэкенда | 6 новых файлов тестов покрывают security, startup, миграционные модели, deps, auth, teachers, schemas, client_ip, login_throttle, restore_check; новых адресов нет, у изменённых (login, change-password, POST/PATCH teachers, POST users) — тесты ролей с 403 | ✓ |
+| Нет `toISOString()`, hex-цветов, сырого SQL | В добавленных строках нет; запросы через `select/delete/insert` SQLAlchemy (диалектный `on_conflict_do_nothing` — выражение, не текст SQL) | ✓ |
+| e2e 245 passed / 57 skipped / 0 failed | Полный `npx playwright test` на стенде (порты 8765/5175, SQLite): 245 passed, 57 skipped, 0 failed | ✓ |
+| Стенд-аккаунты sess_teacher_mobile/desktop, sess_hafiz_mobile/desktop | В `seed.py` и `users.ts` | ✓ |
+| Отклонения: ON CONFLICT DO NOTHING + FOR UPDATE вместо begin_nested; 4 аккаунта вместо 2; локальное восстановление в postgres:18; restore_check только локально | Всё так в коде; названо в отчёте | ✓ |
+
+Расхождения в работе: нет.
+
+Поправки к отчёту:
+1) В диффе есть `pipeline/maintenance.json` (запись человека о мерже PR #18 и `waiting_for: null`) — в отчёте не упомянут; это состояние конвейера, на код не влияет.
+2) Ручную проверку фронтенда на телефонной ширине (шаг 9 плана) повторить не удалось: браузера в этой сессии нет. Поведение 429 / «Сеанс завершён» / возврата на страницу должен проверить qa (e2e `tests/security/`, сейчас его нет).
+3) Сами workflow `backup.yml` и `restore-check.yml` на GitHub не запускались (секреты добавляет человек): проверены чтением и локальной репетицией той же цепочки команд.
