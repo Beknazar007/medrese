@@ -2,9 +2,12 @@
 
 All requests go through the real login and the real get_current_user (anon_client), not client_as.
 """
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.core.security import create_access_token, decode_access_token
+from app.api.v1 import auth as auth_api
+from app.api.v1 import teachers as teachers_api
+from app.core.security import create_access_token, decode_access_token, hash_password
 from app.models.enums import UserRole
 from app.models.user import User
 from tests.auth_helpers import CHANGE_PASSWORD, ME, bearer, token_for
@@ -266,3 +269,57 @@ def test_inactive_user_token_401(db: Session, anon_client):
 
     assert anon_client.get(ME, headers=bearer(token)).status_code == 401
     assert db.get(User, teacher.user_id).role == UserRole.TEACHER
+
+
+def _bump_concurrently(monkeypatch, module, db: Session, user_id: int) -> None:
+    """While the endpoint hashes the new password, another transaction raises the version.
+
+    synchronize_session=False keeps the endpoint's already loaded User stale, as it would be with
+    a separate connection: a read-modify-write in Python would then write the same value twice."""
+
+    def hash_and_race(password: str) -> str:
+        db.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(token_version=User.token_version + 1)
+            .execution_options(synchronize_session=False)
+        )
+        return hash_password(password)
+
+    monkeypatch.setattr(module, "hash_password", hash_and_race)
+
+
+def test_change_password_increment_is_atomic(db: Session, anon_client, monkeypatch):
+    teacher = make_teacher(db, make_department(db))
+    token = token_for(anon_client, "teacher1")
+    _bump_concurrently(monkeypatch, auth_api, db, teacher.user_id)
+
+    response = anon_client.patch(
+        CHANGE_PASSWORD,
+        json={"current_password": "password", "new_password": NEW_PASSWORD},
+        headers=bearer(token),
+    )
+
+    assert response.status_code == 200
+    db.refresh(teacher.user)
+    # Both changes count, and the returned token carries the version that is really stored.
+    assert teacher.user.token_version == 2
+    new_token = response.json()["access_token"]
+    assert decode_access_token(new_token)["ver"] == 2
+    assert anon_client.get(ME, headers=bearer(new_token)).status_code == 200
+
+
+def test_teacher_password_reset_increment_is_atomic(db: Session, anon_client, monkeypatch):
+    make_rector(db)
+    teacher = make_teacher(db, make_department(db))
+    rector_token = token_for(anon_client, "rector")
+    _bump_concurrently(monkeypatch, teachers_api, db, teacher.user_id)
+
+    response = _patch_teacher(anon_client, rector_token, teacher.id, {"password": NEW_PASSWORD})
+
+    assert response.status_code == 200
+    db.refresh(teacher.user)
+    assert teacher.user.token_version == 2
+    # A token issued for the concurrently raised version (1) must not survive the reset.
+    raced = create_access_token(str(teacher.user_id), {"role": "TEACHER", "ver": 1})
+    assert anon_client.get(ME, headers=bearer(raced)).status_code == 401

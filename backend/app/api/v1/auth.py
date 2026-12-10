@@ -90,7 +90,10 @@ def change_password(
     current_user.hashed_password = hash_password(payload.new_password)
     current_user.must_change_password = False
     # Ends every other session (a phone left in the staff room, a stolen token); this device stays
-    # signed in with the new token returned below.
-    current_user.token_version += 1
+    # signed in with the new token returned below. Incremented in SQL, not in Python: a rector's reset
+    # landing at the same moment must not be overwritten with the same value, or this new token would
+    # survive that reset.
+    current_user.token_version = User.token_version + 1
     db.commit()
+    db.refresh(current_user)
     return _issue_token(current_user)
