@@ -2,7 +2,7 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "qa",
+  "next": "verifier",
   "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
@@ -15,7 +15,14 @@
     "spec": "specs/security.md",
     "plan": "specs/security.plan.md",
     "review": "reviews/security.md",
-    "e2e": [],
+    "e2e": [
+      "e2e/tests/security/teacher.spec.ts",
+      "e2e/tests/security/hafiz.spec.ts",
+      "e2e/tests/security/rector.spec.ts",
+      "e2e/tests/security/dean.spec.ts",
+      "e2e/tests/security/stand.ts",
+      "e2e/playwright-report/"
+    ],
     "user_guide": [],
     "scenario": null,
     "videos": null,
@@ -106,6 +113,12 @@
       "at": "2026-12-10T21:30+06:00",
       "result": "итерация 2 — ОДОБРЕНО: замечания 1–5 итерации 1 закрыты (restore-check берёт только успешные прогоны backup.yml schedule/workflow_dispatch из этого репозитория + проверка пакетов gpg в обоих workflow; token_version + 1 в SQL; docs/deploy-security.md; возврат только тому же пользователю; тест гонки на Postgres). Новых замечаний нет. pytest SQLite 332 passed/2 skipped, Postgres 18 334 passed; lint 0 ошибок; build ok; gpg --store отвергается, настоящий --symmetric принят (ubuntu 24.04)",
       "next": "qa"
+    },
+    {
+      "agent": "qa",
+      "at": "2026-12-10T16:08+06:00",
+      "result": "e2e/tests/security/{teacher,hafiz,rector,dean}.spec.ts — 70 тестов (35 × mobile/desktop): AC-13, 19, 20, 21, 22, 30, 31, 32, 39, 61 + запреты 58–60, сброс ректором/деканом (26), возврат на страницу только тому же пользователю. В seed.py добавлены sess_dean («Сессия бөлүмү») и sess_dean_teacher_{mobile,desktop}. Прогон tests/security: 69 passed, 1 skipped (PWA только desktop), 0 failed; полный e2e: 314 passed, 58 skipped, 0 failed. Багов нет. Коммит a1040a1, не запушен",
+      "next": "verifier (qa, попытка 1)"
     }
   ]
 }
