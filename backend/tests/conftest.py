@@ -59,6 +59,20 @@ def db(request) -> Session:
 
 
 @pytest.fixture()
+def anon_client(db: Session):
+    """Client with only the database replaced: real login, real tokens, real get_current_user."""
+    from app.db.session import get_db
+    from app.main import app
+
+    db.commit()
+    app.dependency_overrides[get_db] = lambda: db
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture()
 def client_as(db: Session):
     """HTTP-level client acting as a given user, so require_role and other dependencies run
     exactly as in production. The test DB session is shared with the endpoint; test data is

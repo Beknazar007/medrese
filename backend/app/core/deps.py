@@ -22,9 +22,18 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     payload = decode_access_token(token)
     if payload is None or "sub" not in payload:
         raise credentials_error
+    try:
+        user_id = int(payload["sub"])
+    except (TypeError, ValueError):
+        raise credentials_error from None
 
-    user = db.get(User, int(payload["sub"]))
+    user = db.get(User, user_id)
     if user is None or not user.is_active:
+        raise credentials_error
+    # Tokens issued before token_version existed carry no "ver" and count as version 0, so nobody was
+    # logged out by the release; the first password change still revokes them.
+    version = payload.get("ver", 0)
+    if type(version) is not int or version != user.token_version:
         raise credentials_error
     return user
 

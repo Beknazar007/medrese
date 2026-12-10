@@ -6,10 +6,17 @@ python-jose 3.5 were still installed — they are real output of the old librari
     CryptContext(schemes=["bcrypt"]).hash("a" * 80)
     jose.jwt.encode({"sub": "1", "role": "TEACHER", "exp": <2099-01-01>}, COMPAT_SECRET, algorithm="HS256")
 """
+import base64
+import json
+from datetime import datetime, timedelta, timezone
+
+import jwt
 import pytest
 
 from app.core import security
 from app.core.config import get_settings
+from tests.auth_helpers import ME, bearer
+from tests.factories import make_department, make_teacher
 
 PASSLIB_HASH_OF_PASSWORD = "$2b$12$UgAE2rk5GJvva1hHgaSeHOsCfRcS.iDckJVEWluI1pdgYyXOkwoni"
 # passlib silently cut passwords to bcrypt's 72-byte limit; this hash is of "a" * 80.
@@ -54,3 +61,25 @@ def test_jose_token_is_read_by_pyjwt(monkeypatch):
     assert payload["sub"] == "1"
     assert payload["role"] == "TEACHER"
     assert "ver" not in payload
+
+
+def test_expired_foreign_signature_and_alg_none_rejected(db, anon_client):
+    teacher = make_teacher(db, make_department(db))
+    db.commit()
+    key = get_settings().jwt_secret_key
+    claims = {"sub": str(teacher.user_id), "role": "TEACHER", "ver": 0}
+    future = datetime.now(timezone.utc) + timedelta(hours=1)
+
+    good = jwt.encode({**claims, "exp": future}, key, algorithm="HS256")
+    expired = jwt.encode({**claims, "exp": datetime.now(timezone.utc) - timedelta(seconds=5)}, key, algorithm="HS256")
+    foreign = jwt.encode({**claims, "exp": future}, "another-secret-" + "y" * 32, algorithm="HS256")
+
+    def b64(part: dict) -> str:
+        return base64.urlsafe_b64encode(json.dumps(part).encode()).rstrip(b"=").decode()
+
+    unsigned = f"{b64({'alg': 'none', 'typ': 'JWT'})}.{b64({**claims, 'exp': int(future.timestamp())})}."
+    no_exp = jwt.encode(claims, key, algorithm="HS256")
+
+    assert anon_client.get(ME, headers=bearer(good)).status_code == 200
+    for token in (expired, foreign, unsigned, no_exp):
+        assert anon_client.get(ME, headers=bearer(token)).status_code == 401
