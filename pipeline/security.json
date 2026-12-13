@@ -2,7 +2,7 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "qa",
+  "next": "verifier",
   "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
@@ -126,6 +126,12 @@
       "at": "2026-12-10T16:47+06:00",
       "result": "не подтверждено: AC-39 (rector.spec.ts) собирает фронтенд без VITE_API_BASE_URL — Vite берёт локальный frontend/.env.production, и /login сборки шлёт fetch на боевой https://medrese-backend.onrender.com/api/v1/health. Остальное подтверждено: 70 тестов, все [e2e]-критерии (13,19,20,21,22,30,31,32,39,61) + 26, 58-60; tests/security 69 passed/1 skipped/0 failed дважды подряд на одном стенде; полный e2e 314/58/0; изменения только в e2e/ и pipeline; багов нет",
       "next": "qa (попытка 2)"
+    },
+    {
+      "agent": "qa",
+      "at": "2026-12-14T03:53+06:00",
+      "result": "попытка 2: исправлено расхождение verifier — AC-39 (rector.spec.ts) собирает фронтенд с VITE_API_BASE_URL=стенд (env важнее .env.production), проверяет, что в собранных js/html/webmanifest нет onrender.com и есть адрес стенда, и блокирует/записывает запросы не на localhost/127.0.0.1 (ожидается пустой список); stand.ts: newPassword() = new-pass-<uniq> (≥ 8 символов при любом uniq). Прогон БЕЗ VITE_API_BASE_URL в окружении: tests/security 69 passed, 1 skipped, 0 failed; в e2e/.stand/pwa-dist onrender нет, 127.0.0.1:8765 есть; контрольная сборка без переменной содержит onrender (проверка не пустая). Полный e2e: 314 passed, 58 skipped, 0 failed (20.5 мин). Багов нет",
+      "next": "verifier (qa, попытка 2)"
     }
   ]
 }
