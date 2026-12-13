@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
 from app.models.enums import UserRole
+from app.schemas.password import NewPassword
 
 
 class Token(BaseModel):
@@ -27,4 +28,4 @@ class MeOut(UserOut):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str
-    new_password: str
+    new_password: NewPassword

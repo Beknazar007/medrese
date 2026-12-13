@@ -126,6 +126,10 @@ def update_teacher(
     if new_password:
         user.hashed_password = hash_password(new_password)
         user.must_change_password = True
+        # A reset by the rector or dean must cut off whoever still holds the teacher's old sessions.
+        # In SQL, not in Python: a concurrent change-password by the teacher must not write the same
+        # value and keep its fresh token alive past this reset.
+        user.token_version = User.token_version + 1
 
     for field, value in fields.items():
         setattr(teacher, field, value)

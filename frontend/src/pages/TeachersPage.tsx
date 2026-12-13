@@ -7,6 +7,7 @@ import EntityCrudPage from "../components/EntityCrudPage";
 import TeacherProfileDialog from "../components/TeacherProfileDialog";
 import { useAuth } from "../context/AuthContext";
 import { nameById, useDepartments } from "../hooks/useReferenceData";
+import { passwordProblem } from "../lib/password";
 
 export default function TeachersPage() {
   const { t } = useTranslation();
@@ -61,6 +62,7 @@ export default function TeachersPage() {
             required: true,
             requiredOnCreateOnly: true,
             editHelperText: t("teachers.password_edit_hint"),
+            helperText: t("password.min_hint"),
           },
           { name: "email", label: t("teachers.email"), type: "text", editableOnCreateOnly: true },
           { name: "full_name", label: t("teachers.full_name"), type: "text", required: true },
@@ -75,6 +77,13 @@ export default function TeachersPage() {
           { name: "can_teach", label: t("teachers.can_teach"), type: "text", multiline: true },
           { name: "bio", label: t("teachers.bio"), type: "text", multiline: true },
         ]}
+        validate={(values) => {
+          // Empty while editing = keep the current password; empty on create is caught as required.
+          const password = typeof values.password === "string" ? values.password : "";
+          const problem = password ? passwordProblem(password) : null;
+          const errors: Record<string, string> = problem ? { password: t(problem) } : {};
+          return errors;
+        }}
         emptyHint={t("teachers.empty_hint")}
       />
       {profileTeacher && <TeacherProfileDialog teacher={profileTeacher} onClose={() => setProfileTeacher(null)} />}

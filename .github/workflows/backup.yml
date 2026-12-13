@@ -1,0 +1,121 @@
+name: Daily database backup
+
+# An encrypted copy of the production database, once a day, kept 30 days as a workflow artifact.
+# The repository is PUBLIC: anyone can download artifacts and read logs. So the dump goes straight from
+# pg_dump into gpg through a pipe (never written to disk unencrypted), only *.dump.gpg is uploaded, and
+# the log carries no connection details. Restore instructions: docs/backup-restore.md.
+#
+# Secrets (Settings → Secrets and variables → Actions), added by a person, never in this file:
+#   BACKUP_DATABASE_URL — read-only Neon role, direct (non-pooler) host, postgresql://…?sslmode=require
+#   BACKUP_PASSPHRASE   — gpg passphrase; keep a copy outside GitHub, without it the backups are useless.
+
+on:
+  schedule:
+    - cron: "0 21 * * *" # 03:00 in Bishkek
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+env:
+  # Same major version as the Neon server (18): an older pg_dump refuses a newer server.
+  PG_IMAGE: postgres:18
+
+jobs:
+  backup:
+    name: pg_dump | gpg → artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        shell: bash
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=0
+          if [ -z "$BACKUP_DATABASE_URL" ]; then echo "::error::секрет BACKUP_DATABASE_URL не задан"; missing=1; fi
+          if [ -z "$BACKUP_PASSPHRASE" ]; then echo "::error::секрет BACKUP_PASSPHRASE не задан"; missing=1; fi
+          exit "$missing"
+
+      # GitHub masks a secret only as a whole string. An error from pg_dump would quote the host
+      # ('connection to server at "ep-…" failed'), so every part of the URL is masked as well.
+      - name: Mask connection details
+        shell: bash
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import unquote, urlsplit
+
+          url = urlsplit(os.environ["BACKUP_DATABASE_URL"])
+          parts = {url.hostname, url.username, url.password, url.path.lstrip("/")}
+          parts |= {unquote(p) for p in parts if p}
+          if url.hostname:
+              parts.add(url.hostname.split(".")[0])  # Neon endpoint id, e.g. ep-xxx-123456
+          for part in sorted(p for p in parts if p and len(p) >= 3):
+              print(f"::add-mask::{part}")
+          PY
+
+      - name: Date in Bishkek
+        id: date
+        shell: bash
+        run: echo "date=$(TZ=Asia/Bishkek date +%F)" >> "$GITHUB_OUTPUT"
+
+      # One step, one pipe: the unencrypted dump exists only between pg_dump and gpg.
+      # No set -x and no pg_dump --verbose: either would print what this workflow must not print.
+      - name: Dump and encrypt
+        shell: bash
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          OUT: ${{ runner.temp }}/out/medrese-${{ steps.date.outputs.date }}.dump.gpg
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$(dirname "$OUT")"
+          # libpq does not understand SQLAlchemy's "postgresql+psycopg://" spelling.
+          export PGURL="${BACKUP_DATABASE_URL/postgresql+psycopg:/postgresql:}"
+          # Read-only: pg_dump only. The URL goes into the container through the environment, not argv.
+          docker run --rm -e PGURL "$PG_IMAGE" \
+            sh -c 'exec pg_dump --format=custom --schema=public --no-owner --no-privileges --dbname="$PGURL"' \
+          | gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+              --passphrase-fd 3 --output "$OUT" 3<<<"$BACKUP_PASSPHRASE"
+
+      # The file must be encrypted, decrypt with the same passphrase and be a readable dump; the table of
+      # contents goes to /dev/null, not to the log.
+      - name: Verify the encrypted file
+        shell: bash
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          OUT: ${{ runner.temp }}/out/medrese-${{ steps.date.outputs.date }}.dump.gpg
+        run: |
+          set -euo pipefail
+          test -s "$OUT"
+          # Same check as restore-check.yml: the file must be a symmetrically encrypted OpenPGP message.
+          # Without the passphrase gpg lists the outer packets and exits 2 — that is expected.
+          packets=$(gpg --batch --list-packets "$OUT" 2>/dev/null | awk -F: '/^:/ { print $2 }' || true)
+          case "$packets" in
+            $'symkey enc packet\nencrypted data packet' | $'symkey enc packet\naead encrypted packet') ;;
+            *)
+              echo "::error::файл бэкапа не зашифрован паролем"
+              exit 1
+              ;;
+          esac
+          gpg --batch --quiet --decrypt --pinentry-mode loopback --passphrase-fd 3 "$OUT" 3<<<"$BACKUP_PASSPHRASE" \
+          | docker run --rm -i "$PG_IMAGE" pg_restore --list > /dev/null
+          echo "зашифрованная копия: $(stat -c %s "$OUT") байт, расшифровывается и читается"
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: medrese-backup-${{ steps.date.outputs.date }}
+          path: ${{ runner.temp }}/out/*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0

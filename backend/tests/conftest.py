@@ -10,6 +10,8 @@ if IS_POSTGRES:
     os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 else:
     os.environ["DATABASE_URL"] = "sqlite://"
+# app.main refuses to import without a real-looking secret; this one exists only for tests.
+os.environ["JWT_SECRET_KEY"] = "pytest-only-secret-" + "x" * 24
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -19,6 +21,15 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.db.base import Base  # noqa: E402
 from app.models import *  # noqa: F401,F403,E402 — ensures all models are registered on Base.metadata
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _fast_bcrypt():
+    # Production cost (12) makes every hash ~0.25 s; the cost is stored in the hash, so verifying still works.
+    from app.core import security
+
+    security.BCRYPT_ROUNDS = 4
+    yield
 
 
 @pytest.fixture(scope="session")
@@ -45,6 +56,20 @@ def db(request) -> Session:
         yield session
     finally:
         session.close()
+
+
+@pytest.fixture()
+def anon_client(db: Session):
+    """Client with only the database replaced: real login, real tokens, real get_current_user."""
+    from app.db.session import get_db
+    from app.main import app
+
+    db.commit()
+    app.dependency_overrides[get_db] = lambda: db
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
 
 
 @pytest.fixture()

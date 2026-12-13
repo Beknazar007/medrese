@@ -4,7 +4,11 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.startup import check_jwt_settings
 from app.services import health as health_service
+
+# Before anything is served: a missing or well-known secret would let anyone forge a token.
+check_jwt_settings(get_settings())
 
 app = FastAPI(title="Кутайба ибн Муслим Ислам институту — Башкаруу тутуму", version="0.1.0")
 
@@ -14,6 +18,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # The frontend is on another origin; without this the browser hides Retry-After of a 429 from it.
+    expose_headers=["Retry-After"],
 )
 
 app.include_router(api_router)

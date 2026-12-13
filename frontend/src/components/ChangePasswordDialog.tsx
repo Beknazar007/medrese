@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { authApi } from "../api/entities";
 import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage } from "../lib/errors";
+import { passwordProblem } from "../lib/password";
 
 interface ChangePasswordDialogProps {
   open: boolean;
@@ -22,7 +23,7 @@ interface ChangePasswordDialogProps {
 
 export default function ChangePasswordDialog({ open, onClose, onChanged }: ChangePasswordDialogProps) {
   const { t } = useTranslation();
-  const { refreshUser } = useAuth();
+  const { refreshUser, setToken } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -42,7 +43,9 @@ export default function ChangePasswordDialog({ open, onClose, onChanged }: Chang
 
   const mutation = useMutation({
     mutationFn: () => authApi.changePassword(currentPassword, newPassword),
-    onSuccess: async () => {
+    onSuccess: async (token) => {
+      // The old token stopped working with the change; keep this device signed in with the new one.
+      if (token) setToken(token.access_token);
       await refreshUser();
       reset();
       onClose();
@@ -53,8 +56,9 @@ export default function ChangePasswordDialog({ open, onClose, onChanged }: Chang
 
   function handleSubmit() {
     setError(null);
-    if (newPassword.length < 6) {
-      setError(t("password.too_short"));
+    const problem = passwordProblem(newPassword);
+    if (problem) {
+      setError(t(problem));
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -82,6 +86,7 @@ export default function ChangePasswordDialog({ open, onClose, onChanged }: Chang
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
+            helperText={t("password.min_hint")}
             fullWidth
           />
           <TextField

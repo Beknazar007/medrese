@@ -20,6 +20,15 @@ export const EXTRA_USERS = {
   pwd_teacher_mobile: { username: "pwd_teacher_mobile", home: "/schedule" },
   pwd_teacher_desktop: { username: "pwd_teacher_desktop", home: "/schedule" },
   pwd_rector: { username: "pwd_rector", home: "/dashboard" },
+  // security, criteria 30–31: their passwords get changed during the test — one pair per device project.
+  sess_teacher_mobile: { username: "sess_teacher_mobile", home: "/schedule" },
+  sess_teacher_desktop: { username: "sess_teacher_desktop", home: "/schedule" },
+  sess_hafiz_mobile: { username: "sess_hafiz_mobile", home: "/schedule" },
+  sess_hafiz_desktop: { username: "sess_hafiz_desktop", home: "/schedule" },
+  // security, criteria 22 and 26: a dean of his own department («Сессия бөлүмү») resets these teachers' passwords.
+  sess_dean: { username: "sess_dean", home: "/dashboard" },
+  sess_dean_teacher_mobile: { username: "sess_dean_teacher_mobile", home: "/schedule" },
+  sess_dean_teacher_desktop: { username: "sess_dean_teacher_desktop", home: "/schedule" },
   // maintenance, 10.8: a dean who heads no department.
   dean_nodep: { username: "dean_nodep", home: "/dashboard" },
   // ux-fixes-2, criterion 43: exactly 60 characters.

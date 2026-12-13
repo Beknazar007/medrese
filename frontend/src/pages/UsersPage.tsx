@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { usersApi } from "../api/entities";
 import EntityCrudPage from "../components/EntityCrudPage";
+import { passwordProblem } from "../lib/password";
 
 // Explicit map instead of `users.role_${role}`: an unknown role must show "—", not a raw i18n key.
 const ROLE_LABEL_KEY: Record<string, string> = {
@@ -43,7 +44,13 @@ export default function UsersPage() {
       ]}
       fields={[
         { name: "username", label: t("users.username"), type: "text", required: true },
-        { name: "password", label: t("users.password"), type: "text", required: true },
+        {
+          name: "password",
+          label: t("users.password"),
+          type: "text",
+          required: true,
+          helperText: t("password.min_hint"),
+        },
         { name: "email", label: t("users.email"), type: "text" },
         {
           name: "role",
@@ -56,6 +63,12 @@ export default function UsersPage() {
           ],
         },
       ]}
+      validate={(values) => {
+        const password = typeof values.password === "string" ? values.password : "";
+        const problem = password ? passwordProblem(password) : null;
+        const errors: Record<string, string> = problem ? { password: t(problem) } : {};
+        return errors;
+      }}
       emptyHint={t("users.empty_hint")}
     />
   );

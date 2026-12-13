@@ -50,7 +50,14 @@ export interface FieldConfig {
   multiline?: boolean; // for long free text (type "text")
   editableOnCreateOnly?: boolean; // e.g. username — shown only when creating
   editHelperText?: string; // shown only while editing, e.g. "leave blank to keep the current password"
+  helperText?: string; // shown both when creating and editing (after editHelperText), e.g. a password rule
   hidden?: (values: Record<string, unknown>) => boolean;
+}
+
+// The field's own error always wins over these hints (see helperText below).
+function fieldHint(field: FieldConfig, editing: boolean): string | undefined {
+  const parts = [editing ? field.editHelperText : undefined, field.helperText].filter(Boolean);
+  return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
 // Downscales + re-encodes as JPEG client-side before it's stored as a base64 string,
@@ -744,7 +751,7 @@ export default function EntityCrudPage<T extends { id: number }>({
                     field.type === "number" && e.target.value !== "" ? Number(e.target.value) : e.target.value,
                   )
                 }
-                helperText={fieldError ?? (editingRow ? field.editHelperText : undefined)}
+                helperText={fieldError ?? fieldHint(field, Boolean(editingRow))}
                 slotProps={{ inputLabel: { shrink: field.type === "date" || field.type === "time" ? true : undefined } }}
                 fullWidth
               />

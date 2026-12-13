@@ -29,7 +29,7 @@ docker-compose up -d db
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-cp ../.env.example ../.env   # edit if you want different credentials
+cp ../.env.example ../.env   # set JWT_SECRET_KEY (32+ random characters) — uvicorn will not start without it
 alembic upgrade head
 python -m app.seed           # creates the first Rector account
 uvicorn app.main:app --reload --port 8000
@@ -53,7 +53,7 @@ Opens on http://localhost:5173 (or the next free port — check the terminal out
 
 ## Docker
 
-`cp .env.example .env`, put a random `JWT_SECRET_KEY` there, then `docker compose up -d --build` — app on http://localhost:8080, API on :8000. First rector: `docker compose exec backend python -m app.seed`.
+`cp .env.example .env`, put a random `JWT_SECRET_KEY` there (at least 32 characters — the backend refuses to start without it everywhere, not only in Docker: `python -c "import secrets; print(secrets.token_urlsafe(48))"`), then `docker compose up -d --build` — app on http://localhost:8080, API on :8000. First rector: `docker compose exec backend python -m app.seed`.
 
 ## Deploy
 
@@ -62,6 +62,10 @@ Opens on http://localhost:5173 (or the next free port — check the terminal out
 | Frontend | Cloudflare Pages, project `medrese` (https://medrese.pages.dev) | On a release tag `vX.Y.Z` (`.github/workflows/deploy.yml`: checks again, then wrangler; secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`). Pushes to `main` no longer deploy it. Manual fallback: `cd frontend && npm run build && npx wrangler pages deploy dist --project-name medrese --branch main` |
 | Backend | Render, https://medrese-backend.onrender.com | Render auto-deploy from `main`, "After CI Checks Pass" (`.github/workflows/ci.yml`) |
 | Database | Neon Postgres | `alembic upgrade head` in Render's start command, before `uvicorn` |
+
+Backups: an encrypted daily copy of the database (`.github/workflows/backup.yml`) and a monthly restore check (`restore-check.yml`); secrets, restore steps and what to do when a run is red — [docs/backup-restore.md](docs/backup-restore.md). Dependency audit: `audit.yml`.
+
+Login security on Render (`JWT_SECRET_KEY`, start command without `--forwarded-allow-ips "*"`, choosing `TRUSTED_PROXY_HOPS` with `LOG_FORWARDED_FOR`) — [docs/deploy-security.md](docs/deploy-security.md).
 
 ## What's built (v1)
 

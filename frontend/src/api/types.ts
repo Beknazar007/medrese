@@ -2,6 +2,11 @@ export type UserRole = "RECTOR" | "DEAN" | "TEACHER";
 export type HourType = "LECTURE" | "PRACTICE" | "LAB";
 export type DayOfWeek = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+export interface Token {
+  access_token: string;
+  token_type: string;
+}
+
 export interface CurrentUser {
   id: number;
   username: string;

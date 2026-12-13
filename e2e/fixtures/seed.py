@@ -250,6 +250,44 @@ with Session(engine) as db:
         db.add(User(username="dean_nodep", hashed_password=hash_password(PASSWORD), role=UserRole.DEAN,
                     must_change_password=False))
 
+        # security, criteria 30–31: the tests change these accounts' passwords, which ends their other
+        # sessions — so nobody else's test logs in with them. One teacher and one hafiz teacher per device
+        # project (the projects run in parallel), each with their own group and a lesson open all day today.
+        sess_hifz_subject = f.make_subject(db, ilim, "HIFS")
+        sess_hifz_subject.name = "Хифз (сессия)"
+        for device in ("mobile", "desktop"):
+            sess_room = f.make_room(db, f"S-{device}")
+            sess_hafiz_room = f.make_room(db, f"SH-{device}")
+            sess_teacher = f.make_teacher(db, ilim, f"sess_teacher_{device}")
+            sess_teacher.full_name = f"Сессия Мугалим ({device})"
+            sess_teacher.user.must_change_password = False
+            sess_group = f.make_group(db, ilim, f"Сессия {device}")
+            for name in ("Акматов Нурбол", "Бообеков Эрмек"):
+                f.make_student(db, sess_group, name)
+            f.make_schedule_entry(db, f.make_assignment(db, sess_teacher, fiqh, sess_group, sem), sess_room, slot1, dow_today)
+            # In "Илим бөлүмү", not the hafiz department: the dean's monitoring tests expect exactly
+            # their department's teachers. A hafiz group works the same in any department.
+            sess_hafiz = f.make_teacher(db, ilim, f"sess_hafiz_{device}")
+            sess_hafiz.full_name = f"Сессия Хафиз ({device})"
+            sess_hafiz.user.must_change_password = False
+            sess_hafiz_group = f.make_group(db, ilim, f"Хафиз сессия {device}", GroupType.HAFIZ)
+            for name in ("Темиров Жусуп", "Усенов Абубакир"):
+                f.make_student(db, sess_hafiz_group, name)
+            f.make_schedule_entry(db, f.make_assignment(db, sess_hafiz, sess_hifz_subject, sess_hafiz_group, sem),
+                                  sess_hafiz_room, slot1, dow_today)
+        # security, criteria 22 and 26: a dean resets a teacher's password. Not "dean": his department's
+        # teacher list is checked exactly by the monitoring tests. Own department, teachers without lessons.
+        sess_dean = User(username="sess_dean", hashed_password=hash_password(PASSWORD), role=UserRole.DEAN,
+                         must_change_password=False)
+        db.add(sess_dean)
+        db.flush()
+        sess_dep = f.make_department(db, "Сессия бөлүмү")
+        sess_dep.head_user_id = sess_dean.id
+        for device in ("mobile", "desktop"):
+            sess_dean_teacher = f.make_teacher(db, sess_dep, f"sess_dean_teacher_{device}")
+            sess_dean_teacher.full_name = f"Сессия Декан Мугалими ({device})"
+            sess_dean_teacher.user.must_change_password = False
+
         # monitoring-accuracy: a teacher of the dean's department whose lessons cover every case,
         # so the tests don't depend on the random history above. Times go in as UTC (SQLite keeps
         # the wall clock and the app reads it back as UTC). Entry A: an ordinary group, pair 3
