@@ -2,12 +2,12 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "verifier",
-  "waiting_for": null,
+  "next": "release",
+  "waiting_for": "pr_merge",
   "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
-    "qa": 1,
+    "qa": 0,
     "video-producer": 0
   },
   "version": null,
@@ -132,6 +132,13 @@
       "at": "2026-12-14T03:53+06:00",
       "result": "попытка 2: исправлено расхождение verifier — AC-39 (rector.spec.ts) собирает фронтенд с VITE_API_BASE_URL=стенд (env важнее .env.production), проверяет, что в собранных js/html/webmanifest нет onrender.com и есть адрес стенда, и блокирует/записывает запросы не на localhost/127.0.0.1 (ожидается пустой список); stand.ts: newPassword() = new-pass-<uniq> (≥ 8 символов при любом uniq). Прогон БЕЗ VITE_API_BASE_URL в окружении: tests/security 69 passed, 1 skipped, 0 failed; в e2e/.stand/pwa-dist onrender нет, 127.0.0.1:8765 есть; контрольная сборка без переменной содержит onrender (проверка не пустая). Полный e2e: 314 passed, 58 skipped, 0 failed (20.5 мин). Багов нет",
       "next": "verifier (qa, попытка 2)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "qa",
+      "at": "2026-12-14T03:59+06:00",
+      "result": "подтверждено (попытка 2): расхождение по AC-39 закрыто — сборка с VITE_API_BASE_URL стенда, в pwa-dist onrender нет, адрес стенда есть, контрольная сборка без переменной содержит onrender; внешние запросы блокируются. tests/security без VITE_API_BASE_URL в окружении: 69 passed/1 skipped/0 failed; изменения только e2e/ и pipeline; полный e2e не повторялся (с попытки 1 изменён только security)",
+      "next": "ворота pr_merge → release"
     }
   ]
 }
