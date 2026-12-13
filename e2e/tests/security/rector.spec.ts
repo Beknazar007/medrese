@@ -3,6 +3,7 @@
 // PWA после обновления пакетов (39), нет экранов про резервные копии (61).
 // Пароль меняется только у sess_teacher_{mobile,desktop}; формы с коротким паролем ничего не создают.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
@@ -173,6 +174,8 @@ test.describe(`security — ${ROLE}`, () => {
 
 // Criterion 39: the PWA of the production build. The dev server of the stand has no service worker, so the
 // frontend is built into e2e/.stand (ignored by git, outside frontend/) and served by `vite preview`.
+// A production build would read frontend/.env.production (the live backend): the stand API is passed
+// explicitly (process env wins over .env files in Vite), and the test checks that no built file points elsewhere.
 test.describe(`security — ${ROLE} — PWA сборки`, () => {
   test.skip(({ isMobile }) => isMobile, "сборка одна для всех устройств — проверяется один раз, в проекте desktop");
 
@@ -188,8 +191,16 @@ test.describe(`security — ${ROLE} — PWA сборки`, () => {
     const build = spawnSync(process.execPath, [vite, "build", "--outDir", outDir, "--emptyOutDir"], {
       cwd: frontend,
       encoding: "utf-8",
+      env: { ...process.env, VITE_API_BASE_URL: API_URL },
     });
     expect(build.status, build.stderr || build.stdout).toBe(0);
+    // The build talks only to the stand: no production address in any built file, the stand API is there.
+    const built = readdirSync(outDir, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile() && /\.(js|html|webmanifest)$/.test(f.name))
+      .map((f) => ({ name: f.name, text: readFileSync(path.join(f.parentPath, f.name), "utf-8") }));
+    expect(built.some((f) => f.name.endsWith(".js"))).toBe(true);
+    expect(built.filter((f) => f.text.includes("onrender.com")).map((f) => f.name), "production API in the build").toEqual([]);
+    expect(built.some((f) => f.text.includes(API_URL)), `stand API ${API_URL} in the build`).toBe(true);
     preview = spawn(process.execPath, [vite, "preview", "--outDir", outDir, "--port", String(port), "--strictPort"], {
       cwd: frontend,
       stdio: "ignore",
@@ -211,6 +222,12 @@ test.describe(`security — ${ROLE} — PWA сборки`, () => {
 
   test("AC-39: на /login есть манифест (200), service worker регистрируется", async ({ page }) => {
     const base = `http://localhost:${port}`;
+    // Belt and braces: anything not on this machine is blocked and recorded.
+    const external: string[] = [];
+    await page.context().route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => {
+      external.push(route.request().url());
+      return route.abort();
+    });
     await page.goto(`${base}/login`);
     const manifest = page.locator('link[rel="manifest"]');
     await expect(manifest).toHaveCount(1);
@@ -225,5 +242,6 @@ test.describe(`security — ${ROLE} — PWA сборки`, () => {
       .toBe(true);
     // The login form itself still works in the build.
     await expect(page.getByRole("button", { name: tr("login.submit") })).toBeVisible();
+    expect(external, "requests outside the stand").toEqual([]);
   });
 });

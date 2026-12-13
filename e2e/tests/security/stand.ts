@@ -20,9 +20,10 @@ export function deviceOf(isMobile: boolean): Device {
 /** 7 characters: one short of the rule (criteria 19–22). */
 export const SHORT_PASSWORD = "1234567";
 
-/** A new 8+ character password, different on every call (so a change is a real change). */
+/** A new password, different on every call (so a change is a real change). uniq() can be a single digit,
+ *  so the fixed part alone already meets the 8-character rule. */
 export function newPassword(): string {
-  return `nw-${uniq()}`;
+  return `new-pass-${uniq()}`;
 }
 
 type TeacherRow = { id: number; username: string; full_name: string; department_id: number };
