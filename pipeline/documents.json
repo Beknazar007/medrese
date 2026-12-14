@@ -2,7 +2,7 @@
   "feature": "documents",
   "title": "Документы учеников и учителей",
   "branch": "feature/documents",
-  "next": "architect",
+  "next": "developer",
   "waiting_for": null,
   "review_iteration": 0,
   "verify_attempt": {
@@ -13,7 +13,7 @@
   "version": null,
   "artifacts": {
     "spec": "specs/documents.md",
-    "plan": null,
+    "plan": "specs/documents.plan.md",
     "review": null,
     "e2e": [],
     "user_guide": [],
@@ -51,6 +51,12 @@
       "at": "2026-12-14T18:30+06:00",
       "result": "spec_approval открыты: «начни работать над новым разделом документации»; ответы: вносят только ректор/декан, паспорт обязателен, п.3 — любой из документов, список учителей по рекомендации; вопросы 3–13 по рекомендациям pm",
       "next": "architect"
+    },
+    {
+      "agent": "architect",
+      "at": "2026-12-14T19:30+06:00",
+      "result": "план specs/documents.plan.md (объём L), разбит на 3 PR по шагам спеки. Загрузка — через бэкенд (multipart, проверка первых байтов и 10 МБ до записи), чтение — presigned GET R2 (TTL 120 с, ≤ 300), CORS бакета не нужен; интерфейс DocumentStorage: R2Storage (boto3) / LocalStorage (e2e, docker) / MemoryStorage (pytest); без DOCUMENTS_STORAGE адреса файлов → 503, шаг 1 выпускается до заведения бакетов. Одна миграция в шаге 1 (document_types с 15 типами дословно из спеки, documents с мягким удалением и excuse_id, document_files, app_settings.document_expiry_warn_days). Права — новые помощники в core/deps.py (учитель → 403 на всё в шагах 1–2). Ежедневный workflow documents-backup.yml + app.jobs.documents_maintenance (copy/verify в шаге 1, purge — в шаге 2 вместе с восстановлением). Каждый из 53 критериев сопоставлен с пунктами плана. Что делает человек: 2 бакета R2, 2 токена, env Render, роль Neon, секреты GitHub. Религиозного контента нет",
+      "next": "developer"
     }
   ]
 }
