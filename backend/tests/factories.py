@@ -1,3 +1,5 @@
+import struct
+import zlib
 from datetime import date, datetime, time
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -162,7 +164,18 @@ def bishkek(on_date: date, hour: int, minute: int = 0) -> datetime:
     return datetime.combine(on_date, time(hour, minute), tzinfo=ZoneInfo("Asia/Bishkek"))
 
 
-TINY_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
+def _png_1x1() -> bytes:
+    """A real 1×1 PNG, so a browser on the e2e stand can show it, not only the server sniff it."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)  # 1×1, 8-bit RGB
+    pixels = zlib.compress(b"\x00\x2f\x5f\xb3")  # filter byte + one blue pixel
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
+TINY_PNG = _png_1x1()
 TINY_PDF = b"%PDF-1.4\n%test\n"
 
 

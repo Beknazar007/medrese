@@ -34,6 +34,8 @@ from app.models.note import StudentNote  # noqa: E402
 from app.models.semester import Semester  # noqa: E402
 from app.models.timeslot import TimeSlot  # noqa: E402
 from app.models.user import User  # noqa: E402
+from app.services.document_types import seed_default_types  # noqa: E402
+from app.services.storage import LocalStorage  # noqa: E402
 from stand_dates import stand_dates  # noqa: E402
 from tests import factories as f  # noqa: E402
 
@@ -75,6 +77,8 @@ def at(d: date, hh: int, mm: int) -> datetime:
 
 
 with Session(engine) as db:
+    # create_all doesn't run the migration that brings the default document types.
+    seed_default_types(db)
     rector = User(username="rector", hashed_password=hash_password(PASSWORD), role=UserRole.RECTOR, must_change_password=False)
     dean = User(username="dean", hashed_password=hash_password(PASSWORD), role=UserRole.DEAN, must_change_password=False)
     db.add_all([rector, dean])
@@ -319,6 +323,29 @@ with Session(engine) as db:
         t6_session(e_t6_hifz, b_dates[0], (11, 1), (12, 20))
         t6_session(e_t6_hifz, b_dates[2], (11, 1), (12, 20))
         # Every other date of both entries since the semester start is a missed lesson.
+
+        # documents, step 1: tiny made-up files in the stand's local folder (start_backend.py). Documents
+        # go on people already here, so no list or count other tests check changes. Everyone else — e.g.
+        # «Касымов Байэл» and «Мамытов Азамат» — has none: 5 and 3 "missing" rows (criterion 17).
+        docs_dir = os.environ.get("DOCUMENTS_LOCAL_DIR")
+        if docs_dir:
+            storage = LocalStorage(docs_dir, os.environ["JWT_SECRET_KEY"])
+            passport, med = "Паспорттун көчүрмөсү", "086 үлгүсүндөгү медициналык маалымкат"
+            # Another department than the dean's («Илим бөлүмү»): a passport expiring in 10 days.
+            f.make_document(db, students[0], passport, valid_until=today + timedelta(days=10), storage=storage,
+                            created_by=rector)
+            # Criterion 37: only an expired 086; an expired and a valid 086.
+            f.make_document(db, students[1], med, valid_until=today - timedelta(days=5), storage=storage, created_by=rector)
+            f.make_document(db, students[2], med, valid_until=today - timedelta(days=40), storage=storage, created_by=rector)
+            f.make_document(db, students[2], med, valid_until=today + timedelta(days=200), storage=storage,
+                            created_by=rector)
+            # A complete teacher (all three required types) in «Илим бөлүмү».
+            f.make_document(db, teacher2, "Паспорт же ID-карта", valid_until=today + timedelta(days=900), storage=storage,
+                            created_by=rector)
+            f.make_document(db, teacher2, "Диплом же билими тууралуу документ", files=2, storage=storage, created_by=rector)
+            f.make_document(db, teacher2, "Эмгек келишими", storage=storage, created_by=rector)
+            # In the dean's department («Хафиздик бөлүмү»).
+            f.make_document(db, hafiz_students[0], "Директорго арыз", files=2, storage=storage, created_by=dean)
     db.commit()
 
 # Next to the stand database, for the Playwright tests (fixtures/standDates.ts).
