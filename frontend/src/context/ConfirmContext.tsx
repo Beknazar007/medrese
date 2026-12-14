@@ -13,6 +13,10 @@ type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
 
 const ConfirmContext = createContext<ConfirmFn | undefined>(undefined);
 
+// The question before a delete is answered on the phone with a thumb: thumb-sized buttons there,
+// the usual compact ones on a wider screen.
+const ACTION_SX = { minHeight: { xs: 48, sm: "auto" } } as const;
+
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
@@ -40,12 +44,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           <DialogContentText>{options?.message}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => settle(false)}>{t("common.cancel")}</Button>
+          <Button onClick={() => settle(false)} sx={ACTION_SX}>{t("common.cancel")}</Button>
           <Button
             variant="contained"
             color={options?.destructive ? "error" : "primary"}
             onClick={() => settle(true)}
             autoFocus
+            sx={ACTION_SX}
           >
             {options?.confirmLabel ?? t("common.yes")}
           </Button>
