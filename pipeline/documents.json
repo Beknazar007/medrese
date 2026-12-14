@@ -2,7 +2,7 @@
   "feature": "documents",
   "title": "Документы учеников и учителей",
   "branch": "feature/documents",
-  "next": "developer",
+  "next": "verifier",
   "waiting_for": null,
   "review_iteration": 0,
   "verify_attempt": {
@@ -19,7 +19,8 @@
     "user_guide": [],
     "scenario": null,
     "videos": null,
-    "verify": null
+    "verify": null,
+    "code_branch": "feature/documents"
   },
   "history": [
     {
@@ -57,6 +58,12 @@
       "at": "2026-12-14T19:30+06:00",
       "result": "план specs/documents.plan.md (объём L), разбит на 3 PR по шагам спеки. Загрузка — через бэкенд (multipart, проверка первых байтов и 10 МБ до записи), чтение — presigned GET R2 (TTL 120 с, ≤ 300), CORS бакета не нужен; интерфейс DocumentStorage: R2Storage (boto3) / LocalStorage (e2e, docker) / MemoryStorage (pytest); без DOCUMENTS_STORAGE адреса файлов → 503, шаг 1 выпускается до заведения бакетов. Одна миграция в шаге 1 (document_types с 15 типами дословно из спеки, documents с мягким удалением и excuse_id, document_files, app_settings.document_expiry_warn_days). Права — новые помощники в core/deps.py (учитель → 403 на всё в шагах 1–2). Ежедневный workflow documents-backup.yml + app.jobs.documents_maintenance (copy/verify в шаге 1, purge — в шаге 2 вместе с восстановлением). Каждый из 53 критериев сопоставлен с пунктами плана. Что делает человек: 2 бакета R2, 2 токена, env Render, роль Neon, секреты GitHub. Религиозного контента нет",
       "next": "developer"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-14T13:51+06:00",
+      "result": "шаг 1 плана (PR 1) в feature/documents, пункты 1–9 «Порядка работы»; ветка перебазирована на main v1.2.0 (40cbbdd). Бэкенд: boto3, модели/миграция 3f7e4666f307 (15 типов, up/down/up/base/check на временном Postgres), R2/Local/Memory-хранилище, адреса шага 1 с правами RECTOR/DEAN, мягкое удаление со студентом/учителем, app.jobs.documents_maintenance (purge/copy/verify), documents-backup.yml (copy+verify), CI secrets-scan, docs. Фронтенд: вкладка «Документтер» в карточках студента и учителя, загрузка с камеры/файла, просмотр, скачивание, правка, удаление, проверка ключей i18n в lint. pytest 416 passed/2 skipped (Postgres 415 passed), lint ok, build ok, e2e 314 passed/58 skipped. Попутно: 409 вместо 500 при отказе удаления учителя с назначениями. Кыргызские тексты вне спеки — черновик, нужен носитель языка. Религиозного контента нет",
+      "next": "verifier (developer, попытка 1)"
     }
   ]
 }
