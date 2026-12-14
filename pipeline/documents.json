@@ -4,7 +4,7 @@
   "branch": "feature/documents",
   "next": "verifier",
   "waiting_for": null,
-  "review_iteration": 1,
+  "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
@@ -15,7 +15,14 @@
     "spec": "specs/documents.md",
     "plan": "specs/documents.plan.md",
     "review": "reviews/documents.md",
-    "e2e": [],
+    "e2e": [
+      "e2e/tests/documents/rector.spec.ts",
+      "e2e/tests/documents/dean.spec.ts",
+      "e2e/tests/documents/teacher.spec.ts",
+      "e2e/tests/documents/hafiz.spec.ts",
+      "e2e/tests/documents/stand.ts",
+      "e2e/playwright-report/"
+    ],
     "user_guide": [],
     "scenario": null,
     "videos": null,
@@ -82,6 +89,38 @@
       "agent": "developer",
       "at": "2026-12-14T22:29+06:00",
       "result": "исправления по ревью, итерация 1 (все 6 замечаний): (1) UploadSizeLimitMiddleware считает байты chunked-тела в receive и отвечает 413 после 52 МБ (читает не больше лимита + 1 кусок), на путях загрузки без Authorization: Bearer — 401 без чтения тела; тесты на уровне ASGI с бесконечным chunked-телом; (2) удаление студента без force ставит owner_label документам в корзине (soft_delete_owned в обеих ветках), тест; (3) valid_until 1990-01-01…сегодня+50 лет → иначе 422 «Valid-until date is out of range», тот же предел в min/max поля и проверке формы, новый ключ i18n; (4) комментарий strip(), пустой → null при загрузке и PATCH; (5) все даты в карточке документа — ДД.ММ.ГГГГ через formatDate в lib/localDate.ts; (6) кыргызские тексты вне спеки (и новый documents_valid_until_range) — черновик для носителя языка. pytest 425 passed/2 skipped, lint ок (i18n 614), build ок. Отклонение от плана: middleware теперь не только по Content-Length (план, строка 147) — по замечанию № 1. Религиозного контента нет",
+      "next": "verifier (developer, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-14T22:33+06:00",
+      "result": "подтверждено (исправления по ревью, итерация 1): pytest 425 passed/2 skipped; lint ок (2 старых предупреждения), i18n 614×3; build ок; замечания 1–6 закрыты в коде; новые тесты middleware (аноним 401/0 байт, chunked 413) и удаления студента падают на старом коде; миграция не менялась. Поправок к отчёту нет",
+      "next": "reviewer"
+    },
+    {
+      "agent": "reviewer",
+      "at": "2026-12-14T22:45+06:00",
+      "result": "итерация 2 — ОДОБРЕНО: замечания 1–5 итерации 1 закрыты, новых блокеров и «важно» нет; 2 мелочи: (1) план §147/§251 описывает middleware только по Content-Length — дописать ранний 401 без Bearer и счёт chunked-тела (можно в начале шага 2); (2) кыргызские тексты вне спеки — носителю языка до релиза. pytest 425/2, lint ок (i18n 614), build ок; CORS-заголовки на 401/413 и preflight проверены скриптом. Религиозного контента нет",
+      "next": "qa"
+    },
+    {
+      "agent": "qa",
+      "at": "2026-12-14T23:29+06:00",
+      "result": "шаг 1 (PR 1): 27 тестов × mobile/desktop = 54 в e2e/tests/documents (rector 14, dean 7, teacher 4, hafiz 2), коммит 0da01c8. Прогон tests/documents: 51 passed, 1 failed, 2 skipped (AC-7 и AC-50 только телефон). Полный набор (до последней правки AC-7): 364 passed, 2 failed (AC-50 — баг; AC-7 — ECONNRESET в тесте, исправлено и перепрогнано зелёным), 60 skipped; прочие фичи без регрессий. Баг 1: AC-50 — на 390 px «Сактоо» в форме добавления и правки 44 px (тема MuiDialogActions minHeight 44 перебивает sx 48), «Өчүрүү» в вопросе удаления документа 37 px (ConfirmContext). Покрыты e2e: 7, 10, 12, 13, 15–21, 23–25, 27, 49, 50; pytest/CI-критерии шага 1 — не e2e; шаги 2–3 (33–47, 51–53) — вне PR 1. seed.py не менялся. Религиозного контента нет",
+      "next": "verifier (qa, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "qa",
+      "at": "2026-12-14T23:40+06:00",
+      "result": "подтверждено, баг: tests/documents на отдельном стенде (8791/5191, verify-qa.db) — 51 passed, 1 failed, 2 skipped, как в отчёте; 27 тестов × 2 проекта; AC-50 на Pixel 7 падает 3 из 3 («Сактоо» 44 px в форме добавления и правки — правило MuiDialogActions в theme.ts перебивает sx 48; «Өчүрүү» 37 px в ConfirmContext); покрытие и «не покрыто» сходятся со спекой; нет only/fixme/waitForTimeout, skip только по isMobile с причиной; учитель и хафиз в mobile; изменения qa только в e2e/tests/documents; боевых адресов нет. Полный набор e2e не перезапускался (арифметика 364/2/60 сходится). Поправок к отчёту нет",
+      "next": "developer (баг AC-50), затем verifier, reviewer, qa"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-15T00:17+06:00",
+      "result": "баг qa AC-50 исправлен, коммит 9a8f49f (только фронтенд): theme.ts — общий минимум кнопок в нижней панели полноэкранного диалога 44 → 48 px (селектор темы перебивал sx 48; CLAUDE.md — крупные кнопки на телефоне; все полноэкранные диалоги на телефоне становятся 48 px, ни один e2e не проверяет точную высоту, только ≥ 40/44); ConfirmContext.tsx — обе кнопки вопроса подтверждения minHeight 48 только на xs (< 600 px), на компьютере как было. Замер на Pixel 7: «Жокко чыгаруу»/«Сактоо» в форме добавления и правки — 48/48, «Жокко чыгаруу»/«Өчүрүү» в вопросе удаления — 48/48. Отдельный стенд 8795/5195, dev-amd50.db: tests/documents 52 passed, 2 skipped, 0 failed; полный e2e 326 passed, 40 failed, 60 skipped — все 40 упавших в desktop после перехода полуночи по Бишкеку во время прогона (стенд засеян 14.12); перепрогон --last-failed на свежем стенде — 40 passed; итог 366 passed / 0 failed / 60 skipped. pytest 425 passed/2 skipped (бэкенд не менялся), lint ок (2 старых предупреждения, i18n 614×3), build ок. Отклонений от плана нет. Религиозного контента нет",
       "next": "verifier (developer, попытка 1)"
     }
   ]
