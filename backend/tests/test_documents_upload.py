@@ -335,3 +335,40 @@ def test_comment_is_trimmed_and_blank_means_none(client_as, db, setup):
     assert padded.json()["comment"] == "Түп нускасы"
     stored = db.get(Document, padded.json()["id"])
     assert stored.comment == "Түп нускасы"
+
+
+_UTC_ZONE = re.compile(r"(Z|\+00:00)$")
+
+
+def test_upload_dates_go_out_as_utc_with_a_zone(client_as, db, setup, document_storage):
+    """SQLite hands back naive values; without a zone the browser reads them as local time and from
+    00:00 to 06:00 in Bishkek the card shows the upload a day early."""
+    rector, student, _ = setup
+    client = client_as(rector)
+
+    created = _upload(client, student.id, db, [("scan.pdf", TINY_PDF, "application/pdf")])
+    assert created.status_code == 201, created.text
+    listed = client.get(f"/api/v1/students/{student.id}/documents")
+    assert listed.status_code == 200
+
+    for body in (created.json(), listed.json()["documents"][0]):
+        for field in ("created_at", "updated_at"):
+            assert _UTC_ZONE.search(body[field]), f"{field}={body[field]}"
+
+
+def test_document_dates_from_any_zone_are_converted_to_utc():
+    """Postgres returns the session's offset; the same instant must go out as UTC, not as a shifted day."""
+    from datetime import datetime, timezone
+
+    from app.schemas.document import DocumentOut
+
+    bishkek = timezone(timedelta(hours=6))
+    out = DocumentOut(
+        id=1, owner_kind=DocumentOwnerKind.STUDENT, student_id=1, teacher_id=None, document_type_id=1,
+        type_name="x", is_system=False, valid_until=None, comment=None, status=None,
+        created_at=datetime(2026, 12, 15, 0, 30, tzinfo=bishkek),
+        created_by=None, updated_at=datetime(2026, 12, 14, 18, 30), excuse=None, files=[],
+    )
+    data = out.model_dump(mode="json")
+    assert data["created_at"] in ("2026-12-14T18:30:00Z", "2026-12-14T18:30:00+00:00")
+    assert data["updated_at"] in ("2026-12-14T18:30:00Z", "2026-12-14T18:30:00+00:00")

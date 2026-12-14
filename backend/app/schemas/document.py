@@ -1,11 +1,23 @@
-from datetime import date, datetime
-from typing import Literal
+from datetime import date, datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from app.models.enums import DocumentOwnerKind
 
 DocumentStatus = Literal["valid", "expiring", "expired"]
+
+
+def _as_utc(value: datetime) -> datetime:
+    # SQLite (tests, e2e and CI stand) drops the offset of DateTime(timezone=True) and hands back a naive
+    # UTC value; sent without a zone, the browser reads it as local time and from 00:00 to 06:00 in Bishkek
+    # shows the upload as yesterday. Postgres returns an aware value, so both are normalised to UTC.
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
 class DocumentTypeOut(BaseModel):
@@ -52,9 +64,9 @@ class DocumentOut(BaseModel):
     valid_until: date | None
     comment: str | None
     status: DocumentStatus | None
-    created_at: datetime
+    created_at: UtcDatetime
     created_by: str | None
-    updated_at: datetime
+    updated_at: UtcDatetime
     excuse: DocumentExcuseOut | None
     files: list[DocumentFileOut]
 
