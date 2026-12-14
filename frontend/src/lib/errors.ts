@@ -88,6 +88,7 @@ const EXACT_MESSAGE_KEYS: Record<string, string> = {
   "File is too large": "errors.documents_too_large",
   "A document has 1 to 5 files": "errors.documents_file_count",
   "This document type needs a valid-until date": "errors.documents_valid_until_required",
+  "Valid-until date is out of range": "errors.documents_valid_until_range",
   "Document type does not match the owner": "errors.documents_type_mismatch",
   "This document type is archived": "errors.documents_type_archived",
   "The excuse certificate type cannot be used here": "errors.documents_excuse_type",

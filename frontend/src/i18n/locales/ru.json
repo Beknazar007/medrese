@@ -598,6 +598,7 @@
     "documents_too_large": "Файл слишком большой: не больше 10 МБ",
     "documents_file_count": "В документе от 1 до 5 страниц",
     "documents_valid_until_required": "Для этого типа документа укажите «Действует до»",
+    "documents_valid_until_range": "Дата «Действует до» — не раньше 1990 года и не позже чем через 50 лет",
     "documents_type_mismatch": "Этот тип документа не подходит этому человеку",
     "documents_type_archived": "Этот тип документа в архиве",
     "documents_excuse_type": "Справку к освобождению здесь выбрать нельзя",

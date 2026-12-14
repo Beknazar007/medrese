@@ -87,3 +87,29 @@ def test_an_excuse_certificate_keeps_its_type(client_as, db, document_storage):
     assert response.status_code == 409
     # Its comment can still be corrected.
     assert client_as(rector).patch(f"/api/v1/documents/{document.id}", json={"comment": "ok"}).status_code == 200
+
+
+def test_patch_refuses_a_valid_until_out_of_range_and_changes_nothing(client_as, db, document_storage):
+    rector, document = _setup(db, document_storage)
+    client = client_as(rector)
+
+    for bad in ("1989-12-31", "2207-01-01"):
+        response = client.patch(f"/api/v1/documents/{document.id}", json={"valid_until": bad})
+        assert (response.status_code, response.json()["detail"]) == (422, "Valid-until date is out of range")
+    db.expire_all()
+    assert document.valid_until is None
+
+    assert client.patch(f"/api/v1/documents/{document.id}", json={"valid_until": "2030-01-01"}).status_code == 200
+
+
+def test_patch_trims_the_comment_and_blank_clears_it(client_as, db, document_storage):
+    rector, document = _setup(db, document_storage)
+    client = client_as(rector)
+
+    padded = client.patch(f"/api/v1/documents/{document.id}", json={"comment": "  Текшерилди  "})
+    assert padded.json()["comment"] == "Текшерилди"
+    blank = client.patch(f"/api/v1/documents/{document.id}", json={"comment": "   "})
+    assert blank.status_code == 200
+    assert blank.json()["comment"] is None
+    db.expire_all()
+    assert document.comment is None

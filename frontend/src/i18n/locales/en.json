@@ -598,6 +598,7 @@
     "documents_too_large": "File is too large: 10 MB max",
     "documents_file_count": "A document has 1 to 5 pages",
     "documents_valid_until_required": "This document type needs a “Valid until” date",
+    "documents_valid_until_range": "“Valid until” must be no earlier than 1990 and no more than 50 years ahead",
     "documents_type_mismatch": "This document type doesn't fit this person",
     "documents_type_archived": "This document type is archived",
     "documents_excuse_type": "The excuse certificate can't be chosen here",

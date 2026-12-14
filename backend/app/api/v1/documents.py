@@ -67,7 +67,7 @@ def update_document(
     document.type = doc_type
     document.valid_until = valid_until
     if "comment" in fields:
-        document.comment = fields["comment"] or None
+        document.comment = documents_service.clean_comment(fields["comment"])
     db.commit()
     return documents_service.document_out(db, documents_service.get_document(db, document_id))
 

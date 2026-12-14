@@ -1,7 +1,7 @@
 """Criteria 1, 4, 22: what an upload accepts, where the bytes go, and that a failed upload leaves nothing."""
 import asyncio
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -288,3 +288,50 @@ def test_failure_on_any_file_leaves_no_document_and_no_objects(client_as, db, se
     assert db.scalar(select(DocumentFile)) is None
     listing = client_as(rector).get(f"/api/v1/students/{student.id}/documents").json()
     assert listing["documents"] == []
+
+
+def test_valid_until_must_be_between_1990_and_fifty_years_ahead(client_as, db, setup, document_storage):
+    from app.services.assignments import today_bishkek
+    from app.services.documents import valid_until_latest
+
+    rector, student, teacher = setup
+    client = client_as(rector)
+    page = [("p.png", TINY_PNG, "image/png")]
+    latest = valid_until_latest(today_bishkek())
+
+    for bad in (date(1989, 12, 31), date(1, 1, 1), latest + timedelta(days=1), date(9999, 12, 31)):
+        response = _upload(client, student.id, db, page, type_name="Паспорттун көчүрмөсү", valid_until=bad)
+        assert (response.status_code, response.json()["detail"]) == (422, "Valid-until date is out of range"), bad
+    teacher_type = _type_id(db, "Эмгек келишими", DocumentOwnerKind.TEACHER)
+    teacher_bad = client.post(
+        f"/api/v1/teachers/{teacher.id}/documents",
+        data={"document_type_id": str(teacher_type), "valid_until": "2207-01-01"},
+        files=[("files", page[0])],
+    )
+    assert (teacher_bad.status_code, teacher_bad.json()["detail"]) == (422, "Valid-until date is out of range")
+    assert document_storage.put_calls == 0
+
+    for edge in (date(1990, 1, 1), latest):
+        ok = _upload(client, student.id, db, page, type_name="Паспорттун көчүрмөсү", valid_until=edge)
+        assert ok.status_code == 201, edge
+
+
+def test_valid_until_latest_survives_29_february():
+    from app.services.documents import valid_until_latest
+
+    assert valid_until_latest(date(2028, 2, 29)) == date(2078, 2, 28)
+    assert valid_until_latest(date(2026, 12, 14)) == date(2076, 12, 14)
+
+
+def test_comment_is_trimmed_and_blank_means_none(client_as, db, setup):
+    rector, student, _ = setup
+    client = client_as(rector)
+    page = [("p.png", TINY_PNG, "image/png")]
+
+    blank = _upload(client, student.id, db, page, comment="   \n\t ")
+    assert blank.status_code == 201
+    assert blank.json()["comment"] is None
+    padded = _upload(client, student.id, db, page, comment="  Түп нускасы  ")
+    assert padded.json()["comment"] == "Түп нускасы"
+    stored = db.get(Document, padded.json()["id"])
+    assert stored.comment == "Түп нускасы"

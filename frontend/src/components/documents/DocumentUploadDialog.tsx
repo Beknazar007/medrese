@@ -25,7 +25,12 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { useSingleFlight } from "../../hooks/useSingleFlight";
 import { MAX_PAGES, prepareFile, type PreparedPage } from "../../lib/documentFiles";
 import { apiErrorMessage } from "../../lib/errors";
+import { yearsAheadIso } from "../../lib/localDate";
 import { BIG_BUTTON_SX } from "./buttons";
+
+// The same range the server enforces (services/documents.py: check_valid_until).
+const VALID_UNTIL_MIN = "1990-01-01";
+const VALID_UNTIL_MAX_YEARS_AHEAD = 50;
 
 const COMMENT_MAX = 500;
 
@@ -66,6 +71,7 @@ export default function DocumentUploadDialog({
 
   const [typeId, setTypeId] = useState<number | "">(editing?.document_type_id ?? "");
   const [validUntil, setValidUntil] = useState(editing?.valid_until ?? "");
+  const validUntilMax = yearsAheadIso(VALID_UNTIL_MAX_YEARS_AHEAD);
   const [comment, setComment] = useState(editing?.comment ?? "");
   const [pages, setPages] = useState<Page[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -141,6 +147,9 @@ export default function DocumentUploadDialog({
     const errors: Record<string, string> = {};
     if (!editing?.is_system && typeId === "") errors.type = t("validation.required");
     if (needsDate && !validUntil) errors.valid_until = t("validation.required");
+    // ISO dates compare as strings; a typed year like 2207 would hide the document from "expiring".
+    else if (validUntil && (validUntil < VALID_UNTIL_MIN || validUntil > validUntilMax))
+      errors.valid_until = t("errors.documents_valid_until_range");
     if (!editing && pages.length === 0) errors.pages = t("documents.pages_required");
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -229,7 +238,7 @@ export default function DocumentUploadDialog({
           error={Boolean(fieldErrors.valid_until)}
           helperText={fieldErrors.valid_until}
           disabled={uploading}
-          slotProps={{ inputLabel: { shrink: true } }}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: VALID_UNTIL_MIN, max: validUntilMax } }}
           fullWidth
         />
 

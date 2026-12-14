@@ -150,9 +150,31 @@ def document_out(db: Session, document: Document) -> DocumentOut:
     return to_out(document, today_bishkek(), get_document_warn_days(db))
 
 
-def check_valid_until(doc_type: DocumentType, valid_until: date | None) -> None:
+# A typo in the year (2207 instead of 2027) would hide a document from "expiring" forever, and no real
+# document is older than the madrasa's oldest students or valid for more than half a century.
+VALID_UNTIL_EARLIEST = date(1990, 1, 1)
+VALID_UNTIL_MAX_YEARS_AHEAD = 50
+
+
+def valid_until_latest(today: date) -> date:
+    try:
+        return today.replace(year=today.year + VALID_UNTIL_MAX_YEARS_AHEAD)
+    except ValueError:  # 29 February in a year whose +50 is not a leap year
+        return today.replace(year=today.year + VALID_UNTIL_MAX_YEARS_AHEAD, day=28)
+
+
+def check_valid_until(doc_type: DocumentType, valid_until: date | None, today: date | None = None) -> None:
     if doc_type.has_expiry and valid_until is None:
         raise HTTPException(status_code=422, detail="This document type needs a valid-until date")
+    if valid_until is not None and not (
+        VALID_UNTIL_EARLIEST <= valid_until <= valid_until_latest(today or today_bishkek())
+    ):
+        raise HTTPException(status_code=422, detail="Valid-until date is out of range")
+
+
+def clean_comment(comment: str | None) -> str | None:
+    """A comment of only spaces says nothing; the API stores it as no comment, whatever the client sent."""
+    return (comment or "").strip() or None
 
 
 def _measure(upload: UploadFile) -> tuple[int, str]:
@@ -198,7 +220,7 @@ def create_document(
     document = Document(
         document_type_id=doc_type.id,
         valid_until=valid_until,
-        comment=comment or None,
+        comment=clean_comment(comment),
         created_by_id=user.id,
     )
     if isinstance(owner, Student):
