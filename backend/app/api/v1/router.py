@@ -5,6 +5,7 @@ from app.api.v1 import (
     auth,
     dashboard,
     departments,
+    documents,
     excuses,
     groups,
     hifz,
@@ -23,6 +24,7 @@ from app.api.v1 import (
     timeslots,
     users,
 )
+from app.core.config import get_settings
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
@@ -46,3 +48,7 @@ api_router.include_router(hifz.router)
 api_router.include_router(reports.router)
 api_router.include_router(settings.router)
 api_router.include_router(non_working_days.router)
+api_router.include_router(documents.router)
+# The local stand's file address exists only there; in production files come from signed R2 links.
+if get_settings().documents_storage == "local":
+    api_router.include_router(documents.local_files_router)
