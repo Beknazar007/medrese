@@ -2,15 +2,15 @@
   "feature": "maintenance",
   "title": "Обслуживание и надёжность",
   "branch": "feature/maintenance",
-  "next": "release",
-  "waiting_for": null,
+  "next": "publisher",
+  "waiting_for": "tag_confirm",
   "review_iteration": 1,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
     "video-producer": 0
   },
-  "version": null,
+  "version": "1.2.0",
   "artifacts": {
     "spec": "specs/maintenance.md",
     "plan": "specs/maintenance.plan.md",
@@ -28,7 +28,9 @@
     "scenario": null,
     "videos": null,
     "verify": "reviews/maintenance.verify.md",
-    "code": "branch feature/maintenance (backend/, frontend/src/, e2e/fixtures/, e2e/tests/{monitoring-accuracy,ux-fixes,ux-fixes-2}, .github/workflows/ci.yml, CLAUDE.md, .gitignore)"
+    "code": "branch feature/maintenance (backend/, frontend/src/, e2e/fixtures/, e2e/tests/{monitoring-accuracy,ux-fixes,ux-fixes-2}, .github/workflows/ci.yml, CLAUDE.md, .gitignore)",
+    "changelog": "CHANGELOG.md#120--2026-12-14",
+    "release_branch": "release/v1.2.0"
   },
   "history": [
     {
@@ -92,6 +94,12 @@
       "at": "2026-12-10T12:00+06:00",
       "result": "pr_merge открыты: PR #18 смержен в main (11cf81d) по команде «Мержи»; релиз отложен до мержа security — выпускаем одну версию с обеими частями",
       "next": "release"
+    },
+    {
+      "agent": "release",
+      "at": "2026-12-14T17:25+06:00",
+      "result": "v1.2.0 (было v1.1.0) — MINOR: новые возможности для пользователей (пауза входа, «Сеанс завершён» с возвратом на страницу, сообщения об ошибках загрузки, резервные копии), удалённых экранов и адресов нет, миграции 9fb20d5cf6d7 и cff167f82551 применяются сами. Общий релиз maintenance + security: секция в CHANGELOG.md с разделом «Важно для ректора и декана», версия в frontend/package.json, frontend/package-lock.json, backend/pyproject.toml; коммит «Release v1.2.0» в ветке release/v1.2.0 (не запушен). Тег не поставлен — ждёт подтверждения",
+      "next": "tag_confirm → publisher (режим 2)"
     }
   ]
 }
