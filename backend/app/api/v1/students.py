@@ -194,10 +194,10 @@ def delete_student(
         raise HTTPException(
             status_code=409, detail="Cannot delete a student who still has attendance, grade, or note records"
         )
+    # In both branches: documents already in the bin (deleted earlier, not yet purged) must still
+    # learn whose they were, or the bin would hold a passport copy of nobody.
+    documents_service.soft_delete_owned(db, student_id=student_id, owner_label=student.full_name, user=current_user)
     if force:
-        documents_service.soft_delete_owned(
-            db, student_id=student_id, owner_label=student.full_name, user=current_user
-        )
         for model in (AttendanceRecord, GradeRecord, StudentNote, HifzRecord, HifzTarget, HifzExam):
             db.execute(delete(model).where(model.student_id == student_id))
         db.expire(student)

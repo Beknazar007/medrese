@@ -118,3 +118,27 @@ def test_force_delete_moves_documents_to_the_bin_with_the_name(client_as, db: Se
     assert document.student_id is None
     # Files stay until the 30-day purge.
     assert document_storage.exists(document.files[0].object_key)
+
+
+def test_plain_delete_labels_documents_already_in_the_bin(client_as, db: Session, document_storage):
+    from datetime import datetime, timezone
+
+    rector = _rector(db)
+    student, document = _student_with_a_document(db, document_storage)
+    deleted_at = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+    document.deleted_at = deleted_at
+    document.deleted_by_id = rector.id
+    db.commit()
+    student_id = student.id
+
+    response = client_as(rector).delete(f"/api/v1/students/{student_id}")
+
+    assert response.status_code == 204
+    db.expire_all()
+    assert db.get(Student, student_id) is None
+    assert document.owner_label == "Асанов Бакыт"
+    assert document.student_id is None
+    # The earlier deletion is kept as it was: the 30 days count from then, not from today.
+    assert document.deleted_at.replace(tzinfo=timezone.utc) == deleted_at
+    assert document.deleted_by_id == rector.id
+    assert document_storage.exists(document.files[0].object_key)
