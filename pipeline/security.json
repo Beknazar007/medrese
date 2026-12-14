@@ -2,15 +2,15 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "release",
-  "waiting_for": "pr_merge",
+  "next": "publisher",
+  "waiting_for": "tag_confirm",
   "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
     "video-producer": 0
   },
-  "version": null,
+  "version": "1.2.0",
   "artifacts": {
     "spec": "specs/security.md",
     "plan": "specs/security.plan.md",
@@ -43,7 +43,9 @@
         "backend/tests/test_login_throttle_concurrency.py",
         "backend/tests/test_token_version.py"
       ]
-    }
+    },
+    "changelog": "CHANGELOG.md#120--2026-12-14",
+    "release_branch": "release/v1.2.0"
   },
   "history": [
     {
@@ -139,6 +141,18 @@
       "at": "2026-12-14T03:59+06:00",
       "result": "подтверждено (попытка 2): расхождение по AC-39 закрыто — сборка с VITE_API_BASE_URL стенда, в pwa-dist onrender нет, адрес стенда есть, контрольная сборка без переменной содержит onrender; внешние запросы блокируются. tests/security без VITE_API_BASE_URL в окружении: 69 passed/1 skipped/0 failed; изменения только e2e/ и pipeline; полный e2e не повторялся (с попытки 1 изменён только security)",
       "next": "ворота pr_merge → release"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-14T04:32+06:00",
+      "result": "pr_merge открыты: PR #19 смержен в main (ba2159c) по команде «сделай пр и мержи ее если все хорошо»; бэкенд выкачен на Render. Релиз вместе с maintenance; запуск release подтверждён («да сделай это»)",
+      "next": "release"
+    },
+    {
+      "agent": "release",
+      "at": "2026-12-14T17:25+06:00",
+      "result": "v1.2.0 (было v1.1.0) — MINOR: новые возможности для пользователей (пауза входа, «Сеанс завершён» с возвратом на страницу, сообщения об ошибках загрузки, резервные копии), удалённых экранов и адресов нет, миграции 9fb20d5cf6d7 и cff167f82551 применяются сами. Общий релиз maintenance + security: секция в CHANGELOG.md с разделом «Важно для ректора и декана», версия в frontend/package.json, frontend/package-lock.json, backend/pyproject.toml; коммит «Release v1.2.0» в ветке release/v1.2.0 (не запушен). Тег не поставлен — ждёт подтверждения",
+      "next": "tag_confirm → publisher (режим 2)"
     }
   ]
 }
