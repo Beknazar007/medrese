@@ -4,7 +4,7 @@
   "branch": "feature/documents",
   "next": "verifier",
   "waiting_for": null,
-  "review_iteration": 0,
+  "review_iteration": 1,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
@@ -14,12 +14,12 @@
   "artifacts": {
     "spec": "specs/documents.md",
     "plan": "specs/documents.plan.md",
-    "review": null,
+    "review": "reviews/documents.md",
     "e2e": [],
     "user_guide": [],
     "scenario": null,
     "videos": null,
-    "verify": null,
+    "verify": "reviews/documents.verify.md",
     "code_branch": "feature/documents"
   },
   "history": [
@@ -63,6 +63,25 @@
       "agent": "developer",
       "at": "2026-12-14T13:51+06:00",
       "result": "шаг 1 плана (PR 1) в feature/documents, пункты 1–9 «Порядка работы»; ветка перебазирована на main v1.2.0 (40cbbdd). Бэкенд: boto3, модели/миграция 3f7e4666f307 (15 типов, up/down/up/base/check на временном Postgres), R2/Local/Memory-хранилище, адреса шага 1 с правами RECTOR/DEAN, мягкое удаление со студентом/учителем, app.jobs.documents_maintenance (purge/copy/verify), documents-backup.yml (copy+verify), CI secrets-scan, docs. Фронтенд: вкладка «Документтер» в карточках студента и учителя, загрузка с камеры/файла, просмотр, скачивание, правка, удаление, проверка ключей i18n в lint. pytest 416 passed/2 skipped (Postgres 415 passed), lint ok, build ok, e2e 314 passed/58 skipped. Попутно: 409 вместо 500 при отказе удаления учителя с назначениями. Кыргызские тексты вне спеки — черновик, нужен носитель языка. Религиозного контента нет",
+      "next": "verifier (developer, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-14T22:15+06:00",
+      "result": "подтверждено: pytest 416 passed/2 skipped; lint ок (2 старых предупреждения), i18n 613×3 (+46 новых); build ок; миграция 3f7e4666f307 up/down -1/up/check на временном Postgres ок, 15 типов (8 STUDENT/7 TEACHER); e2e на чистом стенде 314/58/0; шаги 1–9 плана найдены в диффе; матрица прав RECTOR/DEAN/TEACHER/хафиз/401 покрыта. Поправки к отчёту: лимит 52 МБ режет только тело с Content-Length; Postgres-прогон pytest не повторялся",
+      "next": "reviewer"
+    },
+    {
+      "agent": "reviewer",
+      "at": "2026-12-14T16:19+06:00",
+      "result": "итерация 1 — НУЖНЫ ИСПРАВЛЕНИЯ: 2 важно, 4 мелочи. (1) лимит тела 52 МБ работает только при Content-Length; chunked-тело без предела читается целиком во временные файлы до проверки прав (проверено: анонимные 60 МБ прочитаны, затем 401) — считать байты в receive middleware; (2) удаление студента без force не ставит owner_label документам в корзине — вызывать soft_delete_owned в обеих ветках. pytest 416/2, lint ок (i18n 613), build ок. Права, presigned-ссылки, сигнатуры, секреты, миграция, N+1 — в порядке. Религиозного контента нет",
+      "next": "developer (итерация 2)"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-14T22:29+06:00",
+      "result": "исправления по ревью, итерация 1 (все 6 замечаний): (1) UploadSizeLimitMiddleware считает байты chunked-тела в receive и отвечает 413 после 52 МБ (читает не больше лимита + 1 кусок), на путях загрузки без Authorization: Bearer — 401 без чтения тела; тесты на уровне ASGI с бесконечным chunked-телом; (2) удаление студента без force ставит owner_label документам в корзине (soft_delete_owned в обеих ветках), тест; (3) valid_until 1990-01-01…сегодня+50 лет → иначе 422 «Valid-until date is out of range», тот же предел в min/max поля и проверке формы, новый ключ i18n; (4) комментарий strip(), пустой → null при загрузке и PATCH; (5) все даты в карточке документа — ДД.ММ.ГГГГ через formatDate в lib/localDate.ts; (6) кыргызские тексты вне спеки (и новый documents_valid_until_range) — черновик для носителя языка. pytest 425 passed/2 skipped, lint ок (i18n 614), build ок. Отклонение от плана: middleware теперь не только по Content-Length (план, строка 147) — по замечанию № 1. Религиозного контента нет",
       "next": "verifier (developer, попытка 1)"
     }
   ]
