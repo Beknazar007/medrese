@@ -52,6 +52,11 @@ def db(request) -> Session:
         Base.metadata.create_all(engine)
     session_local = sessionmaker(bind=engine)
     session = session_local()
+    # Real databases get the default document types from the migration; create_all doesn't run it.
+    from app.services.document_types import seed_default_types
+
+    seed_default_types(session)
+    session.commit()
     try:
         yield session
     finally:

@@ -51,3 +51,10 @@ class LessonMarkKind(str, enum.Enum):
     FORGOT_TO_OPEN = "FORGOT_TO_OPEN"  # held, the teacher just didn't open it in the app
     EXCUSED = "EXCUSED"
     CANCELLED = "CANCELLED"
+
+
+class DocumentOwnerKind(str, enum.Enum):
+    """Whose paper a document is: each document type is for students or for teachers, never both."""
+
+    STUDENT = "STUDENT"
+    TEACHER = "TEACHER"

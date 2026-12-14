@@ -14,6 +14,10 @@ EXPECTED = [
     ("lesson_sessions", "date"),
     ("schedule_entries", "teacher_id"),
     ("schedule_entries", "group_id"),
+    ("documents", "student_id"),
+    ("documents", "teacher_id"),
+    ("documents", "deleted_at"),
+    ("document_files", "document_id"),
 ]
 
 
