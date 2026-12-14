@@ -13,6 +13,12 @@ anyio==4.16.0
     #   watchfiles
 bcrypt==5.1.0
     # via medrese-backend (pyproject.toml)
+boto3==1.44.23
+    # via medrese-backend (pyproject.toml)
+botocore==1.44.23
+    # via
+    #   boto3
+    #   s3transfer
 click==8.5.1
     # via uvicorn
 et-xmlfile==2.0.0
@@ -25,6 +31,10 @@ httptools==0.9.0
     # via uvicorn
 idna==3.21
     # via anyio
+jmespath==1.1.0
+    # via
+    #   boto3
+    #   botocore
 mako==1.4.3
     # via alembic
 markupsafe==3.0.4
@@ -48,6 +58,8 @@ pydantic-settings==2.16.4
     # via medrese-backend (pyproject.toml)
 pyjwt==2.15.1
     # via medrese-backend (pyproject.toml)
+python-dateutil==2.9.0.post0
+    # via botocore
 python-dotenv==1.2.4
     # via
     #   pydantic-settings
@@ -56,6 +68,10 @@ python-multipart==0.0.34
     # via medrese-backend (pyproject.toml)
 pyyaml==6.0.4
     # via uvicorn
+s3transfer==0.19.3
+    # via boto3
+six==1.17.0
+    # via python-dateutil
 sqlalchemy==2.1.10
     # via
     #   medrese-backend (pyproject.toml)
@@ -82,6 +98,8 @@ typing-inspection==0.4.5
     #   pydantic-settings
 tzdata==2026.6 ; sys_platform == 'win32'
     # via psycopg
+urllib3==2.8.0
+    # via botocore
 uvicorn==0.56.0
     # via medrese-backend (pyproject.toml)
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
