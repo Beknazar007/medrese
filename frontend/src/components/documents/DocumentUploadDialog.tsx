@@ -55,11 +55,14 @@ export default function DocumentUploadDialog({
   const editing = mode.kind === "edit" ? mode.document : null;
 
   const { data: types } = useQuery({
-    queryKey: ["document-types", ownerKind],
-    queryFn: () => documentTypesApi.list(ownerKind),
+    queryKey: ["document-types", ownerKind, "with-archived"],
+    // With archived ones: a document of a since-archived type still shows its type while being edited.
+    queryFn: () => documentTypesApi.list(ownerKind, true),
   });
-  // Archived and system types are never offered; an excuse certificate keeps its own type.
-  const choosable = (types ?? []).filter((type) => !type.is_archived && !type.is_system);
+  // Archived and system types are never offered for a new choice; an excuse certificate keeps its own type.
+  const choosable = (types ?? []).filter(
+    (type) => !type.is_system && (!type.is_archived || type.id === editing?.document_type_id),
+  );
 
   const [typeId, setTypeId] = useState<number | "">(editing?.document_type_id ?? "");
   const [validUntil, setValidUntil] = useState(editing?.valid_until ?? "");

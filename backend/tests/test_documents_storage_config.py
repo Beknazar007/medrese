@@ -132,3 +132,49 @@ def test_local_storage_never_overwrites_and_keeps_paths_inside_its_folder(tmp_pa
     with pytest.raises(storage_module.StorageError):
         storage.exists("documents/../../etc/passwd")
     assert storage.list_keys("documents/") == [key]
+
+
+def _stubbed_r2():
+    from botocore.stub import Stubber
+
+    storage = R2Storage("https://example.invalid", "AKIAFAKEFAKEFAKE", "fake-secret-" + "z" * 28, "medrese-documents")
+    return storage, Stubber(storage.client)
+
+
+def test_r2_put_never_overwrites_and_hides_the_key_in_errors():
+    from botocore.stub import ANY
+
+    storage, stub = _stubbed_r2()
+    key = new_object_key()
+    expected = {
+        "Bucket": "medrese-documents",
+        "Key": key,
+        "Body": ANY,
+        "ContentLength": 3,
+        "ContentType": "image/png",
+        "IfNoneMatch": "*",  # R2 refuses to write over an existing object
+    }
+    stub.add_response("put_object", {}, expected)
+    stub.add_client_error("put_object", "PreconditionFailed", f"At least one precondition failed for {key}", 412)
+    with stub:
+        storage.put(key, BytesIO(b"abc"), 3, "image/png")
+        with pytest.raises(storage_module.StorageError) as exc:
+            storage.put(key, BytesIO(b"abc"), 3, "image/png")
+    assert key not in str(exc.value)
+    assert exc.value.__cause__ is None and exc.value.__suppress_context__
+
+
+def test_r2_exists_and_list_keys():
+    storage, stub = _stubbed_r2()
+    key = new_object_key()
+    stub.add_response("head_object", {}, {"Bucket": "medrese-documents", "Key": key})
+    stub.add_client_error("head_object", "404", "Not Found", 404)
+    stub.add_response(
+        "list_objects_v2",
+        {"Contents": [{"Key": key}], "IsTruncated": False},
+        {"Bucket": "medrese-documents", "Prefix": "documents/"},
+    )
+    with stub:
+        assert storage.exists(key) is True
+        assert storage.exists(key) is False
+        assert storage.list_keys("documents/") == [key]

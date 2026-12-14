@@ -115,3 +115,15 @@ def test_documents_are_in_type_order_newest_first_within_a_type(client_as, db, p
     db.commit()
     ids = [d["id"] for d in _get(client_as(rector), f"/api/v1/students/{student.id}/documents")["documents"]]
     assert ids == [newer.id, older.id, other.id]
+
+
+def test_the_warn_threshold_comes_from_the_settings_row(client_as, db, people):
+    from app.models.app_settings import AppSettings
+
+    rector, student, _ = people
+    db.add(AppSettings(id=1, late_threshold_minutes=15, document_expiry_warn_days=10))
+    soon = make_document(db, student, "Паспорттун көчүрмөсү", valid_until=today_bishkek() + timedelta(days=11))
+    db.commit()
+    body = _get(client_as(rector), f"/api/v1/students/{student.id}/documents")
+    assert body["warn_days"] == 10
+    assert [d["status"] for d in body["documents"] if d["id"] == soon.id] == ["valid"]
