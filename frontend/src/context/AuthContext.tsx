@@ -90,6 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
+    // Same as endSession: the next person on this phone must not find the previous user's cached
+    // lists — documents included — in memory.
+    queryClient.clear();
   }
 
   async function refreshUser() {

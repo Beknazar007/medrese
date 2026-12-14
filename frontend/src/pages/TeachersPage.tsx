@@ -31,6 +31,11 @@ export default function TeachersPage() {
         canDelete={canWrite}
         defaultValues={user?.role === "DEAN" ? { department_id: user.headed_department_id } : {}}
         onRowClick={(row) => setProfileTeacher(row)}
+        // The teacher's documents go to the 30-day bin with them: say how many before the delete.
+        deleteConfirmMessage={async (row) => {
+          const { documents } = await teachersApi.recordCounts(row.id);
+          return documents ? t("teachers.delete_with_documents", { count: documents }) : undefined;
+        }}
         columns={[
           {
             key: "photo",
@@ -86,7 +91,9 @@ export default function TeachersPage() {
         }}
         emptyHint={t("teachers.empty_hint")}
       />
-      {profileTeacher && <TeacherProfileDialog teacher={profileTeacher} onClose={() => setProfileTeacher(null)} />}
+      {profileTeacher && (
+        <TeacherProfileDialog showDocuments teacher={profileTeacher} onClose={() => setProfileTeacher(null)} />
+      )}
     </>
   );
 }

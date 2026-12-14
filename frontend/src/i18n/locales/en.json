@@ -155,7 +155,8 @@
     "experience_years": "Teaching experience (years)",
     "previous_subjects": "Subjects taught before",
     "can_teach": "What they can teach",
-    "empty_hint": "No teachers yet. Add the first one."
+    "empty_hint": "No teachers yet. Add the first one.",
+    "delete_with_documents": "{{count}} documents will be deleted"
   },
   "subjects": {
     "title": "Subjects",
@@ -278,7 +279,7 @@
     "subject_exam_count": "Exams",
     "exam_label": "Exam",
     "notes_title": "Teacher comments",
-    "force_remove_confirm": "This student has records: attendance {{attendance}}, grades {{grades}}, teacher notes {{notes}}, hifz {{hifz}}. Deleting the student will permanently erase all of them. This cannot be undone. To keep the history, turn off \"Active\" instead."
+    "force_remove_confirm": "This student has records: attendance {{attendance}}, grades {{grades}}, teacher notes {{notes}}, hifz {{hifz}}, documents {{documents}}. Deleting the student will permanently erase all of them. This cannot be undone. To keep the history, turn off \"Active\" instead."
   },
   "excuses": {
     "title": "Excused absences",
@@ -589,7 +590,18 @@
     "no_department": "You are not assigned to a department — contact the rector",
     "load_failed": "Could not load data. Please try again.",
     "photo_too_large": "Photo is too large",
-    "too_many_login_attempts": "Too many failed attempts. Try again later."
+    "too_many_login_attempts": "Too many failed attempts. Try again later.",
+    "documents_storage_off": "Document storage is not connected yet",
+    "document_not_found": "Document not found",
+    "document_type_not_found": "Document type not found",
+    "documents_format": "This format can't be uploaded. Choose PDF, JPG or PNG.",
+    "documents_too_large": "File is too large: 10 MB max",
+    "documents_file_count": "A document has 1 to 5 pages",
+    "documents_valid_until_required": "This document type needs a “Valid until” date",
+    "documents_type_mismatch": "This document type doesn't fit this person",
+    "documents_type_archived": "This document type is archived",
+    "documents_excuse_type": "The excuse certificate can't be chosen here",
+    "documents_upload_failed": "Upload failed. Check your connection and try again."
   },
   "app_short_title": "Medrese",
   "validation": {
@@ -615,5 +627,41 @@
     "delete_confirm": "Delete this non-working day?",
     "error_end_before_start": "The end can't be before the start.",
     "error_name_required": "Enter a name."
+  },
+  "documents": {
+    "tab_info": "Details",
+    "tab_documents": "Documents",
+    "type": "Document type",
+    "valid_until": "Valid until",
+    "comment": "Comment",
+    "status_expiring": "Expiring soon",
+    "status_expired": "Expired",
+    "status_missing": "Missing",
+    "empty": "No documents yet.",
+    "add": "Add document",
+    "edit_title": "Edit document",
+    "take_photo": "Take photo",
+    "choose_file": "Choose file",
+    "remove_page": "Remove",
+    "max_pages": "5 pages max",
+    "too_large": "File is too large: 10 MB max",
+    "format": "This format can't be uploaded. Choose PDF, JPG or PNG.",
+    "uploading": "Uploading…",
+    "upload_failed": "Upload failed. Check your connection and try again.",
+    "retry": "Retry",
+    "open": "Open",
+    "download": "Download",
+    "edit": "Edit",
+    "delete": "Delete",
+    "delete_confirm": "Delete this document? The rector can restore it within 30 days.",
+    "pages_required": "Add at least one page",
+    "pages": "Pages: {{count}}",
+    "page_n": "Page {{n}}",
+    "page_of": "{{n}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next",
+    "uploaded_by": "Uploaded by {{user}}, {{date}}",
+    "uploaded_on": "Uploaded {{date}}",
+    "storage_off": "Document storage is not connected yet. Files can't be uploaded or opened."
   }
 }

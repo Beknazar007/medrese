@@ -90,7 +90,7 @@ export default function StudentsPage() {
         emptyHint={t("students.empty_hint")}
       />
       {profileStudentId !== null && (
-        <StudentProfileDialog studentId={profileStudentId} onClose={() => setProfileStudentId(null)} />
+        <StudentProfileDialog showDocuments studentId={profileStudentId} onClose={() => setProfileStudentId(null)} />
       )}
     </>
   );

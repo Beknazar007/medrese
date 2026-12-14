@@ -81,6 +81,17 @@ const EXACT_MESSAGE_KEYS: Record<string, string> = {
   "Password must be at most 72 bytes": "password.too_long",
   // Without {{minutes}}: this shared translator passes no parameters; the login page shows the minutes itself.
   "Too many login attempts": "errors.too_many_login_attempts",
+  "Document storage is not configured": "errors.documents_storage_off",
+  "Document not found": "errors.document_not_found",
+  "Document type not found": "errors.document_type_not_found",
+  "Unsupported file type": "errors.documents_format",
+  "File is too large": "errors.documents_too_large",
+  "A document has 1 to 5 files": "errors.documents_file_count",
+  "This document type needs a valid-until date": "errors.documents_valid_until_required",
+  "Document type does not match the owner": "errors.documents_type_mismatch",
+  "This document type is archived": "errors.documents_type_archived",
+  "The excuse certificate type cannot be used here": "errors.documents_excuse_type",
+  "Document upload failed": "errors.documents_upload_failed",
 };
 
 const PATTERN_MESSAGE_KEYS: { pattern: RegExp; key: string }[] = [

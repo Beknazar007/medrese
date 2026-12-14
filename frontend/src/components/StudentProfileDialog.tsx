@@ -13,22 +13,26 @@ import {
   DialogContent,
   DialogTitle,
   Paper,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
+  Tabs,
   Typography,
 } from "@mui/material";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../context/AuthContext";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { notesApi, studentsApi } from "../api/entities";
 import type { AttendanceStatus, StudentHistoryRow } from "../api/types";
 import { nameById, useGroups, useTeachers } from "../hooks/useReferenceData";
 import { filledSx, STATUS_FILL } from "../lib/palette";
+import DocumentsTab from "./documents/DocumentsTab";
 
 // Same status-palette roles as AttendanceBar: present=good, late=warning, absent=critical,
 // excused=categorical blue (informational, not "bad").
@@ -85,12 +89,21 @@ function groupBySubject(history: StudentHistoryRow[]): SubjectGroup[] {
 export default function StudentProfileDialog({
   studentId,
   onClose,
+  showDocuments = false,
+  initialTab = "info",
 }: {
   studentId: number;
   onClose: () => void;
+  /** Adds the "Documents" tab — only where the rector or dean opens the card (/students), never from
+   *  a teacher's journal: teachers don't see students' documents (criterion 16). */
+  showDocuments?: boolean;
+  initialTab?: "info" | "documents";
 }) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
+  const withTabs = showDocuments && (user?.role === "RECTOR" || user?.role === "DEAN");
+  const [tab, setTab] = useState<"info" | "documents">(withTabs ? initialTab : "info");
   const { data: groups } = useGroups();
   const { data: teachers } = useTeachers();
 
@@ -112,7 +125,17 @@ export default function StudentProfileDialog({
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth fullScreen={isMobile}>
       <DialogTitle>{student?.full_name ?? "…"}</DialogTitle>
-      <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      {withTabs && (
+        <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="fullWidth" sx={{ borderBottom: 1, borderColor: "divider" }}>
+          <Tab value="info" label={t("documents.tab_info")} sx={{ minHeight: 48 }} />
+          <Tab value="documents" label={t("documents.tab_documents")} sx={{ minHeight: 48 }} />
+        </Tabs>
+      )}
+      <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: withTabs ? 2 : undefined }}>
+        {tab === "documents" && (
+          <DocumentsTab ownerKind="STUDENT" ownerId={studentId} ownerName={student?.full_name ?? ""} />
+        )}
+        {tab === "info" && <>
         {student && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Avatar src={student.photo ?? undefined} sx={{ width: 72, height: 72, fontSize: 28 }}>
@@ -246,6 +269,7 @@ export default function StudentProfileDialog({
             ))}
           </Box>
         )}
+        </>}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("common.close")}</Button>
