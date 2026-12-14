@@ -12,6 +12,7 @@ import { documentsApi } from "../../api/entities";
 import type { DocumentItem, DocumentOwnerKind } from "../../api/types";
 import { useConfirm } from "../../context/ConfirmContext";
 import { apiErrorMessage } from "../../lib/errors";
+import { formatDate } from "../../lib/localDate";
 import { downloadFiles, openInNewTab } from "../../lib/openDocument";
 import LoadErrorAlert from "../LoadErrorAlert";
 import { BIG_BUTTON_SX } from "./buttons";
@@ -164,7 +165,7 @@ export default function DocumentsTab({
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
                 {document.valid_until && (
                   <Typography variant="body2">
-                    {t("documents.valid_until")}: {document.valid_until}
+                    {t("documents.valid_until")}: {formatDate(document.valid_until)}
                   </Typography>
                 )}
                 {document.status === "expiring" && <DocumentStatusChip mark="expiring" />}
@@ -175,7 +176,7 @@ export default function DocumentsTab({
               </Box>
               {document.excuse && (
                 <Typography variant="body2" color="text.secondary">
-                  {document.excuse.date_from} — {document.excuse.date_to}
+                  {formatDate(document.excuse.date_from)} — {formatDate(document.excuse.date_to)}
                 </Typography>
               )}
               {document.comment && (
@@ -187,9 +188,9 @@ export default function DocumentsTab({
                 {document.created_by
                   ? t("documents.uploaded_by", {
                       user: document.created_by,
-                      date: new Date(document.created_at).toLocaleDateString(),
+                      date: formatDate(document.created_at),
                     })
-                  : t("documents.uploaded_on", { date: new Date(document.created_at).toLocaleDateString() })}
+                  : t("documents.uploaded_on", { date: formatDate(document.created_at) })}
               </Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, auto)" }, gap: 1, justifyContent: "start" }}>
                 <Button variant="outlined" startIcon={<VisibilityIcon />} onClick={() => void open(document)} sx={BIG_BUTTON_SX}>
