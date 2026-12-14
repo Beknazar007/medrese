@@ -148,8 +148,16 @@ test.describe(`documents — ${ROLE}`, () => {
     const student = await makeStudent(page.request, GROUP);
     try {
       const comment = `Эки беттүү көчүрмө ${uniq()}`;
-      await uploadDocument(page.request, student, APPLICATION, { comment, files: [png("a.png"), png("b.png")] });
+      const before = Date.now();
+      const uploaded = await uploadDocument(page.request, student, APPLICATION, { comment, files: [png("a.png"), png("b.png")] });
       await uploadDocument(page.request, student, APPLICATION);
+      // «Жүктөгөн: … ДД.ММ.ГГГГ» is the right day only if the time comes with its zone: without one the
+      // browser reads UTC as Bishkek time and from 00:00 to 06:00 shows yesterday. Checked here at any hour,
+      // not only at night.
+      for (const at of [uploaded.created_at, uploaded.updated_at]) {
+        expect(at, "upload time carries a zone").toMatch(/(Z|[+-]\d\d:\d\d)$/);
+        expect(Math.abs(Date.parse(at) - before), `${at} is the upload moment`).toBeLessThan(10 * 60_000);
+      }
       dialog = await openStudentCard(page, student.fullName, { documents: true });
       await expect(dialog.getByRole("heading", { name: APPLICATION, exact: true })).toHaveCount(1);
       const withComment = documentBox(dialog, comment);

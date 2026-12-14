@@ -189,6 +189,8 @@ export type DocumentOut = {
   valid_until: string | null;
   comment: string | null;
   status: string | null;
+  created_at: string;
+  updated_at: string;
   files: { id: number; content_type: string }[];
 };
 
