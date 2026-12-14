@@ -1,4 +1,5 @@
 """Criteria 1, 4, 22: what an upload accepts, where the bytes go, and that a failed upload leaves nothing."""
+import asyncio
 import re
 from datetime import date
 
@@ -120,6 +121,86 @@ def test_body_over_52_mb_is_refused_from_content_length_alone(client_as, setup):
     )
     assert response.status_code == 413
     assert response.json()["detail"] == "File is too large"
+
+
+_CHUNK = 1024 * 1024
+_MULTIPART_HEAD = (
+    b'--x\r\nContent-Disposition: form-data; name="files"; filename="a.pdf"\r\n'
+    b"Content-Type: application/pdf\r\n\r\n%PDF-"
+)
+
+
+def _post_chunked_without_length(path: str, authorization: bytes | None) -> tuple[int, int]:
+    """Drives the real app at ASGI level with an endless chunked body and no Content-Length.
+
+    TestClient reads a generator body whole before handing it over, so it cannot show how much the
+    server pulled; here every byte the app asks for is counted. Returns (status, bytes read)."""
+    from app.main import app
+
+    read = 0
+    first = True
+    status: list[int] = []
+
+    async def receive():
+        nonlocal read, first
+        body = _MULTIPART_HEAD if first else b"0" * _CHUNK
+        first = False
+        read += len(body)
+        # 60 MB and then the end, so a broken limit fails the assertions instead of reading forever.
+        return {"type": "http.request", "body": body, "more_body": read < 60 * _CHUNK}
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            status.append(message["status"])
+
+    headers = [(b"content-type", b"multipart/form-data; boundary=x"), (b"transfer-encoding", b"chunked")]
+    if authorization is not None:
+        headers.append((b"authorization", authorization))
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "root_path": "",
+        "headers": headers,
+        "client": ("test", 1),
+        "server": ("test", 80),
+    }
+    asyncio.run(app(scope, receive, send))
+    return status[0], read
+
+
+def test_anonymous_upload_is_401_before_any_body_is_read(client_as, setup):
+    rector, student, teacher = setup
+    client_as(rector)  # database overrides only; this request carries no token
+    for path in (f"/api/v1/students/{student.id}/documents", f"/api/v1/teachers/{teacher.id}/documents"):
+        status, read = _post_chunked_without_length(path, authorization=None)
+        assert status == 401
+        assert read == 0
+
+
+def test_chunked_body_without_length_stops_being_read_past_52_mb(client_as, setup, document_storage):
+    rector, student, _ = setup
+    client_as(rector)
+    status, read = _post_chunked_without_length(
+        f"/api/v1/students/{student.id}/documents", authorization=b"Bearer test"
+    )
+    assert status == 413
+    limit = 52 * 1024 * 1024
+    # Reading stops at the first chunk that crosses the limit: at most one chunk over it.
+    assert limit < read <= limit + _CHUNK
+    assert document_storage.put_calls == 0
+
+
+def test_upload_without_bearer_header_is_401(anon_client, setup):
+    _, student, _ = setup
+    response = anon_client.post(f"/api/v1/students/{student.id}/documents", content=b"x")
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
 
 
 def test_one_to_five_files(client_as, db, setup, document_storage):

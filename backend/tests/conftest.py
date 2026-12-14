@@ -108,7 +108,9 @@ def client_as(db: Session, document_storage):
         app.dependency_overrides[get_db] = lambda: db
         app.dependency_overrides[get_current_user] = lambda: user
         _override_storage(app, document_storage)
-        return TestClient(app)
+        # get_current_user is overridden, so the token is never decoded; the header is there because
+        # the upload-size middleware turns away requests without one before the app sees them.
+        return TestClient(app, headers={"Authorization": "Bearer test"})
 
     try:
         yield _make
