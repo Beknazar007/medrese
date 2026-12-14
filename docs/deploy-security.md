@@ -42,3 +42,18 @@ alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ## 4. Резервные копии
 
 Секреты `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE`, роль Neon только на чтение и первый ручной запуск обоих workflow (`Daily database backup`, затем `Monthly restore check`) — [backup-restore.md](backup-restore.md), разделы 1–2 и 6–7.
+
+## 5. Хранилище документов R2
+
+Документы студентов и учителей (паспорта, справки, договоры) — персональные данные. Файлы лежат в **закрытом** бакете Cloudflare R2; приложение выдаёт на файл временную ссылку на 2 минуты и только после проверки прав. Пока переменные ниже не заданы, приложение работает, а загрузка и открытие файлов отвечают «хранилище не подключено» — так можно выкатить релиз раньше настройки.
+
+1. **Cloudflare → R2 → Create bucket:** `medrese-documents` (основной) и `medrese-documents-backup` (резервный), регион — автоматический. **Не включать** ни у одного: Public access, `r2.dev` subdomain, Custom domain. CORS **не настраивать** — он не нужен: загрузка идёт через бэкенд, просмотр — обычными ссылками.
+2. **R2 → Manage API tokens → Create API token:**
+   - «render-documents» — `Object Read & Write`, только бакет `medrese-documents`;
+   - «github-documents-job» — `Object Read & Write`, оба бакета (заданию копирования нужна запись в резервный, будущей очистке — удаление).
+   Записать Access Key ID, Secret Access Key и S3 endpoint `https://<account_id>.r2.cloudflarestorage.com`. Ключи **никогда** не попадают в репозиторий, `.env.example` или переписку: репозиторий публичный, CI падает, если найдёт похожее на ключ R2.
+3. **Render → сервис бэкенда → Environment:** `DOCUMENTS_STORAGE=r2`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (ключи токена «render-documents»), `R2_BUCKET=medrese-documents`; при желании `DOCUMENTS_URL_TTL_SECONDS=120` (не больше 300). Если указать `DOCUMENTS_STORAGE=r2` и забыть одну из переменных, сервер не запустится и назовёт, какой не хватает (значения в лог не пишутся).
+4. **GitHub → Settings → Secrets and variables → Actions:** `R2_ENDPOINT`, `R2_JOB_ACCESS_KEY_ID`, `R2_JOB_SECRET_ACCESS_KEY` (ключи токена «github-documents-job»), `R2_BUCKET=medrese-documents`, `R2_BACKUP_BUCKET=medrese-documents-backup`, `DOCUMENTS_JOB_DATABASE_URL` ([backup-restore.md](backup-restore.md), раздел 8.2). Если резервный бакет у другого поставщика (например, Backblaze B2), ещё `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`.
+5. Проверка: `Actions → Documents backup → Run workflow` — зелёный, в логе только числа. В приложении: ректор загружает документ в карточку студента и открывает его; ссылка из адресной строки через 2 минуты перестаёт открываться.
+
+Утечка ключа: сразу удалить токен в `R2 → Manage API tokens`, выпустить новый и заменить его в Render или в секретах GitHub.

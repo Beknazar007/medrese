@@ -126,6 +126,24 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  secrets-scan:
+    name: no storage keys in the repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # The repository is public. R2 keys belong in Render's environment and GitHub secrets only
+      # (specs/documents.md, criterion 3): a value written next to a key name, or a 64-hex token near
+      # "R2", fails the build. Matches print file and line, not shown as a secret anywhere else.
+      - name: Search for R2 / backup storage keys
+        shell: bash
+        run: |
+          set -uo pipefail
+          found=0
+          if git grep -nE "(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|R2_JOB_[A-Z_]+|BACKUP_S3_[A-Z_]+)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9/+]{20,}"; then found=1; fi
+          if git grep -nEi "r2.{0,60}[0-9a-f]{64}"; then found=1; fi
+          if [ "$found" = 1 ]; then echo "::error::в репозитории похоже на ключ хранилища R2 — уберите его и смените ключ"; exit 1; fi
+          echo "ключей хранилища не найдено"
+
   e2e:
     name: e2e (Playwright, local stand)
     runs-on: ubuntu-24.04
