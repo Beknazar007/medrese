@@ -67,3 +67,4 @@ class StudentRecordCounts(BaseModel):
     grades: int
     notes: int
     hifz: int
+    documents: int

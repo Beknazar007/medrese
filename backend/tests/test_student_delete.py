@@ -59,3 +59,62 @@ def test_force_delete_removes_the_student_and_every_record(db: Session):
     assert db.get(Student, student_id) is None
     assert db.query(StudentNote).filter_by(student_id=student_id).count() == 0
     assert db.query(HifzTarget).filter_by(student_id=student_id).count() == 0
+
+
+# --- Documents (criterion 26) -------------------------------------------------------------------------
+
+
+def _student_with_a_document(db: Session, storage):
+    from tests.factories import make_document
+
+    department = make_department(db)
+    student = make_student(db, make_group(db, department), "Асанов Бакыт")
+    document = make_document(db, student, "Директорго арыз", storage=storage)
+    db.commit()
+    return student, document
+
+
+def test_record_counts_include_live_documents(client_as, db: Session, document_storage):
+    from datetime import datetime, timezone
+
+    from tests.factories import make_document
+
+    rector = _rector(db)
+    student, _ = _student_with_a_document(db, document_storage)
+    make_document(db, student, "Башка", deleted_at=datetime.now(timezone.utc))
+    db.commit()
+
+    counts = client_as(rector).get(f"/api/v1/students/{student.id}/record-counts").json()
+    assert counts["documents"] == 1
+
+
+def test_plain_delete_of_a_student_with_documents_is_refused(client_as, db: Session, document_storage):
+    rector = _rector(db)
+    student, document = _student_with_a_document(db, document_storage)
+
+    response = client_as(rector).delete(f"/api/v1/students/{student.id}")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Cannot delete a student who still has attendance, grade, or note records"
+    db.expire_all()
+    assert db.get(Student, student.id) is not None
+    assert document.deleted_at is None and document.student_id == student.id
+    assert document_storage.exists(document.files[0].object_key)
+
+
+def test_force_delete_moves_documents_to_the_bin_with_the_name(client_as, db: Session, document_storage):
+    rector = _rector(db)
+    student, document = _student_with_a_document(db, document_storage)
+    student_id = student.id
+
+    response = client_as(rector).delete(f"/api/v1/students/{student_id}", params={"force": True})
+
+    assert response.status_code == 204
+    db.expire_all()
+    assert db.get(Student, student_id) is None
+    assert document.deleted_at is not None
+    assert document.deleted_by_id == rector.id
+    assert document.owner_label == "Асанов Бакыт"
+    assert document.student_id is None
+    # Files stay until the 30-day purge.
+    assert document_storage.exists(document.files[0].object_key)

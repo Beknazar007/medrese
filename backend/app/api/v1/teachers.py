@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -6,15 +8,20 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.deps import (
     accessible_department_ids,
     assert_department_access,
+    assert_teacher_staff_access,
     get_current_user,
     require_role,
 )
 from app.core.security import hash_password
 from app.db.session import get_db
-from app.models.enums import UserRole
+from app.models.enums import DocumentOwnerKind, UserRole
 from app.models.teacher import TeacherProfile
 from app.models.user import User
-from app.schemas.teacher import TeacherCreate, TeacherOut, TeacherUpdate
+from app.schemas.document import DocumentOut, OwnerDocumentsOut
+from app.schemas.teacher import TeacherCreate, TeacherOut, TeacherRecordCounts, TeacherUpdate
+from app.services import documents as documents_service
+from app.services.document_types import get_active_type
+from app.services.storage import DocumentStorage, get_document_storage
 
 router = APIRouter(prefix="/teachers", tags=["teachers"])
 
@@ -149,14 +156,76 @@ def delete_teacher(
         raise HTTPException(status_code=404, detail="Teacher not found")
     assert_department_access(current_user, teacher.department_id)
 
+    # Their documents go to the 30-day bin with the teacher's name on them. Same transaction: if the
+    # delete is refused below (assignments), the rollback leaves the documents untouched too.
+    documents_service.soft_delete_owned(db, teacher_id=teacher.id, owner_label=teacher.full_name, user=current_user)
     user = db.get(User, teacher.user_id)
     db.delete(teacher)
-    if user is not None:
-        db.delete(user)
     try:
+        # Inside the try: deleting the user loads its profile, and that autoflush is where the
+        # assignments' foreign key fails — outside, the refusal was a 500 instead of a 409.
+        if user is not None:
+            db.delete(user)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(
             status_code=409, detail="Cannot delete a teacher who still has teaching assignments"
         ) from exc
+
+
+def _get_teacher_for_staff(db: Session, teacher_id: int, current_user: User) -> TeacherProfile:
+    teacher = db.get(TeacherProfile, teacher_id)
+    if teacher is None:
+        raise HTTPException(status_code=404, detail="Teacher not found")
+    assert_teacher_staff_access(current_user, teacher)
+    return teacher
+
+
+@router.get("/{teacher_id}/record-counts", response_model=TeacherRecordCounts)
+def teacher_record_counts(
+    teacher_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
+) -> TeacherRecordCounts:
+    """For the delete confirmation: how many documents go along with the teacher."""
+    teacher = _get_teacher_for_staff(db, teacher_id, current_user)
+    return TeacherRecordCounts(documents=documents_service.count_live(db, teacher_id=teacher.id))
+
+
+@router.get("/{teacher_id}/documents", response_model=OwnerDocumentsOut)
+def list_teacher_documents(
+    teacher_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
+) -> OwnerDocumentsOut:
+    # A teacher gets 403 here even for their own id; their own read-only list is a separate address
+    # bound to the token (step 3), so an id in the URL can never widen what they see.
+    teacher = _get_teacher_for_staff(db, teacher_id, current_user)
+    return documents_service.owner_documents(db, teacher)
+
+
+@router.post("/{teacher_id}/documents", response_model=DocumentOut, status_code=201)
+def upload_teacher_document(
+    teacher_id: int,
+    document_type_id: int = Form(...),
+    valid_until: date | None = Form(None),
+    comment: str | None = Form(None, max_length=500),
+    files: list[UploadFile] | None = File(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
+    storage: DocumentStorage = Depends(get_document_storage),
+) -> DocumentOut:
+    teacher = _get_teacher_for_staff(db, teacher_id, current_user)
+    doc_type = get_active_type(db, document_type_id, DocumentOwnerKind.TEACHER)
+    document = documents_service.create_document(
+        db,
+        storage,
+        owner=teacher,
+        doc_type=doc_type,
+        valid_until=valid_until,
+        comment=comment,
+        uploads=files or [],
+        user=current_user,
+    )
+    return documents_service.document_out(db, document)

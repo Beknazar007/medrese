@@ -1,12 +1,15 @@
 from datetime import date, datetime, time
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.models.assignment import TeachingAssignment
 from app.models.department import Department
-from app.models.enums import DayOfWeek, GroupType, HourType, UserRole
+from app.models.document import Document, DocumentFile, DocumentType
+from app.models.enums import DayOfWeek, DocumentOwnerKind, GroupType, HourType, UserRole
 from app.models.group import Group
 from app.models.lesson_session import LessonSession
 from app.models.room import Room
@@ -17,6 +20,7 @@ from app.models.subject import Subject
 from app.models.teacher import TeacherProfile
 from app.models.timeslot import TimeSlot
 from app.models.user import User
+from app.services.storage import new_object_key
 
 
 def make_department(db: Session, name: str = "Theology") -> Department:
@@ -156,3 +160,44 @@ def make_session(
 def bishkek(on_date: date, hour: int, minute: int = 0) -> datetime:
     """An aware Bishkek-local moment — what monitoring treats as "now"."""
     return datetime.combine(on_date, time(hour, minute), tzinfo=ZoneInfo("Asia/Bishkek"))
+
+
+TINY_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
+TINY_PDF = b"%PDF-1.4\n%test\n"
+
+
+def make_document(
+    db: Session,
+    owner: Student | TeacherProfile,
+    type_name: str,
+    *,
+    valid_until: date | None = None,
+    deleted_at: datetime | None = None,
+    files: int = 1,
+    storage=None,
+    created_by: User | None = None,
+) -> Document:
+    """A document of a default type, with its pages also put into `storage` when one is given."""
+    kind = DocumentOwnerKind.STUDENT if isinstance(owner, Student) else DocumentOwnerKind.TEACHER
+    doc_type = db.scalar(select(DocumentType).where(DocumentType.owner_kind == kind, DocumentType.name == type_name))
+    assert doc_type is not None, type_name
+    document = Document(
+        document_type_id=doc_type.id,
+        valid_until=valid_until,
+        deleted_at=deleted_at,
+        created_by_id=created_by.id if created_by is not None else None,
+    )
+    if kind == DocumentOwnerKind.STUDENT:
+        document.student_id = owner.id
+    else:
+        document.teacher_id = owner.id
+    for position in range(1, files + 1):
+        key = new_object_key()
+        if storage is not None:
+            storage.put(key, BytesIO(TINY_PNG), len(TINY_PNG), "image/png")
+        document.files.append(
+            DocumentFile(position=position, object_key=key, content_type="image/png", size_bytes=len(TINY_PNG))
+        )
+    db.add(document)
+    db.flush()
+    return document

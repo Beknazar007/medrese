@@ -1,13 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.deps import accessible_department_ids, assert_department_access, get_current_user, require_role
+from app.core.deps import (
+    accessible_department_ids,
+    assert_department_access,
+    assert_student_staff_access,
+    get_current_user,
+    require_role,
+)
 from app.db.session import get_db
 from app.models.assignment import TeachingAssignment
 from app.models.attendance import AttendanceRecord
-from app.models.enums import UserRole
+from app.models.enums import DocumentOwnerKind, UserRole
 from app.models.grade import GradeRecord
 from app.models.group import Group
 from app.models.hifz import HifzExam, HifzRecord, HifzTarget
@@ -15,9 +23,13 @@ from app.models.note import StudentNote
 from app.models.student import Student
 from app.models.teacher import TeacherProfile
 from app.models.user import User
+from app.schemas.document import DocumentOut, OwnerDocumentsOut
 from app.schemas.journal import StudentHistoryRow
 from app.schemas.student import StudentCreate, StudentOut, StudentRecordCounts, StudentUpdate
+from app.services import documents as documents_service
 from app.services import journal as journal_service
+from app.services.document_types import get_active_type
+from app.services.storage import DocumentStorage, get_document_storage
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -157,6 +169,7 @@ def student_record_counts(
         grades=_count(db, GradeRecord, student_id),
         notes=_count(db, StudentNote, student_id),
         hifz=sum(_count(db, m, student_id) for m in (HifzRecord, HifzTarget, HifzExam)),
+        documents=documents_service.count_live(db, student_id=student_id),
     )
 
 
@@ -168,14 +181,23 @@ def delete_student(
     current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
 ) -> None:
     """With force=True, also permanently deletes the student's attendance, grades, notes and
-    hifz records. Without it, a student with any such records is left alone — deactivating
-    (is_active=false) is the way to keep the history.
+    hifz records, and moves their documents to the 30-day bin. Without it, a student with any such
+    records or documents is left alone — deactivating (is_active=false) is the way to keep the history.
     """
     student = db.get(Student, student_id)
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found")
     assert_department_access(current_user, student.group.department_id)
+    if not force and documents_service.count_live(db, student_id=student_id):
+        # Checked explicitly: documents.student_id is ON DELETE SET NULL, so the database alone
+        # would let the student go and leave their documents without an owner.
+        raise HTTPException(
+            status_code=409, detail="Cannot delete a student who still has attendance, grade, or note records"
+        )
     if force:
+        documents_service.soft_delete_owned(
+            db, student_id=student_id, owner_label=student.full_name, user=current_user
+        )
         for model in (AttendanceRecord, GradeRecord, StudentNote, HifzRecord, HifzTarget, HifzExam):
             db.execute(delete(model).where(model.student_id == student_id))
         db.expire(student)
@@ -187,3 +209,45 @@ def delete_student(
         raise HTTPException(
             status_code=409, detail="Cannot delete a student who still has attendance, grade, or note records"
         ) from exc
+
+
+@router.get("/{student_id}/documents", response_model=OwnerDocumentsOut)
+def list_student_documents(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
+) -> OwnerDocumentsOut:
+    student = db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+    assert_student_staff_access(current_user, student)
+    return documents_service.owner_documents(db, student)
+
+
+@router.post("/{student_id}/documents", response_model=DocumentOut, status_code=201)
+def upload_student_document(
+    student_id: int,
+    document_type_id: int = Form(...),
+    valid_until: date | None = Form(None),
+    comment: str | None = Form(None, max_length=500),
+    files: list[UploadFile] | None = File(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.RECTOR, UserRole.DEAN)),
+    storage: DocumentStorage = Depends(get_document_storage),
+) -> DocumentOut:
+    student = db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+    assert_student_staff_access(current_user, student)
+    doc_type = get_active_type(db, document_type_id, DocumentOwnerKind.STUDENT)
+    document = documents_service.create_document(
+        db,
+        storage,
+        owner=student,
+        doc_type=doc_type,
+        valid_until=valid_until,
+        comment=comment,
+        uploads=files or [],
+        user=current_user,
+    )
+    return documents_service.document_out(db, document)
