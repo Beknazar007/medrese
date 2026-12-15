@@ -66,6 +66,9 @@ export default function DocumentActionsMenu({
         anchor="bottom"
         open={open}
         onClose={onClose}
+        // A drawer sits below dialogs by default (zIndex.drawer < zIndex.modal); this one opens from the
+        // card dialog, so it has to come above it.
+        sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
         slotProps={{
           paper: {
             sx: { borderTopLeftRadius: 16, borderTopRightRadius: 16, pb: "env(safe-area-inset-bottom)" },
