@@ -42,6 +42,8 @@ export const MED_086 = "086 үлгүсүндөгү медициналык маа
 export const APPLICATION = "Директорго арыз";
 export const CERTIFICATE = "Күбөлүк же аттестаттын көчүрмөсү";
 export const OTHER = "Башка";
+export const RESIDENCE = "Жашаган жерден маалымкат";
+export const MILITARY = "Аскердик эсепке алуу документин аткаруу күбөлүгү";
 
 /** Any address that hands out a list, a file or a link of documents (and the types list). */
 export const DOCUMENT_API = /\/api\/v1\/(students|teachers)\/\d+\/documents|\/api\/v1\/documents(\/|\?|$)|\/api\/v1\/document-types/;
@@ -62,6 +64,11 @@ export function isoFromToday(days: number): string {
   const d = new Date(`${standDates().today}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+/** «Жүктөлгөн: ДД.ММ.ГГГГ» — the upload date in a document row (criterion 17a). */
+export function uploadedOn(dateShown: string, lang: Lang = "ky"): string {
+  return tr("documents.uploaded_on", lang).replace("{{date}}", dateShown);
 }
 
 export function todayShown(): string {
@@ -321,13 +328,48 @@ export function missingRows(dialog: Locator): Locator {
   return dialog.getByTestId("document-missing");
 }
 
-/** One document's box in the card: the deepest box with `text` (e.g. its comment) and its own «Ачуу». */
-export function documentBox(dialog: Locator, text: string, lang: Lang = "ky"): Locator {
-  return dialog
-    .locator("div")
-    .filter({ hasText: text })
-    .filter({ has: dialog.page().getByRole("button", { name: tr("documents.open", lang), exact: true }) })
-    .last();
+/** One document's row in the card (criterion 17a), found by text in it (its type, comment or a fact). */
+export function documentBox(dialog: Locator, text: string): Locator {
+  return dialog.getByTestId("document-row").filter({ hasText: text });
+}
+
+/** All document rows of the card, top to bottom. */
+export function documentRows(dialog: Locator): Locator {
+  return dialog.getByTestId("document-row");
+}
+
+/** The «⋮» button of a row — its only labelled button besides the row itself. */
+export function actionsButton(row: Locator, lang: Lang = "ky"): Locator {
+  return row.getByRole("button", { name: tr("common.actions", lang), exact: true });
+}
+
+/** Taps the row itself — the same as «Ачуу». */
+export async function tapRow(row: Locator) {
+  // The row's own button comes first; «⋮» is drawn after it.
+  await row.getByRole("button").first().click();
+}
+
+/** The open «⋮» menu (a bottom sheet on a phone, a menu on a computer): both are a list of menu items. */
+export function actionsMenu(page: Page): Locator {
+  return page.getByRole("menu");
+}
+
+/** Waits until the menu has finished sliding / growing in: sizes and positions measured mid-way are scaled. */
+export async function menuSettled(menu: Locator) {
+  await expect(menu).toBeVisible();
+  await menu.evaluate(async (el) => {
+    const paper = el.closest(".MuiPaper-root") ?? el;
+    await Promise.all(paper.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
+}
+
+/** «⋮» → one of «Ачуу», «Жүктөп алуу», «Түзөтүү», «Өчүрүү». */
+export async function documentAction(row: Locator, action: "open" | "download" | "edit" | "delete", lang: Lang = "ky") {
+  await actionsButton(row, lang).click();
+  const menu = actionsMenu(row.page());
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitem", { name: tr(`documents.${action}`, lang), exact: true }).click();
+  await expect(menu).toHaveCount(0);
 }
 
 /** The add/edit form (its title is «Документ кошуу» or «Документти түзөтүү»). */
