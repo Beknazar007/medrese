@@ -2,15 +2,15 @@
   "feature": "documents",
   "title": "Документы учеников и учителей",
   "branch": "feature/documents",
-  "next": "release",
-  "waiting_for": "pr_merge",
+  "next": "publisher",
+  "waiting_for": "tag_confirm",
   "review_iteration": 3,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
     "video-producer": 0
   },
-  "version": null,
+  "version": "1.3.0",
   "artifacts": {
     "spec": "specs/documents.md",
     "plan": "specs/documents.plan.md",
@@ -27,7 +27,9 @@
     "scenario": null,
     "videos": null,
     "verify": "reviews/documents.verify.md",
-    "code_branch": "feature/documents"
+    "code_branch": "feature/documents",
+    "changelog": "CHANGELOG.md",
+    "release_branch": "release/v1.3.0"
   },
   "history": [
     {
@@ -161,6 +163,18 @@
       "at": "2026-12-15T03:10+06:00",
       "result": "подтверждено, всё зелёное (повторный прогон qa после 9a8f49f и eaf5243, коммит 3784321): tests/documents на своём стенде 8841/5241 — 52 passed/0 failed/2 skipped (02:36–02:41); полный e2e на свежем стенде 366/0/60 из 426 (02:43–03:08), без перехода через полночь; новая проверка зоны в AC-17 rector верна: бэкенд до eaf5243 отдаёт created_at без зоны (на нём AC-17 ночью падает раньше, на старой проверке даты в стр. 131); спека не менялась, покрытие прежнее; нет only/fixme/waitForTimeout; изменения только в e2e/; боевых адресов нет. Поправок к отчёту нет",
       "next": "ворота pr_merge → release"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-15T10:00+06:00",
+      "result": "pr_merge открыты: PR #21 смержен (fd72648) после зелёного CI по указанию человека; бэкенд Render live, миграция применена (15 типов: 8 STUDENT / 7 TEACHER); R2 бакет medrese-documents и env Render настроены; резервный бакет не нужен пока — workflow Documents backup выключен",
+      "next": "release"
+    },
+    {
+      "agent": "release",
+      "at": "2026-12-15T17:26+06:00",
+      "result": "v1.3.0 (было v1.2.0) — MINOR: новая функция для ректора и декана (вкладка «Документтер» в карточках студента и учителя, шаг 1), обратно совместимо, вход заново не нужен. CHANGELOG [1.3.0]: Важно / Добавлено / Изменено / Исправлено (409 при удалении учителя с назначениями, кнопки 48 px на телефоне) / Безопасность / Для команды (кыргызские тексты вне спеки — черновик) / Миграции (3f7e4666f307 уже применена Render при fd72648, ручных шагов нет; Documents backup выключен — файлы в одном экземпляре). Версия 1.3.0 в frontend/package.json, package-lock.json, backend/pyproject.toml. Ветка release/v1.3.0, не запушена; PR, мерж и тег — главная сессия (человек подтвердил тег в разговоре). Религиозного контента нет",
+      "next": "ворота tag_confirm → publisher (режим 2), затем docs"
     }
   ]
 }
