@@ -10,9 +10,10 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 
 export type DocumentAction = "open" | "download" | "edit" | "delete";
 
-// Criterion 50: every item is labelled and at least 48 px high, on a phone and on a computer alike
-// (MUI drops MenuItem to ~36 px from "sm" up).
-const ITEM_SX = { minHeight: 48 } as const;
+// Criterion 50: every item is labelled and at least 48 px high, on a phone and on a computer alike.
+// MUI sets MenuItem's height to "auto" from "sm" up in a media query that outranks a plain sx value,
+// hence the doubled class.
+const ITEM_SX = { "&.MuiMenuItem-root": { minHeight: 48 } } as const;
 
 /** The «⋮» actions of one document: a bottom sheet on a phone (in reach of the thumb), a menu next to
  *  the button on a computer. The action runs inside the tap itself — opening a PDF calls window.open,
