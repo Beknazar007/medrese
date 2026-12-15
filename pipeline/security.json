@@ -2,7 +2,7 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "docs",
+  "next": "video-scriptwriter",
   "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
@@ -23,7 +23,12 @@
       "e2e/tests/security/stand.ts",
       "e2e/playwright-report/"
     ],
-    "user_guide": [],
+    "user_guide": [
+      "docs/user-guide/teacher.md",
+      "docs/user-guide/hafiz-teacher.md",
+      "docs/user-guide/rector.md",
+      "docs/user-guide/index.md"
+    ],
     "scenario": null,
     "videos": null,
     "verify": "reviews/security.verify.md",
@@ -165,6 +170,12 @@
       "at": "2026-12-16T12:00+06:00",
       "result": "сверка с фактами: publisher (режим 2) по 1.2.0 — устарели видео change-password, teachers, admin-accounts (переснять); docs/user-guide для 1.2.0 не обновлялся (последняя правка — 1.1.0)",
       "next": "docs"
+    },
+    {
+      "agent": "docs",
+      "at": "2026-12-16T13:00+06:00",
+      "result": "инструкция для 1.2.0 в ветке docs/user-guide-1.3: teacher.md (Войти — пауза 15 мин и «Сеанс завершён»; Сменить пароль — 8 символов, другие устройства), hafiz-teacher.md, rector.md (Учителя, Админ-аккаунты), index.md (что нового 1.2.0). Религиозного контента нет",
+      "next": "video-scriptwriter"
     }
   ]
 }
