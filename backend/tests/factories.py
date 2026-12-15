@@ -1,12 +1,17 @@
+import struct
+import zlib
 from datetime import date, datetime, time
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.models.assignment import TeachingAssignment
 from app.models.department import Department
-from app.models.enums import DayOfWeek, GroupType, HourType, UserRole
+from app.models.document import Document, DocumentFile, DocumentType
+from app.models.enums import DayOfWeek, DocumentOwnerKind, GroupType, HourType, UserRole
 from app.models.group import Group
 from app.models.lesson_session import LessonSession
 from app.models.room import Room
@@ -17,6 +22,7 @@ from app.models.subject import Subject
 from app.models.teacher import TeacherProfile
 from app.models.timeslot import TimeSlot
 from app.models.user import User
+from app.services.storage import new_object_key
 
 
 def make_department(db: Session, name: str = "Theology") -> Department:
@@ -156,3 +162,55 @@ def make_session(
 def bishkek(on_date: date, hour: int, minute: int = 0) -> datetime:
     """An aware Bishkek-local moment — what monitoring treats as "now"."""
     return datetime.combine(on_date, time(hour, minute), tzinfo=ZoneInfo("Asia/Bishkek"))
+
+
+def _png_1x1() -> bytes:
+    """A real 1×1 PNG, so a browser on the e2e stand can show it, not only the server sniff it."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)  # 1×1, 8-bit RGB
+    pixels = zlib.compress(b"\x00\x2f\x5f\xb3")  # filter byte + one blue pixel
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
+TINY_PNG = _png_1x1()
+TINY_PDF = b"%PDF-1.4\n%test\n"
+
+
+def make_document(
+    db: Session,
+    owner: Student | TeacherProfile,
+    type_name: str,
+    *,
+    valid_until: date | None = None,
+    deleted_at: datetime | None = None,
+    files: int = 1,
+    storage=None,
+    created_by: User | None = None,
+) -> Document:
+    """A document of a default type, with its pages also put into `storage` when one is given."""
+    kind = DocumentOwnerKind.STUDENT if isinstance(owner, Student) else DocumentOwnerKind.TEACHER
+    doc_type = db.scalar(select(DocumentType).where(DocumentType.owner_kind == kind, DocumentType.name == type_name))
+    assert doc_type is not None, type_name
+    document = Document(
+        document_type_id=doc_type.id,
+        valid_until=valid_until,
+        deleted_at=deleted_at,
+        created_by_id=created_by.id if created_by is not None else None,
+    )
+    if kind == DocumentOwnerKind.STUDENT:
+        document.student_id = owner.id
+    else:
+        document.teacher_id = owner.id
+    for position in range(1, files + 1):
+        key = new_object_key()
+        if storage is not None:
+            storage.put(key, BytesIO(TINY_PNG), len(TINY_PNG), "image/png")
+        document.files.append(
+            DocumentFile(position=position, object_key=key, content_type="image/png", size_bytes=len(TINY_PNG))
+        )
+    db.add(document)
+    db.flush()
+    return document

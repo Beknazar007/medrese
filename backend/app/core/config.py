@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +25,17 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    # Document files. Empty = documents switched off: the app runs, file endpoints answer 503.
+    # "r2" = the private Cloudflare R2 bucket (production); "local" = a folder (e2e stand, docker).
+    documents_storage: Literal["", "r2", "local"] = ""
+    r2_endpoint: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+    documents_local_dir: str = ""
+    # How long a signed link to a file works. A link is a bearer key, so short; R2 allows far more.
+    documents_url_ttl_seconds: int = Field(default=120, ge=10, le=300)
 
     seed_rector_username: str = "rector"
     seed_rector_password: str = "change-me"

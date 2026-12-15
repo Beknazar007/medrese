@@ -17,8 +17,11 @@ COPY app ./app
 RUN pip install --no-deps .
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+# /data/documents: docker-compose mounts a named volume there (DOCUMENTS_STORAGE=local); an empty named
+# volume takes this folder's owner, so the non-root user can write documents into it.
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
-    && useradd --system --uid 10001 medrese
+    && useradd --system --uid 10001 medrese \
+    && mkdir -p /data/documents && chown medrese /data/documents
 USER medrese
 
 EXPOSE 8000

@@ -3,9 +3,11 @@ from app.models.assignment import TeachingAssignment
 from app.models.assignment_teacher_change import AssignmentTeacherChange
 from app.models.attendance import AttendanceRecord
 from app.models.department import Department
+from app.models.document import Document, DocumentFile, DocumentType
 from app.models.enums import (
     AttendanceStatus,
     DayOfWeek,
+    DocumentOwnerKind,
     GroupType,
     HifzKind,
     HourType,
@@ -37,6 +39,10 @@ __all__ = [
     "AssignmentTeacherChange",
     "AttendanceRecord",
     "Department",
+    "Document",
+    "DocumentFile",
+    "DocumentOwnerKind",
+    "DocumentType",
     "AttendanceStatus",
     "DayOfWeek",
     "GroupType",

@@ -86,3 +86,20 @@ export function textOn(hex: string): string {
 export function filledSx(hex: string) {
   return { bgcolor: hex, color: textOn(hex) };
 }
+
+export type DocumentMark = "expiring" | "expired" | "missing";
+
+/** Fills for the document marks ("expiring soon", "expired", "missing"). Picked per theme so the three
+ *  stay distinct from each other and from the page: solid with white text by day, light with dark text
+ *  at night. Text color is computed, so it always reads on its fill. */
+export function documentStatusColors(mode: "light" | "dark"): Record<DocumentMark, { bgcolor: string; color: string }> {
+  const fills: Record<DocumentMark, string> =
+    mode === "dark"
+      ? { expiring: "#f2b25a", expired: "#f07070", missing: "#b8bcc4" }
+      : { expiring: STATUS_SOLID.late, expired: STATUS_SOLID.absent, missing: "#55595f" };
+  return {
+    expiring: filledSx(fills.expiring),
+    expired: filledSx(fills.expired),
+    missing: filledSx(fills.missing),
+  };
+}

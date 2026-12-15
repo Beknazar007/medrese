@@ -33,7 +33,7 @@ export default function StudentsPage() {
         canDelete={canWrite}
         onRowClick={(row) => setProfileStudentId(row.id)}
         forceDelete={{
-          confirmMessage: async (id) => t("students.force_remove_confirm", await studentsApi.recordCounts(id)),
+          confirmMessage: async (id) => t("students.force_remove_confirm", { ...(await studentsApi.recordCounts(id)) }),
           remove: studentsApi.forceRemove,
         }}
         extraToolbar={
@@ -90,7 +90,7 @@ export default function StudentsPage() {
         emptyHint={t("students.empty_hint")}
       />
       {profileStudentId !== null && (
-        <StudentProfileDialog studentId={profileStudentId} onClose={() => setProfileStudentId(null)} />
+        <StudentProfileDialog showDocuments studentId={profileStudentId} onClose={() => setProfileStudentId(null)} />
       )}
     </>
   );

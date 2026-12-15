@@ -59,3 +59,9 @@ class TeacherOut(BaseModel):
     can_teach: str | None
 
     model_config = {"from_attributes": True}
+
+
+class TeacherRecordCounts(BaseModel):
+    """What deleting the teacher takes along: their documents (soft-deleted, restorable for 30 days)."""
+
+    documents: int

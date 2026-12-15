@@ -52,6 +52,11 @@ def db(request) -> Session:
         Base.metadata.create_all(engine)
     session_local = sessionmaker(bind=engine)
     session = session_local()
+    # Real databases get the default document types from the migration; create_all doesn't run it.
+    from app.services.document_types import seed_default_types
+
+    seed_default_types(session)
+    session.commit()
     try:
         yield session
     finally:
@@ -59,13 +64,29 @@ def db(request) -> Session:
 
 
 @pytest.fixture()
-def anon_client(db: Session):
+def document_storage():
+    """The documents storage every API test uses instead of R2: no network, no keys. A test that
+    needs "storage not configured" removes the override itself."""
+    from tests.storage_fake import MemoryStorage
+
+    return MemoryStorage()
+
+
+def _override_storage(app, storage) -> None:
+    from app.services.storage import get_document_storage
+
+    app.dependency_overrides[get_document_storage] = lambda: storage
+
+
+@pytest.fixture()
+def anon_client(db: Session, document_storage):
     """Client with only the database replaced: real login, real tokens, real get_current_user."""
     from app.db.session import get_db
     from app.main import app
 
     db.commit()
     app.dependency_overrides[get_db] = lambda: db
+    _override_storage(app, document_storage)
     try:
         yield TestClient(app)
     finally:
@@ -73,7 +94,7 @@ def anon_client(db: Session):
 
 
 @pytest.fixture()
-def client_as(db: Session):
+def client_as(db: Session, document_storage):
     """HTTP-level client acting as a given user, so require_role and other dependencies run
     exactly as in production. The test DB session is shared with the endpoint; test data is
     committed first, as it would be in a real database, so an endpoint's rollback after a
@@ -86,7 +107,10 @@ def client_as(db: Session):
         db.commit()
         app.dependency_overrides[get_db] = lambda: db
         app.dependency_overrides[get_current_user] = lambda: user
-        return TestClient(app)
+        _override_storage(app, document_storage)
+        # get_current_user is overridden, so the token is never decoded; the header is there because
+        # the upload-size middleware turns away requests without one before the app sees them.
+        return TestClient(app, headers={"Authorization": "Bearer test"})
 
     try:
         yield _make

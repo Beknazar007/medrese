@@ -28,7 +28,12 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        // Never answer an API address with the app shell.
+        navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        // Only the app shell is cached. API answers and document files (personal data, signed links)
+        // must never be kept on the phone: after logout nothing of them may open offline.
+        runtimeCaching: [],
       },
     }),
   ],

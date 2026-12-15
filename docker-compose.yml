@@ -36,8 +36,14 @@ services:
       SEED_RECTOR_USERNAME: ${SEED_RECTOR_USERNAME:-rector}
       SEED_RECTOR_PASSWORD: ${SEED_RECTOR_PASSWORD:-change-me}
       SEED_RECTOR_FULL_NAME: ${SEED_RECTOR_FULL_NAME:-Rector}
+      # Documents in a folder on a named volume: the local stand works without R2 keys.
+      DOCUMENTS_STORAGE: local
+      DOCUMENTS_LOCAL_DIR: /data/documents
+      DOCUMENTS_URL_TTL_SECONDS: ${DOCUMENTS_URL_TTL_SECONDS:-120}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - medrese_documents:/data/documents
 
   frontend:
     build:
@@ -52,3 +58,4 @@ services:
 
 volumes:
   medrese_db_data:
+  medrese_documents:

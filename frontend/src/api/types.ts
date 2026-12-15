@@ -359,3 +359,73 @@ export interface Excuse {
   created_by: string | null;
   created_at: string;
 }
+
+export type DocumentOwnerKind = "STUDENT" | "TEACHER";
+export type DocumentStatus = "valid" | "expiring" | "expired";
+
+export interface DocumentType {
+  id: number;
+  owner_kind: DocumentOwnerKind;
+  name: string;
+  is_required: boolean;
+  has_expiry: boolean;
+  is_archived: boolean;
+  is_system: boolean;
+  sort_order: number;
+}
+
+/** A page of a document. No address here: a short-lived link is asked for when the page is opened. */
+export interface DocumentFile {
+  id: number;
+  position: number;
+  content_type: "application/pdf" | "image/jpeg" | "image/png";
+  size_bytes: number;
+}
+
+export interface DocumentItem {
+  id: number;
+  owner_kind: DocumentOwnerKind;
+  student_id: number | null;
+  teacher_id: number | null;
+  document_type_id: number;
+  type_name: string;
+  is_system: boolean;
+  valid_until: string | null;
+  comment: string | null;
+  status: DocumentStatus | null;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+  excuse: { id: number; date_from: string; date_to: string } | null;
+  files: DocumentFile[];
+}
+
+export interface MissingType {
+  type_id: number;
+  name: string;
+  /** Only an expired document of this type is on file. */
+  expired: boolean;
+}
+
+export interface OwnerDocuments {
+  documents: DocumentItem[];
+  missing: MissingType[];
+  warn_days: number;
+}
+
+export interface FileUrl {
+  url: string;
+  expires_in: number;
+}
+
+export interface StudentRecordCounts {
+  attendance: number;
+  grades: number;
+  notes: number;
+  hifz: number;
+  documents: number;
+}
+
+export interface TeacherRecordCounts {
+  documents: number;
+}

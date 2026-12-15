@@ -58,13 +58,14 @@ export const makeTheme = (mode: PaletteMode) => createTheme({
     MuiDialogActions: {
       styleOverrides: {
         // On a full-screen dialog the actions become a bottom bar of equal, thumb-sized buttons
-        // instead of two small text buttons squeezed into the corner.
+        // instead of two small text buttons squeezed into the corner. 48 px, not 44: this selector
+        // outweighs a button's own sx, so it sets the real height of every Save/Cancel on the phone.
         root: {
           ".MuiDialog-paperFullScreen > &": {
             padding: "12px 16px",
             gap: 12,
             borderTop: `1px solid ${mode === "light" ? "rgba(0, 0, 0, 0.12)" : "rgba(255, 255, 255, 0.12)"}`,
-            "& > .MuiButton-root": { flex: 1, minHeight: 44, marginLeft: 0 },
+            "& > .MuiButton-root": { flex: 1, minHeight: 48, marginLeft: 0 },
           },
         },
       },

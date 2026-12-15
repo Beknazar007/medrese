@@ -37,6 +37,7 @@ import { useTranslation } from "react-i18next";
 import { useConfirm } from "../context/ConfirmContext";
 import { useSingleFlight } from "../hooks/useSingleFlight";
 import { apiErrorMessage } from "../lib/errors";
+import { resizeImageToDataUrl } from "../lib/image";
 
 export type FieldType = "text" | "number" | "select" | "date" | "time" | "checkbox" | "image";
 
@@ -58,22 +59,6 @@ export interface FieldConfig {
 function fieldHint(field: FieldConfig, editing: boolean): string | undefined {
   const parts = [editing ? field.editHelperText : undefined, field.helperText].filter(Boolean);
   return parts.length > 0 ? parts.join(" ") : undefined;
-}
-
-// Downscales + re-encodes as JPEG client-side before it's stored as a base64 string,
-// so an uploaded photo never bloats the record — a phone photo becomes a few dozen KB.
-async function resizeImageToDataUrl(file: File, maxDim = 400, quality = 0.82): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas not supported");
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  return canvas.toDataURL("image/jpeg", quality);
 }
 
 /** Rows rendered at first; "show more" adds this many again. Search still covers every row. */
@@ -127,6 +112,9 @@ interface Props<T extends { id: number }> {
   validate?: (values: Record<string, unknown>) => Record<string, string>;
   /** Question in the delete confirmation instead of the generic "Delete this record?". */
   deleteConfirmText?: string;
+  /** An extra line in the delete confirmation about what goes along with the row (e.g. "3 documents
+   *  will be deleted"), fetched when the confirmation opens. Undefined = nothing to add. */
+  deleteConfirmMessage?: (row: T) => Promise<string | undefined>;
   /** On wide screens, show "Edit" / "Delete" as labelled buttons rather than bare icons. */
   labeledActions?: boolean;
   /** Fetches the full record when the edit form opens, for image fields the list may not carry
@@ -157,6 +145,7 @@ export default function EntityCrudPage<T extends { id: number }>({
   confirmMessage,
   validate,
   deleteConfirmText,
+  deleteConfirmMessage,
   labeledActions = false,
   loadRow,
 }: Props<T>) {
@@ -194,6 +183,23 @@ export default function EntityCrudPage<T extends { id: number }>({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [snackbar, setSnackbar] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [deleteExtra, setDeleteExtra] = useState<string | undefined>(undefined);
+  const [deleteExtraLoading, setDeleteExtraLoading] = useState(false);
+
+  async function askDelete(row: T) {
+    setPendingDeleteId(row.id);
+    setDeleteExtra(undefined);
+    if (!deleteConfirmMessage) return;
+    // The delete button waits for this line: confirming before it arrives would skip the warning.
+    setDeleteExtraLoading(true);
+    try {
+      setDeleteExtra(await deleteConfirmMessage(row));
+    } catch {
+      setDeleteExtra(undefined);
+    } finally {
+      setDeleteExtraLoading(false);
+    }
+  }
   // Image fields the user picked or removed in this form. Only those go into an update: the list may
   // come without photos, and sending the untouched value would write `photo: null` over a real photo.
   const [touchedImages, setTouchedImages] = useState<Set<string>>(() => new Set());
@@ -537,7 +543,7 @@ export default function EntityCrudPage<T extends { id: number }>({
                             color="error"
                             startIcon={<DeleteIcon />}
                             sx={{ flex: 1, minHeight: 44, fontSize: 15, "& .MuiButton-startIcon > svg": { fontSize: 24 } }}
-                            onClick={(e) => { e.stopPropagation(); setPendingDeleteId(row.id); }}
+                            onClick={(e) => { e.stopPropagation(); void askDelete(row); }}
                           >
                             {t("common.remove")}
                           </Button>
@@ -603,7 +609,7 @@ export default function EntityCrudPage<T extends { id: number }>({
                               color="error"
                               startIcon={<DeleteIcon />}
                               sx={{ minHeight: 40 }}
-                              onClick={(e) => { e.stopPropagation(); setPendingDeleteId(row.id); }}
+                              onClick={(e) => { e.stopPropagation(); void askDelete(row); }}
                             >
                               {t("common.remove")}
                             </Button>
@@ -623,7 +629,7 @@ export default function EntityCrudPage<T extends { id: number }>({
                               size="small"
                               aria-label={t("common.remove")}
                               title={t("common.remove")}
-                              onClick={(e) => { e.stopPropagation(); setPendingDeleteId(row.id); }}
+                              onClick={(e) => { e.stopPropagation(); void askDelete(row); }}
                             >
                               <DeleteIcon fontSize="small" />
                             </IconButton>
@@ -768,12 +774,17 @@ export default function EntityCrudPage<T extends { id: number }>({
 
       <Dialog open={pendingDeleteId !== null} onClose={() => setPendingDeleteId(null)} maxWidth="xs" fullWidth>
         <DialogTitle>{deleteConfirmText ?? t("common.confirm_delete")}</DialogTitle>
+        {deleteExtra && (
+          <DialogContent>
+            <Typography>{deleteExtra}</Typography>
+          </DialogContent>
+        )}
         <DialogActions>
           <Button onClick={() => setPendingDeleteId(null)}>{t("common.cancel")}</Button>
           <Button
             color="error"
             variant="contained"
-            disabled={deleteMutation.isPending}
+            disabled={deleteMutation.isPending || deleteExtraLoading}
             onClick={() => pendingDeleteId !== null && deleteMutation.mutate(pendingDeleteId)}
           >
             {t("common.remove")}

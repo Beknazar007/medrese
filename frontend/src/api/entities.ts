@@ -1,6 +1,13 @@
 import { api } from "./client";
 import type {
+  DocumentItem,
+  DocumentOwnerKind,
+  DocumentType,
   Excuse,
+  FileUrl,
+  OwnerDocuments,
+  StudentRecordCounts,
+  TeacherRecordCounts,
   AttendanceStatus,
   Department,
   Group,
@@ -114,6 +121,8 @@ export const teachersApi = {
   remove: async (id: number): Promise<void> => {
     await api.delete(`/teachers/${id}`);
   },
+  recordCounts: async (id: number): Promise<TeacherRecordCounts> =>
+    (await api.get<TeacherRecordCounts>(`/teachers/${id}/record-counts`)).data,
 };
 
 export const dashboardApi = {
@@ -155,8 +164,8 @@ export const studentsApi = {
   get: async (id: number): Promise<Student> => (await api.get<Student>(`/students/${id}`)).data,
   history: async (id: number): Promise<StudentHistoryRow[]> =>
     (await api.get<StudentHistoryRow[]>(`/students/${id}/history`)).data,
-  recordCounts: async (id: number): Promise<{ attendance: number; grades: number; notes: number; hifz: number }> =>
-    (await api.get(`/students/${id}/record-counts`)).data,
+  recordCounts: async (id: number): Promise<StudentRecordCounts> =>
+    (await api.get<StudentRecordCounts>(`/students/${id}/record-counts`)).data,
   forceRemove: async (id: number): Promise<void> => {
     await api.delete(`/students/${id}`, { params: { force: true } });
   },
@@ -277,4 +286,43 @@ export const notesApi = {
   remove: async (noteId: number): Promise<void> => {
     await api.delete(`/notes/${noteId}`);
   },
+};
+
+const ownerPath = (ownerKind: DocumentOwnerKind, ownerId: number) =>
+  `/${ownerKind === "STUDENT" ? "students" : "teachers"}/${ownerId}/documents`;
+
+export const documentTypesApi = {
+  list: async (ownerKind: DocumentOwnerKind, includeArchived = false): Promise<DocumentType[]> =>
+    (await api.get<DocumentType[]>("/document-types", { params: { owner_kind: ownerKind, include_archived: includeArchived } }))
+      .data,
+};
+
+export const documentsApi = {
+  listFor: async (ownerKind: DocumentOwnerKind, ownerId: number): Promise<OwnerDocuments> =>
+    (await api.get<OwnerDocuments>(ownerPath(ownerKind, ownerId))).data,
+  upload: async (
+    ownerKind: DocumentOwnerKind,
+    ownerId: number,
+    formData: FormData,
+    onProgress?: (percent: number) => void,
+    signal?: AbortSignal,
+  ): Promise<DocumentItem> =>
+    (
+      await api.post<DocumentItem>(ownerPath(ownerKind, ownerId), formData, {
+        signal,
+        // Uploads from a phone on mobile data can take a while; no axios timeout on purpose.
+        onUploadProgress: (event) => {
+          if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
+        },
+      })
+    ).data,
+  update: async (
+    id: number,
+    payload: { document_type_id?: number; valid_until?: string | null; comment?: string | null },
+  ): Promise<DocumentItem> => (await api.patch<DocumentItem>(`/documents/${id}`, payload)).data,
+  remove: async (id: number): Promise<void> => {
+    await api.delete(`/documents/${id}`);
+  },
+  fileUrl: async (documentId: number, fileId: number, download = false): Promise<FileUrl> =>
+    (await api.get<FileUrl>(`/documents/${documentId}/files/${fileId}/url`, { params: { download } })).data,
 };
