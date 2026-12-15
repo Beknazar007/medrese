@@ -7,8 +7,10 @@ import {
   CERTIFICATE,
   EXCUSE_TYPE,
   MED_086,
+  MILITARY,
   OTHER,
   PASSPORT,
+  RESIDENCE,
   STUDENT_EXPIRED,
   STUDENT_EXPIRING,
   STUDENT_OPTIONAL,
@@ -17,9 +19,14 @@ import {
   TEACHER_NO_DOCS,
   TEACHER_OPTIONAL,
   TEACHER_REQUIRED,
+  actionsButton,
+  actionsMenu,
   buttonHeights,
+  menuSettled,
   chooseType,
+  documentAction,
   documentBox,
+  documentRows,
   escapeRe,
   expectNoScrollX,
   isoFromToday,
@@ -41,11 +48,13 @@ import {
   saveButton,
   shown,
   todayShown,
+  tapRow,
   track,
   typeSelect,
   uniq,
   uploadDocument,
   uploadForm,
+  uploadedOn,
   validUntilField,
 } from "./stand";
 
@@ -120,15 +129,28 @@ test.describe(`documents — ${ROLE}`, () => {
     await expect(teacherCard.getByText(tr("documents.empty"), { exact: true })).toBeVisible();
   });
 
-  test("AC-17: документ в карточке — по типу, «Качанга чейин жарактуу», эскертүү, кто и когда загрузил, беттер, метки «бүтүп баратат» и «өттү»", async ({ page }) => {
+  test("AC-17: документ в карточке — строка по типу, «Качанга чейин жарактуу», беттер, дата загрузки, метки «бүтүп баратат» и «өттү»; эскертүү и кто загрузил — в просмотре и в «Түзөтүү»", async ({ page }) => {
     // Seed: a passport that runs out in 10 days (threshold 30) → «Мөөнөтү бүтүп баратат».
     let dialog = await openStudentCard(page, STUDENT_EXPIRING, { documents: true });
-    await expect(dialog.getByRole("heading", { name: PASSPORT, exact: true })).toBeVisible();
-    const passport = documentBox(dialog, `${tr("documents.valid_until")}: ${shown(isoFromToday(10))}`);
-    await expect(passport).toBeVisible();
+    const passport = documentBox(dialog, PASSPORT);
+    await expect(passport).toHaveCount(1);
+    await expect(passport).toContainText(`${tr("documents.valid_until")}: ${shown(isoFromToday(10))}`);
     await expect(passport.getByText(tr("documents.status_expiring"), { exact: true })).toBeVisible();
     await expect(passport.getByText(tr("documents.pages").replace("{{count}}", "1"), { exact: true })).toBeVisible();
-    await expect(passport).toContainText(tr("documents.uploaded_by").replace("{{user}}", "rector").replace("{{date}}", todayShown()));
+    await expect(passport.getByText(uploadedOn(todayShown()), { exact: true })).toBeVisible();
+    // Who uploaded it is not in the row (17a) but in the viewer the row opens and in «Түзөтүү».
+    const uploadedBy = tr("documents.uploaded_by").replace("{{user}}", "rector").replace("{{date}}", todayShown());
+    await expect(passport).not.toContainText(uploadedBy);
+    await tapRow(passport);
+    const viewer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: `${STUDENT_EXPIRING} — ${PASSPORT}` }) });
+    await expect(viewer.getByText(uploadedBy, { exact: true })).toBeVisible();
+    await viewer.getByRole("button", { name: tr("common.close"), exact: true }).click();
+    await expect(viewer).toHaveCount(0);
+    await documentAction(passport, "edit");
+    const form = uploadForm(page);
+    await expect(form.getByText(uploadedBy, { exact: true })).toBeVisible();
+    await form.getByRole("button", { name: tr("common.cancel"), exact: true }).click();
+    await expect(form).toHaveCount(0);
     // The passport is on file, the other four required types are not.
     await expect(missingRows(dialog)).toHaveCount(4);
     await expect(missingRows(dialog).filter({ hasText: PASSPORT })).toHaveCount(0);
@@ -137,6 +159,7 @@ test.describe(`documents — ${ROLE}`, () => {
     // Seed: only an expired 086 → «Мөөнөтү өттү» on the document and 086 still among the missing.
     dialog = await openStudentCard(page, STUDENT_EXPIRED, { documents: true });
     const med = documentBox(dialog, `${tr("documents.valid_until")}: ${shown(isoFromToday(-5))}`);
+    await expect(med).toContainText(MED_086);
     await expect(med.getByText(tr("documents.status_expired"), { exact: true })).toBeVisible();
     await expect(missingRows(dialog)).toHaveCount(5);
     const medMissing = missingRows(dialog).filter({ hasText: MED_086 });
@@ -144,14 +167,15 @@ test.describe(`documents — ${ROLE}`, () => {
     await expect(medMissing.getByText(tr("documents.status_expired"), { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // A comment and two documents of one type: one heading, both boxes under it.
+    // A comment and two documents of one type: two rows of that type, next to each other.
     const student = await makeStudent(page.request, GROUP);
     try {
       const comment = `Эки беттүү көчүрмө ${uniq()}`;
       const before = Date.now();
+      await uploadDocument(page.request, student, PASSPORT, { validUntil: isoFromToday(400) });
       const uploaded = await uploadDocument(page.request, student, APPLICATION, { comment, files: [png("a.png"), png("b.png")] });
       await uploadDocument(page.request, student, APPLICATION);
-      // «Жүктөгөн: … ДД.ММ.ГГГГ» is the right day only if the time comes with its zone: without one the
+      // «Жүктөлгөн: ДД.ММ.ГГГГ» is the right day only if the time comes with its zone: without one the
       // browser reads UTC as Bishkek time and from 00:00 to 06:00 shows yesterday. Checked here at any hour,
       // not only at night.
       for (const at of [uploaded.created_at, uploaded.updated_at]) {
@@ -159,12 +183,32 @@ test.describe(`documents — ${ROLE}`, () => {
         expect(Math.abs(Date.parse(at) - before), `${at} is the upload moment`).toBeLessThan(10 * 60_000);
       }
       dialog = await openStudentCard(page, student.fullName, { documents: true });
-      await expect(dialog.getByRole("heading", { name: APPLICATION, exact: true })).toHaveCount(1);
+      await expect(documentRows(dialog)).toHaveCount(3);
+      const titles = await documentRows(dialog).evaluateAll((rows) => rows.map((r) => r.textContent ?? ""));
+      const ofApplication = titles.map((text, i) => (text.startsWith(APPLICATION) ? i : -1)).filter((i) => i >= 0);
+      expect(ofApplication, "both «Директорго арыз» rows, one under the other").toHaveLength(2);
+      expect(ofApplication[1] - ofApplication[0]).toBe(1);
+
       const withComment = documentBox(dialog, comment);
-      await expect(withComment).toContainText(`${tr("documents.comment")}: ${comment}`);
       await expect(withComment.getByText(tr("documents.pages").replace("{{count}}", "2"), { exact: true })).toBeVisible();
-      await expect(dialog.getByRole("button", { name: tr("documents.open"), exact: true })).toHaveCount(2);
-      await expect(missingRows(dialog)).toHaveCount(4);
+      await expect(withComment.getByText(uploadedOn(todayShown()), { exact: true })).toBeVisible();
+      // In the row the comment is cut to one line; in full — in the viewer.
+      const commentLine = withComment.getByText(comment, { exact: true });
+      await expect(commentLine).toBeVisible();
+      await expect(commentLine).toHaveCSS("white-space", "nowrap");
+      await expect(commentLine).toHaveCSS("text-overflow", "ellipsis");
+      await tapRow(withComment);
+      const commentViewer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: `${student.fullName} — ${APPLICATION}` }) });
+      await expect(commentViewer.getByText(`${tr("documents.comment")}: ${comment}`, { exact: true })).toBeVisible();
+      await commentViewer.getByRole("button", { name: tr("common.close"), exact: true }).click();
+      await expect(commentViewer).toHaveCount(0);
+
+      // One «⋮» per row, and no row-level buttons for the actions any more.
+      await expect(dialog.getByRole("button", { name: tr("common.actions"), exact: true })).toHaveCount(3);
+      for (const k of ["open", "download", "edit", "delete"]) {
+        await expect(dialog.getByRole("button", { name: tr(`documents.${k}`), exact: true })).toHaveCount(0);
+      }
+      await expect(missingRows(dialog)).toHaveCount(3);
       await expect(dialog.getByText(tr("documents.empty"), { exact: true })).toHaveCount(0);
     } finally {
       await student.cleanup();
@@ -207,7 +251,7 @@ test.describe(`documents — ${ROLE}`, () => {
       await saveButton(form).click();
       await expect(form).toHaveCount(0);
       expect(uploads).toHaveLength(1);
-      await expect(dialog.getByRole("heading", { name: APPLICATION, exact: true })).toBeVisible();
+      await expect(documentBox(dialog, APPLICATION)).toHaveCount(1);
 
       // A teacher's card offers the teacher types.
       await page.keyboard.press("Escape");
@@ -368,8 +412,8 @@ test.describe(`documents — ${ROLE}`, () => {
     const diploma = documentBox(dialog, "Диплом же билими тууралуу документ");
     await expect(diploma).toBeVisible();
 
-    // Two picture pages: the viewer inside the app, page by page.
-    await diploma.getByRole("button", { name: tr("documents.open"), exact: true }).click();
+    // Two picture pages: a tap on the row opens the viewer inside the app, page by page.
+    await tapRow(diploma);
     const viewer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: `${TEACHER_COMPLETE} — Диплом же билими тууралуу документ` }) });
     await expect(viewer).toBeVisible();
     await expect(viewer.getByText("1 / 2", { exact: true })).toBeVisible();
@@ -390,17 +434,23 @@ test.describe(`documents — ${ROLE}`, () => {
     await viewer.getByRole("button", { name: tr("common.close"), exact: true }).click();
     await expect(viewer).toHaveCount(0);
 
-    // From the card: one file per page, named so the Downloads folder says what it is.
+    // «Ачуу» in the «⋮» menu opens the same viewer.
+    await documentAction(diploma, "open");
+    await expect(viewer.getByText("1 / 2", { exact: true })).toBeVisible();
+    await viewer.getByRole("button", { name: tr("common.close"), exact: true }).click();
+    await expect(viewer).toHaveCount(0);
+
+    // «Жүктөп алуу» in the menu: one file per page, named so the Downloads folder says what it is.
     const names: string[] = [];
     page.on("download", (d) => names.push(d.suggestedFilename()));
-    await diploma.getByRole("button", { name: tr("documents.download"), exact: true }).click();
+    await documentAction(diploma, "download");
     await expect.poll(() => names.length).toBe(2);
     expect(names.sort()).toEqual([
       `${TEACHER_COMPLETE} — Диплом же билими тууралуу документ (1).png`,
       `${TEACHER_COMPLETE} — Диплом же билими тууралуу документ (2).png`,
     ]);
     const contract = page.waitForEvent("download");
-    await documentBox(dialog, "Эмгек келишими").getByRole("button", { name: tr("documents.download"), exact: true }).click();
+    await documentAction(documentBox(dialog, "Эмгек келишими"), "download");
     expect((await contract).suggestedFilename()).toBe(`${TEACHER_COMPLETE} — Эмгек келишими.png`);
     await page.keyboard.press("Escape");
 
@@ -410,8 +460,9 @@ test.describe(`documents — ${ROLE}`, () => {
       await uploadDocument(page.request, student, APPLICATION, { files: [pdf()] });
       const studentCard = await openStudentCard(page, student.fullName, { documents: true });
       const fileResponse = context.waitForEvent("response", (r) => /\/documents\/local-files\//.test(r.url()));
+      // From the «⋮» menu: the tab must still open inside the tap (iOS Safari blocks it otherwise).
       const popup = page.waitForEvent("popup");
-      await studentCard.getByRole("button", { name: tr("documents.open"), exact: true }).click();
+      await documentAction(documentBox(studentCard, APPLICATION), "open");
       await popup;
       const response = await fileResponse;
       expect(response.status()).toBe(200);
@@ -419,6 +470,12 @@ test.describe(`documents — ${ROLE}`, () => {
       expect(response.headers()["content-disposition"]).toMatch(/^inline/);
       // No viewer dialog for a single PDF: it went to the tab.
       await expect(page.getByRole("button", { name: tr("documents.next"), exact: true })).toHaveCount(0);
+      // A tap on the row does the same.
+      const again = context.waitForEvent("response", (r) => /\/documents\/local-files\//.test(r.url()));
+      const secondPopup = page.waitForEvent("popup");
+      await tapRow(documentBox(studentCard, APPLICATION));
+      await secondPopup;
+      expect((await again).headers()["content-type"]).toContain("application/pdf");
     } finally {
       await student.cleanup();
     }
@@ -431,15 +488,14 @@ test.describe(`documents — ${ROLE}`, () => {
       await uploadDocument(page.request, student, APPLICATION, { comment });
       const dialog = await openStudentCard(page, student.fullName, { documents: true });
       const box = documentBox(dialog, comment);
-      const deleteButton = box.getByRole("button", { name: tr("documents.delete"), exact: true });
 
-      await deleteButton.click();
+      await documentAction(box, "delete");
       let ask = question(page);
       await expect(ask.getByText(tr("documents.delete_confirm"), { exact: true })).toBeVisible();
       await ask.getByRole("button", { name: tr("common.cancel"), exact: true }).click();
       await expect(box).toBeVisible();
 
-      await deleteButton.click();
+      await documentAction(box, "delete");
       ask = question(page);
       await ask.getByRole("button", { name: tr("documents.delete"), exact: true }).click();
       await expect(documentBox(dialog, comment)).toHaveCount(0);
@@ -459,9 +515,10 @@ test.describe(`documents — ${ROLE}`, () => {
         files: [png("a.png"), png("b.png")],
       });
       const dialog = await openStudentCard(page, student.fullName, { documents: true });
-      await dialog.getByRole("button", { name: tr("documents.edit"), exact: true }).click();
+      await documentAction(documentBox(dialog, PASSPORT), "edit");
       const form = uploadForm(page);
       await expect(form.getByRole("heading", { name: tr("documents.edit_title"), exact: true })).toBeVisible();
+      await expect(form.getByText(tr("documents.uploaded_by").replace("{{user}}", "rector").replace("{{date}}", todayShown()), { exact: true })).toBeVisible();
       await expect(typeSelect(form)).toHaveText(PASSPORT);
       await expect(validUntilField(form)).toHaveValue(isoFromToday(100));
       // Files are not replaced: no picking buttons, no pages.
@@ -475,9 +532,10 @@ test.describe(`documents — ${ROLE}`, () => {
       await saveButton(form).click();
       await expect(form).toHaveCount(0);
 
-      await expect(dialog.getByRole("heading", { name: MED_086, exact: true })).toBeVisible();
-      await expect(dialog.getByRole("heading", { name: PASSPORT, exact: true })).toHaveCount(0);
+      await expect(documentBox(dialog, MED_086)).toHaveCount(1);
+      await expect(documentBox(dialog, PASSPORT)).toHaveCount(0);
       const box = documentBox(dialog, comment);
+      await expect(box).toContainText(MED_086);
       await expect(box).toContainText(`${tr("documents.valid_until")}: ${shown(isoFromToday(200))}`);
       await expect(box.getByText(tr("documents.pages").replace("{{count}}", "2"), { exact: true })).toBeVisible();
       const [after] = (await listDocuments(page.request, student)).documents;
@@ -524,10 +582,40 @@ test.describe(`documents — ${ROLE}`, () => {
     }
   });
 
-  test.describe("телефон", () => {
-    test.skip(({ isMobile }) => !isMobile, "критерии 7 и 50 — про телефон (390 px, выход на том же телефоне)");
+  test("AC-17a: на компьютере «⋮» открывает меню у кнопки — подписанные пункты не ниже 48 px, «Өчүрүү» красный", async ({ page, isMobile }) => {
+    test.skip(isMobile, "на телефоне — нижняя панель (тест AC-17a в «телефон»)");
+    const student = await makeStudent(page.request, GROUP);
+    try {
+      await uploadDocument(page.request, student, APPLICATION);
+      const dialog = await openStudentCard(page, student.fullName, { documents: true });
+      const more = actionsButton(documentBox(dialog, APPLICATION));
+      const moreBox = (await more.boundingBox())!;
+      expect(Math.min(moreBox.width, moreBox.height), "«⋮» tap area").toBeGreaterThanOrEqual(48);
+      await more.click();
+      const menu = actionsMenu(page);
+      await menuSettled(menu);
+      await expect(menu.getByRole("menuitem")).toHaveText(["open", "download", "edit", "delete"].map((k) => tr(`documents.${k}`)));
+      // A menu next to the button, not a sheet across the screen.
+      const box = (await menu.boundingBox())!;
+      expect(box.width).toBeLessThan(page.viewportSize()!.width / 2);
+      expect(Math.abs(box.x + box.width - (moreBox.x + moreBox.width))).toBeLessThan(40);
+      for (const item of await menu.getByRole("menuitem").all()) {
+        expect(Math.round((await item.boundingBox())!.height)).toBeGreaterThanOrEqual(48);
+      }
+      const red = await menu.getByRole("menuitem", { name: tr("documents.delete"), exact: true }).evaluate((el) => getComputedStyle(el).color);
+      const [r, g, b] = red.match(/\d+/g)!.map(Number);
+      expect(r, `«Өчүрүү» is red: ${red}`).toBeGreaterThan(Math.max(g, b) + 60);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    } finally {
+      await student.cleanup();
+    }
+  });
 
-    test("AC-50: кнопки изменения и удаления в карточке, форме и подтверждении удаления подписаны и не ниже 48 px на ширине 390 px", async ({ page }) => {
+  test.describe("телефон", () => {
+    test.skip(({ isMobile }) => !isMobile, "критерии 7, 17a и 50 — про телефон (390 px, выход на том же телефоне)");
+
+    test("AC-50: «⋮» документа и его пункты, кнопки формы и подтверждения удаления подписаны и не ниже 48 px на ширине 390 px", async ({ page }) => {
       const student = await makeStudent(page.request, GROUP);
       try {
         await uploadDocument(page.request, student, APPLICATION, { files: [png("a.png"), png("b.png")] });
@@ -541,7 +629,27 @@ test.describe(`documents — ${ROLE}`, () => {
           }
         };
         const dialog = await openStudentCard(page, student.fullName, { documents: true });
-        await check("card", dialog, ["add", "open", "download", "edit", "delete"].map((k) => tr(`documents.${k}`)));
+        await check("card", dialog, [tr("documents.add")]);
+
+        // «⋮»: a labelled button with a tap area of at least 48 × 48.
+        const row = documentBox(dialog, APPLICATION);
+        const more = actionsButton(row);
+        await expect(more).toBeVisible();
+        const moreBox = (await more.boundingBox())!;
+        if (moreBox.width < 48 || moreBox.height < 48) low.push(`card: «⋮» ${Math.round(moreBox.width)}×${Math.round(moreBox.height)} px`);
+
+        // Its four items: labelled, each at least 48 px high.
+        await more.click();
+        const menu = actionsMenu(page);
+        await menuSettled(menu);
+        const items = ["open", "download", "edit", "delete"].map((k) => tr(`documents.${k}`));
+        await expect(menu.getByRole("menuitem")).toHaveText(items);
+        for (const name of items) {
+          const h = Math.round((await menu.getByRole("menuitem", { name, exact: true }).boundingBox())!.height);
+          if (h < 48) low.push(`menu: «${name}» ${h} px`);
+        }
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
 
         const form = await openForm(dialog);
         await pickFiles(form, "choose_file", [png()]);
@@ -549,15 +657,90 @@ test.describe(`documents — ${ROLE}`, () => {
         await form.getByRole("button", { name: tr("common.cancel"), exact: true }).click();
         await expect(form).toHaveCount(0);
 
-        await dialog.getByRole("button", { name: tr("documents.edit"), exact: true }).click();
+        await documentAction(row, "edit");
         const edit = uploadForm(page);
         await check("edit form", edit, [tr("common.save")]);
         await edit.getByRole("button", { name: tr("common.cancel"), exact: true }).click();
         await expect(edit).toHaveCount(0);
 
-        await dialog.getByRole("button", { name: tr("documents.delete"), exact: true }).click();
+        await documentAction(row, "delete");
         await check("delete question", question(page), [tr("documents.delete")]);
         expect(low, "buttons lower than 48 px").toEqual([]);
+      } finally {
+        await student.cleanup();
+      }
+    });
+
+    test("AC-17a: 6 документов студента на 390 px — по одной строке, все на одном экране вместе со строками «Жок»; «⋮» — нижняя панель", async ({ page }) => {
+      const student = await makeStudent(page.request, GROUP);
+      try {
+        // A usual admission set: two marks, a comment, the long military type, «Башка» with a comment.
+        const otherComment = `Мурунку медреседен мүнөздөмө ${uniq()}`;
+        await uploadDocument(page.request, student, APPLICATION);
+        await uploadDocument(page.request, student, PASSPORT, { validUntil: isoFromToday(10), files: [png("a.png"), png("b.png")] });
+        await uploadDocument(page.request, student, CERTIFICATE, { comment: "9-класстын күбөлүгү" });
+        await uploadDocument(page.request, student, MED_086, { validUntil: isoFromToday(-5) });
+        await uploadDocument(page.request, student, MILITARY);
+        await uploadDocument(page.request, student, OTHER, { comment: otherComment, files: [png("1.png"), png("2.png"), png("3.png")] });
+
+        await page.setViewportSize({ width: 390, height: page.viewportSize()!.height });
+        const dialog = await openStudentCard(page, student.fullName, { documents: true });
+        const rows = documentRows(dialog);
+        await expect(rows).toHaveCount(6);
+        // «Жашаган жерден маалымкат» is missing, and 086 is only on file expired.
+        await expect(missingRows(dialog)).toHaveCount(2);
+        await expect(missingRows(dialog).filter({ hasText: RESIDENCE })).toHaveCount(1);
+        await expect(missingRows(dialog).filter({ hasText: MED_086 })).toHaveCount(1);
+        await expectNoScrollX(page, dialog);
+
+        // Nothing scrolls: the tab's content fits its box and the last row ends above the bottom bar.
+        const content = dialog.locator(".MuiDialogContent-root");
+        const overflow = await content.evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(overflow, "the documents tab scrolls").toBeLessThanOrEqual(0);
+        const last = (await rows.last().boundingBox())!;
+        const contentBox = (await content.boundingBox())!;
+        const viewport = page.viewportSize()!;
+        expect(last.y + last.height, "the last document is above the bottom of the tab").toBeLessThanOrEqual(contentBox.y + contentBox.height);
+        expect(last.y + last.height, "the last document is on the screen").toBeLessThanOrEqual(viewport.height);
+        await test.info().attach("documents-17a-390", { body: await page.screenshot(), contentType: "image/png" });
+
+        // A row: the title, facts below, the mark on the right, one «⋮»; no row of buttons.
+        const passport = documentBox(dialog, PASSPORT);
+        await expect(passport).toContainText(`${tr("documents.valid_until")}: ${shown(isoFromToday(10))}`);
+        await expect(passport).toContainText(tr("documents.pages").replace("{{count}}", "2"));
+        await expect(passport).toContainText(uploadedOn(todayShown()));
+        const mark = (await passport.getByText(tr("documents.status_expiring"), { exact: true }).boundingBox())!;
+        const title = (await passport.getByText(PASSPORT, { exact: true }).boundingBox())!;
+        expect(mark.x, "the mark is right of the title").toBeGreaterThan(title.x + title.width - 1);
+        for (let i = 0; i < 6; i++) {
+          await expect(actionsButton(rows.nth(i))).toHaveCount(1);
+          await expect(rows.nth(i).getByRole("button")).toHaveCount(2); // the row itself and «⋮»
+        }
+        // «Башка» is titled by its comment.
+        const other = documentBox(dialog, otherComment);
+        await expect(other).toHaveCount(1);
+        await expect(other.getByText(OTHER, { exact: true })).toHaveCount(0);
+
+        // «⋮» on a phone: a sheet at the bottom of the screen, as wide as the screen, «Өчүрүү» in red.
+        await actionsButton(passport).click();
+        const menu = actionsMenu(page);
+        await menuSettled(menu);
+        const sheet = (await menu.boundingBox())!;
+        expect(Math.round(sheet.y + sheet.height)).toBeGreaterThan(viewport.height - 80);
+        expect(sheet.width).toBeGreaterThan(viewport.width - 2);
+        // On top of the card, not hidden under it: what is drawn at the sheet's middle belongs to the sheet.
+        const onTop = await menu.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        });
+        expect(onTop, "the sheet is above the card dialog").toBe(true);
+        const red = await menu.getByRole("menuitem", { name: tr("documents.delete"), exact: true }).evaluate((el) => getComputedStyle(el).color);
+        const plain = await menu.getByRole("menuitem", { name: tr("documents.edit"), exact: true }).evaluate((el) => getComputedStyle(el).color);
+        const [r, g, b] = red.match(/\d+/g)!.map(Number);
+        expect(red).not.toBe(plain);
+        expect(r, `«Өчүрүү» is red: ${red}`).toBeGreaterThan(Math.max(g, b) + 60);
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
       } finally {
         await student.cleanup();
       }
@@ -570,7 +753,7 @@ test.describe(`documents — ${ROLE}`, () => {
       try {
         const doc = await uploadDocument(page.request, student, APPLICATION);
         const dialog = await openStudentCard(page, student.fullName, { documents: true });
-        await dialog.getByRole("button", { name: tr("documents.open"), exact: true }).click();
+        await tapRow(documentBox(dialog, APPLICATION));
         const picture = page.getByRole("img", { name: tr("documents.page_n").replace("{{n}}", "1") });
         await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
         const link = (await picture.getAttribute("src"))!;

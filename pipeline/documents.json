@@ -1,9 +1,9 @@
 {
   "feature": "documents",
   "title": "Документы учеников и учителей",
-  "branch": "feature/documents",
-  "next": "publisher",
-  "waiting_for": "tag_confirm",
+  "branch": "feature/documents-compact",
+  "next": "reviewer",
+  "waiting_for": null,
   "review_iteration": 3,
   "verify_attempt": {
     "developer": 0,
@@ -27,9 +27,14 @@
     "scenario": null,
     "videos": null,
     "verify": "reviews/documents.verify.md",
-    "code_branch": "feature/documents",
+    "code_branch": "feature/documents-compact",
     "changelog": "CHANGELOG.md",
-    "release_branch": "release/v1.3.0"
+    "release_branch": "release/v1.3.0",
+    "screenshots_17a": [
+      "C:/Users/Beknazar/AppData/Local/Temp/claude/aaab854994beaccc/68d60897-e926-493d-ac39-fc26f90491ff/scratchpad/documents-before-pixel7.png",
+      "C:/Users/Beknazar/AppData/Local/Temp/claude/aaab854994beaccc/68d60897-e926-493d-ac39-fc26f90491ff/scratchpad/documents-after-pixel7.png",
+      "C:/Users/Beknazar/AppData/Local/Temp/claude/aaab854994beaccc/68d60897-e926-493d-ac39-fc26f90491ff/scratchpad/documents-after-menu-pixel7.png"
+    ]
   },
   "history": [
     {
@@ -175,6 +180,25 @@
       "at": "2026-12-15T17:26+06:00",
       "result": "v1.3.0 (было v1.2.0) — MINOR: новая функция для ректора и декана (вкладка «Документтер» в карточках студента и учителя, шаг 1), обратно совместимо, вход заново не нужен. CHANGELOG [1.3.0]: Важно / Добавлено / Изменено / Исправлено (409 при удалении учителя с назначениями, кнопки 48 px на телефоне) / Безопасность / Для команды (кыргызские тексты вне спеки — черновик) / Миграции (3f7e4666f307 уже применена Render при fd72648, ручных шагов нет; Documents backup выключен — файлы в одном экземпляре). Версия 1.3.0 в frontend/package.json, package-lock.json, backend/pyproject.toml. Ветка release/v1.3.0, не запушена; PR, мерж и тег — главная сессия (человек подтвердил тег в разговоре). Религиозного контента нет",
       "next": "ворота tag_confirm → publisher (режим 2), затем docs"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-15T11:30+06:00",
+      "result": "tag_confirm открыты: человек подтвердил релиз («да конечно»); PR #22 смержен после зелёного CI, тег v1.3.0 на a480be2, deploy.yml успешен, фронтенд с вкладкой «Документтер» на medrese.pages.dev",
+      "next": "publisher (режим 2)"
+    },
+    {
+      "agent": "developer",
+      "at": "2026-12-15T21:56+06:00",
+      "result": "компактный список документов (критерий 17a, изменённый 50; решение человека 15.12.2026) в ветке feature/documents-compact от main a480be2, только фронтенд и e2e, бэкенд не менялся. Одна строка на документ (MUI List): тип (у «Башка» — комментарий), под ним «Качанга чейин жарактуу» · «Беттер» · «Жүктөлгөн: дата», комментарий в одну строку с многоточием, метка статуса справа в строке типа; нажатие = «Ачуу»; «⋮» (aria-label common.actions «Аракеттер») → на телефоне нижняя панель (Drawer, поверх диалога карточки), на компьютере Menu; пункты «Ачуу», «Жүктөп алуу», «Түзөтүү», «Өчүрүү» (error.main) ≥ 48 px. «Кто загрузил» и полный комментарий — в просмотре и в форме «Түзөтүү». Строки «Жок» — компактный список. Новых ключей i18n нет (614×3). e2e обновлены под «⋮», добавлены AC-17a (телефон 390 px: 6 документов и 2 строки «Жок» без прокрутки, нижняя панель поверх карточки, «Өчүрүү» красный) и AC-17a (компьютер: меню у кнопки, пункты ≥ 48 px); AC-50 меряет «⋮» и пункты. pytest 427 passed/2 skipped; lint ок (2 старых предупреждения); build ок; tests/documents на стенде 8851/5251 (dev-compact-docs2.db) 54 passed/0 failed/4 skipped; полный e2e на свежем стенде (dev-compact-full.db, 21:28–21:54 по Бишкеку) 368 passed/0 failed/62 skipped из 430. Отклонение: в плане нет шага для 17a — работа по спеке и поручению; «Башка» узнаётся по имени типа (у типа нет кода). Старый стенд 5175/8765 не трогал. Религиозного контента нет",
+      "next": "verifier (developer, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-15T22:12+06:00",
+      "result": "подтверждено: компактный список (17a, 50). pytest 427/2, lint ок (i18n 614×3), build ок, tests/documents 54/0/4 на своём стенде 8871/5271; desktop AC-17a на d18ad0a падает с 36 px. Поправка к отчёту: строка фактов со сроком на 390 px переносится на 2 строки (в 17a написано «одной строкой»), отклонение не названо, вопрос к формулировке спеки. Замечания: «Башка» по имени (риск в шаге 2, AC-38); у одного PDF нет просмотра, комментарий и «кто загрузил» только в «Түзөтүү» (риск в шаге 3)",
+      "next": "reviewer"
     }
   ]
 }

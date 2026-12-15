@@ -15,6 +15,7 @@ import {
   TEACHER_COMPLETE,
   TEACHER_REQUIRED,
   apiLogin,
+  documentAction,
   documentBox,
   escapeRe,
   expectNoScrollX,
@@ -29,12 +30,14 @@ import {
   question,
   saveButton,
   studentId,
+  tapRow,
   teacherId,
   todayShown,
   typeSelect,
   uniq,
   uploadDocument,
   uploadForm,
+  uploadedOn,
   validUntilField,
 } from "./stand";
 
@@ -67,11 +70,17 @@ test.describe(`documents — ${ROLE}`, () => {
     }
   });
 
-  test("AC-17: у своего студента — документ декана (2 бет, «Жүктөгөн: dean») и 4 строки «Жок»; у студента и учителя без документов — 5 и 3", async ({ page }) => {
+  test("AC-17: у своего студента — документ декана (строка: 2 бет, дата загрузки; в просмотре «Жүктөгөн: dean») и 4 строки «Жок»; у студента и учителя без документов — 5 и 3", async ({ page }) => {
     let dialog = await openStudentCard(page, DEAN_STUDENT_WITH_DOC, { documents: true });
-    await expect(dialog.getByRole("heading", { name: APPLICATION, exact: true })).toBeVisible();
-    const box = documentBox(dialog, tr("documents.pages").replace("{{count}}", "2"));
-    await expect(box).toContainText(tr("documents.uploaded_by").replace("{{user}}", "dean").replace("{{date}}", todayShown()));
+    const box = documentBox(dialog, APPLICATION);
+    await expect(box).toHaveCount(1);
+    await expect(box.getByText(tr("documents.pages").replace("{{count}}", "2"), { exact: true })).toBeVisible();
+    await expect(box.getByText(uploadedOn(todayShown()), { exact: true })).toBeVisible();
+    await tapRow(box);
+    const viewer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: `${DEAN_STUDENT_WITH_DOC} — ${APPLICATION}` }) });
+    await expect(viewer.getByText(tr("documents.uploaded_by").replace("{{user}}", "dean").replace("{{date}}", todayShown()), { exact: true })).toBeVisible();
+    await viewer.getByRole("button", { name: tr("common.close"), exact: true }).click();
+    await expect(viewer).toHaveCount(0);
     await expect(missingRows(dialog)).toHaveCount(4);
     await expect(missingRows(dialog).filter({ hasText: APPLICATION })).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -112,7 +121,14 @@ test.describe(`documents — ${ROLE}`, () => {
       await expect(form).toHaveCount(0);
       expect(posts).toHaveLength(1);
       const box = documentBox(dialog, comment);
-      await expect(box).toContainText(tr("documents.uploaded_by").replace("{{user}}", "dean").replace("{{date}}", todayShown()));
+      await expect(box).toContainText(PASSPORT);
+      await expect(box.getByText(uploadedOn(todayShown()), { exact: true })).toBeVisible();
+      // Who uploaded it — in the edit form.
+      await documentAction(box, "edit");
+      const edit = uploadForm(page);
+      await expect(edit.getByText(tr("documents.uploaded_by").replace("{{user}}", "dean").replace("{{date}}", todayShown()), { exact: true })).toBeVisible();
+      await edit.getByRole("button", { name: tr("common.cancel"), exact: true }).click();
+      await expect(edit).toHaveCount(0);
       await expect(missingRows(dialog).filter({ hasText: PASSPORT })).toHaveCount(0);
     } finally {
       await student.cleanup();
@@ -121,7 +137,7 @@ test.describe(`documents — ${ROLE}`, () => {
 
   test("AC-23: декан открывает двухстраничный документ своего студента со стрелками и скачивает «ФИО — тип (N).png»", async ({ page }) => {
     const dialog = await openStudentCard(page, DEAN_STUDENT_WITH_DOC, { documents: true });
-    await dialog.getByRole("button", { name: tr("documents.open"), exact: true }).click();
+    await documentAction(documentBox(dialog, APPLICATION), "open");
     const viewer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: `${DEAN_STUDENT_WITH_DOC} — ${APPLICATION}` }) });
     await expect(viewer.getByText("1 / 2", { exact: true })).toBeVisible();
     const picture = viewer.getByRole("img", { name: tr("documents.page_n").replace("{{n}}", "1") });
@@ -141,7 +157,7 @@ test.describe(`documents — ${ROLE}`, () => {
       const comment = `Декан өчүрөт ${uniq()}`;
       await uploadDocument(page.request, student, OTHER, { comment, username: "dean" });
       const dialog = await openStudentCard(page, student.fullName, { documents: true });
-      await documentBox(dialog, comment).getByRole("button", { name: tr("documents.delete"), exact: true }).click();
+      await documentAction(documentBox(dialog, comment), "delete");
       const ask = question(page);
       await expect(ask.getByText(tr("documents.delete_confirm"), { exact: true })).toBeVisible();
       await ask.getByRole("button", { name: tr("documents.delete"), exact: true }).click();
@@ -159,7 +175,7 @@ test.describe(`documents — ${ROLE}`, () => {
     try {
       const before = await uploadDocument(page.request, student, PASSPORT, { validUntil: isoFromToday(50), username: "dean" });
       const dialog = await openStudentCard(page, student.fullName, { documents: true });
-      await dialog.getByRole("button", { name: tr("documents.edit"), exact: true }).click();
+      await documentAction(documentBox(dialog, PASSPORT), "edit");
       const form = uploadForm(page);
       await expect(form.getByRole("heading", { name: tr("documents.edit_title"), exact: true })).toBeVisible();
       await expect(form.getByRole("button", { name: tr("documents.choose_file"), exact: true })).toHaveCount(0);

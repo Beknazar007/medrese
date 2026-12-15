@@ -27,6 +27,7 @@ import { MAX_PAGES, prepareFile, type PreparedPage } from "../../lib/documentFil
 import { apiErrorMessage } from "../../lib/errors";
 import { yearsAheadIso } from "../../lib/localDate";
 import { BIG_BUTTON_SX } from "./buttons";
+import { uploadedLine } from "./documentText";
 
 // The same range the server enforces (services/documents.py: check_valid_until).
 const VALID_UNTIL_MIN = "1990-01-01";
@@ -201,6 +202,11 @@ export default function DocumentUploadDialog({
     <Dialog open onClose={uploading ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={isMobile}>
       <DialogTitle>{editing ? t("documents.edit_title") : t("documents.add")}</DialogTitle>
       <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "8px !important" }}>
+        {editing && (
+          <Typography variant="body2" color="text.secondary">
+            {uploadedLine(editing, t)}
+          </Typography>
+        )}
         {editing?.is_system ? (
           <TextField label={t("documents.type")} value={editing.type_name} disabled fullWidth />
         ) : (

@@ -22,6 +22,7 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { apiErrorMessage } from "../../lib/errors";
 import { downloadFiles, openInNewTab } from "../../lib/openDocument";
 import { BIG_BUTTON_SX } from "./buttons";
+import { uploadedLine } from "./documentText";
 
 /** One picture page. Its link is asked for when the page is shown, and once more if the picture failed
  *  to load — a two-minute link may have run out while the viewer stood open. Keyed by file id, so
@@ -104,6 +105,17 @@ export default function DocumentViewerDialog({
         {ownerName} — {document.type_name}
       </DialogTitle>
       <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "stretch" }}>
+        {/* The list row keeps to one line, so the comment in full and who uploaded it are read here (17a). */}
+        <Box>
+          {document.comment && (
+            <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
+              {t("documents.comment")}: {document.comment}
+            </Typography>
+          )}
+          <Typography variant="caption" color="text.secondary">
+            {uploadedLine(document, t)}
+          </Typography>
+        </Box>
         {total > 1 && (
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
             {t("documents.page_of", { n: index + 1, total })}
