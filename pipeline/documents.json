@@ -2,11 +2,11 @@
   "feature": "documents",
   "title": "Документы учеников и учителей",
   "branch": "feature/documents",
-  "next": "verifier",
-  "waiting_for": null,
-  "review_iteration": 2,
+  "next": "release",
+  "waiting_for": "pr_merge",
+  "review_iteration": 3,
   "verify_attempt": {
-    "developer": 1,
+    "developer": 0,
     "qa": 0,
     "video-producer": 0
   },
@@ -135,6 +135,32 @@
       "at": "2026-12-15T01:30+06:00",
       "result": "расхождение 1 verifier (попытка 1) исправлено, коммит eaf5243: schemas/document.py — тип UtcDatetime (AfterValidator) для created_at/updated_at в DocumentOut: наивное значение (SQLite) получает UTC, значение со смещением (Postgres) переводится в UTC; API отдаёт «...Z» (на стенде: \"2026-12-14T19:03:33Z\"). Общего подхода к datetime в других схемах в проекте нет (excuse/note/journal/monitoring — голый datetime), поэтому правка ограничена документами; deleted_at в схемах шага 1 не отдаётся. Тесты: test_documents_upload — POST и GET отдают created_at/updated_at с Z/+00:00; DocumentOut переводит +06:00 и наивное значение в UTC (без правки оба падают). Проверки в окне 00:00–06:00 по Бишкеку: pytest 427 passed/2 skipped (00:55); lint ок (2 старых предупреждения, i18n 614×3), build ок; tests/documents на стенде 8811/5211, dev-utc-docs.db — 52 passed, 0 failed, 2 skipped (00:55–01:00), в т.ч. rector:123 AC-17, dean:70 AC-17, dean:90 AC-18 в обоих проектах; полный e2e на свежем стенде dev-utc-full.db — 366 passed, 0 failed, 60 skipped (01:03–01:27, 24,5 мин). Тесты qa не менялись, фронтенд не менялся. Старый стенд 5175/8765 не трогал. Религиозного контента нет",
       "next": "verifier (developer, попытка 2)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "developer",
+      "at": "2026-12-15T02:05+06:00",
+      "result": "подтверждено (попытка 2: UTC-даты документов eaf5243 + AC-50 9a8f49f): прогоны в окне 00:00–06:00 по Бишкеку — pytest 427 passed/2 skipped; lint ок (2 старых предупреждения), i18n 614×3; build ок; tests/documents 52/0/2 (01:30–01:35), в т.ч. AC-17 rector, AC-17/AC-18 dean в обоих проектах; полный e2e на свежем стенде 366/0/60 (01:35–02:00); API стенда отдаёт created_at с Z; два новых pytest падают на коде до eaf5243; AC-50 на Pixel 7 зелёный. Поправок к отчёту нет. На будущее: другие схемы тоже отдают datetime без зоны на SQLite",
+      "next": "reviewer"
+    },
+    {
+      "agent": "reviewer",
+      "at": "2026-12-15T02:15+06:00",
+      "result": "итерация 3 — ОДОБРЕНО: блокеров и «важно» нет, 3 мелочи. Проверено: 0da01c8 (e2e qa), 9a8f49f (AC-50), eaf5243 (UTC-даты). (1) план §147/§251 про middleware и (2) кыргызские тексты вне спеки перенесены из итерации 2; (3) excuse/note/journal/monitoring на SQLite отдают datetime без зоны (прод Postgres не затронут), это отдельная задача вне PR 1: общий UtcDatetime + pytest. theme.ts меняет только полноэкранные диалоги, а они все fullScreen={isMobile}, так что десктоп не задет; ConfirmContext 48 px только на xs. UtcDatetime верен: created_at/updated_at пишет БД (func.now(), в SQLite — UTC), тип стоит только на выходной DocumentOut. e2e qa: даты из standDates, данные свои с cleanup в finally, без only/waitForTimeout. pytest 427/2, lint ок (i18n 614), build ок. Религиозного контента нет",
+      "next": "qa"
+    },
+    {
+      "agent": "qa",
+      "at": "2026-12-15T02:36+06:00",
+      "result": "повторный прогон шага 1 (PR 1) после 9a8f49f (AC-50) и eaf5243 (UTC-даты), стенд 8821/5221 (Vite вручную с --bypass-lock, затем остановлен), окно 00:00–06:00 по Бишкеку. Дописано (коммит 3784321, только e2e): в rector AC-17 проверка, что created_at/updated_at загрузки приходят с зоной и совпадают с моментом загрузки (±10 мин) — ловит сдвиг даты в любое время суток, не только ночью; тип DocumentOut в stand.ts. tests/documents (qa-rerun-docs.db, 02:04–02:10): 52 passed, 0 failed, 2 skipped (AC-7 и AC-50 только телефон) — AC-50 на Pixel 7 зелёный, AC-17 rector ×2, AC-17/AC-18 dean зелёные в обоих проектах. Полный e2e на свежем стенде (qa-rerun-full.db, 02:10–02:35, 24,6 мин): 366 passed, 0 failed, 60 skipped (426), в т.ч. documents 52/2. Багов нет. Новых критериев нет (спека не менялась). Покрыты e2e: 7, 10, 12, 13, 15–21, 23–25, 27, 49, 50; pytest/CI — не e2e; шаги 2–3 вне PR 1. seed.py не менялся. Старый стенд 5175/8765 не трогал. Религиозного контента нет",
+      "next": "verifier (qa, попытка 1)"
+    },
+    {
+      "agent": "verifier",
+      "mode": "qa",
+      "at": "2026-12-15T03:10+06:00",
+      "result": "подтверждено, всё зелёное (повторный прогон qa после 9a8f49f и eaf5243, коммит 3784321): tests/documents на своём стенде 8841/5241 — 52 passed/0 failed/2 skipped (02:36–02:41); полный e2e на свежем стенде 366/0/60 из 426 (02:43–03:08), без перехода через полночь; новая проверка зоны в AC-17 rector верна: бэкенд до eaf5243 отдаёт created_at без зоны (на нём AC-17 ночью падает раньше, на старой проверке даты в стр. 131); спека не менялась, покрытие прежнее; нет only/fixme/waitForTimeout; изменения только в e2e/; боевых адресов нет. Поправок к отчёту нет",
+      "next": "ворота pr_merge → release"
     }
   ]
 }
