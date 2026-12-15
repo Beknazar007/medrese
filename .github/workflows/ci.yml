@@ -17,8 +17,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request runs only the checks its changed folders can break: a spec or a video script
+  # shouldn't wait 15 minutes for e2e. main, tags and manual runs check everything, because Render
+  # deploys main after this run. A job skipped by `if` counts as passed for branch protection.
+  changes:
+    name: changed folders
+    runs-on: ubuntu-24.04
+    outputs:
+      backend: ${{ steps.f.outputs.backend }}
+      frontend: ${{ steps.f.outputs.frontend }}
+      migrations: ${{ steps.f.outputs.migrations }}
+      e2e: ${{ steps.f.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: f
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            for k in backend frontend migrations e2e; do echo "$k=true" >> "$GITHUB_OUTPUT"; done
+            echo "не PR — проверяется всё"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE" HEAD)
+          echo "$files"
+          has() { if echo "$files" | grep -qE "$1"; then echo true; else echo false; fi; }
+          # Changing CI itself re-runs every check.
+          ci='^\.github/workflows/ci\.yml$'
+          echo "backend=$(has "^backend/|$ci")" >> "$GITHUB_OUTPUT"
+          echo "frontend=$(has "^frontend/|$ci")" >> "$GITHUB_OUTPUT"
+          echo "migrations=$(has "^backend/(alembic/|app/models/|pyproject\.toml|requirements)|$ci")" >> "$GITHUB_OUTPUT"
+          echo "e2e=$(has "^(backend|frontend|e2e)/|$ci")" >> "$GITHUB_OUTPUT"
+
   backend-test:
     name: backend tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -38,6 +75,8 @@ jobs:
 
   backend-test-postgres:
     name: backend tests (Postgres)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     # Same suite as above, on the database production runs: catches what SQLite lets through.
     services:
@@ -72,6 +111,8 @@ jobs:
 
   migrations-postgres:
     name: migrations up/down/up (Postgres)
+    needs: changes
+    if: needs.changes.outputs.migrations == 'true'
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -111,6 +152,8 @@ jobs:
 
   frontend-build:
     name: frontend lint + build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -146,6 +189,8 @@ jobs:
 
   e2e:
     name: e2e (Playwright, local stand)
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
