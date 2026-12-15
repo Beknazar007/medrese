@@ -2,8 +2,8 @@
   "feature": "security",
   "title": "Безопасность входа и резервные копии",
   "branch": "feature/security",
-  "next": "publisher",
-  "waiting_for": "tag_confirm",
+  "next": "docs",
+  "waiting_for": null,
   "review_iteration": 2,
   "verify_attempt": {
     "developer": 0,
@@ -153,6 +153,18 @@
       "at": "2026-12-14T17:25+06:00",
       "result": "v1.2.0 (было v1.1.0) — MINOR: новые возможности для пользователей (пауза входа, «Сеанс завершён» с возвратом на страницу, сообщения об ошибках загрузки, резервные копии), удалённых экранов и адресов нет, миграции 9fb20d5cf6d7 и cff167f82551 применяются сами. Общий релиз maintenance + security: секция в CHANGELOG.md с разделом «Важно для ректора и декана», версия в frontend/package.json, frontend/package-lock.json, backend/pyproject.toml; коммит «Release v1.2.0» в ветке release/v1.2.0 (не запушен). Тег не поставлен — ждёт подтверждения",
       "next": "tag_confirm → publisher (режим 2)"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-16T12:00+06:00",
+      "result": "tag_confirm открыты: тег v1.2.0 стоит, релиз выкачен 14.12.2026",
+      "next": "publisher"
+    },
+    {
+      "agent": "main",
+      "at": "2026-12-16T12:00+06:00",
+      "result": "сверка с фактами: publisher (режим 2) по 1.2.0 — устарели видео change-password, teachers, admin-accounts (переснять); docs/user-guide для 1.2.0 не обновлялся (последняя правка — 1.1.0)",
+      "next": "docs"
     }
   ]
 }

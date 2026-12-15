@@ -2,15 +2,15 @@
   "feature": "documents",
   "title": "Документы учеников и учителей",
   "branch": "feature/documents-compact",
-  "next": "reviewer",
+  "next": "docs",
   "waiting_for": null,
-  "review_iteration": 3,
+  "review_iteration": 0,
   "verify_attempt": {
     "developer": 0,
     "qa": 0,
     "video-producer": 0
   },
-  "version": "1.3.0",
+  "version": "1.3.1",
   "artifacts": {
     "spec": "specs/documents.md",
     "plan": "specs/documents.plan.md",
@@ -199,6 +199,24 @@
       "at": "2026-12-15T22:12+06:00",
       "result": "подтверждено: компактный список (17a, 50). pytest 427/2, lint ок (i18n 614×3), build ок, tests/documents 54/0/4 на своём стенде 8871/5271; desktop AC-17a на d18ad0a падает с 36 px. Поправка к отчёту: строка фактов со сроком на 390 px переносится на 2 строки (в 17a написано «одной строкой»), отклонение не названо, вопрос к формулировке спеки. Замечания: «Башка» по имени (риск в шаге 2, AC-38); у одного PDF нет просмотра, комментарий и «кто загрузил» только в «Түзөтүү» (риск в шаге 3)",
       "next": "reviewer"
+    },
+    {
+      "agent": "human",
+      "at": "2026-12-16T12:00+06:00",
+      "result": "pr_merge открыты: PR #24 (feature/documents-compact) смержен в main по команде человека",
+      "next": "release"
+    },
+    {
+      "agent": "release",
+      "at": "2026-12-16T12:00+06:00",
+      "result": "v1.3.1 (PATCH: компактный список документов, меню «⋮») — CHANGELOG [1.3.1], PR #25, тег v1.3.1, выкачен 15.12.2026",
+      "next": "publisher"
+    },
+    {
+      "agent": "main",
+      "at": "2026-12-16T12:00+06:00",
+      "result": "сверка с фактами: publisher (режим 2) — видео по документам ещё нет, устаревать нечему; docs/user-guide о документах не написан",
+      "next": "docs"
     }
   ]
 }
