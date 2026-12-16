@@ -890,7 +890,9 @@
       "next_week": "Next week",
       "opens_at": "The lesson opens at {{time}}.",
       "close": "Close",
-      "today": "today"
+      "today": "today",
+      "all_groups": "All groups",
+      "slot_empty": "No lessons at this time"
     },
     "hifz": {
       "of": "{{i}} / {{n}}",

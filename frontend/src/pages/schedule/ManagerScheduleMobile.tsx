@@ -14,13 +14,15 @@ import { AddLessonSheet, LessonActionsSheet } from "./ScheduleSheets";
 
 type Mode = "group" | "teacher" | "room";
 
-/** Management timetable on the phone (canvas S1): by group, teacher or room; one day per screen;
- *  an empty period of a group offers «+ Сабак кошуу». The computer keeps the full week grid. */
+/** Management timetable on the phone (canvas S1): all groups, or by group, teacher or room; one day per
+ *  screen; an empty period of one group offers «+ Сабак кошуу». The computer keeps the full week grid. */
 export default function ManagerScheduleMobile() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const mode = (["group", "teacher", "room"].includes(params.get("m") ?? "") ? params.get("m") : "group") as Mode;
-  const targetId = Number(params.get("id")) || null;
+  // «Бардык топтор» is the default in group mode: the head of the madrasa first wants the whole day at a glance.
+  const allGroups = mode === "group" && (params.get("id") ?? "all") === "all";
+  const targetId = allGroups ? null : Number(params.get("id")) || null;
   const today = dayOfWeek();
   const [day, setDay] = useState(today === 7 ? 1 : today);
   const [open, setOpen] = useState<ScheduleEntry | null>(null);
@@ -53,10 +55,10 @@ export default function ManagerScheduleMobile() {
       : mode === "teacher"
         ? (teachers ?? []).map((x) => ({ id: x.id, name: x.full_name }))
         : (rooms ?? []).map((r) => ({ id: r.id, name: r.name }));
-  const effectiveId = targetId ?? options[0]?.id ?? null;
+  const effectiveId = allGroups ? null : targetId ?? options[0]?.id ?? null;
   const match = (e: ScheduleEntry) =>
     mode === "group" ? e.group_id === effectiveId : mode === "teacher" ? e.teacher_id === effectiveId : e.room_id === effectiveId;
-  const mine = entries.filter(match);
+  const mine = allGroups ? entries : entries.filter(match);
   const days = [1, 2, 3, 4, 5, 6, ...(entries.some((e) => e.day_of_week === 7) ? [7] : [])];
 
   const describe = (e: ScheduleEntry) => {
@@ -87,11 +89,16 @@ export default function ManagerScheduleMobile() {
         select
         fullWidth
         label={t(`rd.sch.by_${mode}`)}
-        value={effectiveId ?? ""}
+        value={allGroups ? "all" : effectiveId ?? ""}
         onChange={(e) => setParams({ m: mode, id: String(e.target.value) }, { replace: true })}
         helperText={t("rd.sch.per_week", { n: mine.length })}
         sx={{ mb: 1.5 }}
       >
+        {mode === "group" && (
+          <MenuItem value="all">
+            {t("rd.sch.all_groups")} · {entries.length}
+          </MenuItem>
+        )}
         {options.map((o) => (
           <MenuItem key={o.id} value={o.id}>
             {o.name} · {entries.filter((e) => (mode === "group" ? e.group_id : mode === "teacher" ? e.teacher_id : e.room_id) === o.id).length}
@@ -114,6 +121,38 @@ export default function ManagerScheduleMobile() {
                 </Typography>
               </Box>
             );
+            if (allGroups) {
+              const inSlot = mine
+                .filter((x) => x.day_of_week === day && x.time_slot_id === slot.id)
+                .map((x) => ({ e: x, d: describe(x) }))
+                .sort((a, b) => a.d.group.localeCompare(b.d.group));
+              return (
+                <Paper key={slot.id} variant="outlined" sx={{ display: "flex", gap: 2, p: 1.75, alignItems: "flex-start" }}>
+                  {time}
+                  <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
+                    {inSlot.length === 0 && (
+                      <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
+                        {t("rd.sch.slot_empty")}
+                      </Typography>
+                    )}
+                    {inSlot.map(({ e: x, d }) => (
+                      <ButtonBase
+                        key={x.id}
+                        onClick={() => setOpen(x)}
+                        sx={{ display: "block", textAlign: "left", width: "100%", borderRadius: "10px", px: 1, py: 0.75, mx: -1, "&:hover": { bgcolor: "action.hover" } }}
+                      >
+                        <Typography sx={{ fontWeight: 700 }} noWrap>
+                          {d.group} · {d.subject}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" noWrap>
+                          {d.teacher} · {t("rd.sch.room", { room: d.room })}
+                        </Typography>
+                      </ButtonBase>
+                    ))}
+                  </Box>
+                </Paper>
+              );
+            }
             if (e) {
               const d = describe(e);
               const second = mode === "teacher" ? `${d.group} · ${t("rd.sch.room", { room: d.room })}` : mode === "room" ? `${d.group} · ${d.teacher}` : `${d.teacher} · ${t("rd.sch.room", { room: d.room })}`;
