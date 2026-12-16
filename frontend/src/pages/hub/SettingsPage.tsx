@@ -10,7 +10,7 @@ export default function SettingsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   return (
-    <Box sx={{ maxWidth: 720 }}>
+    <Box sx={{ maxWidth: 720, mx: { xs: "auto", md: 0 } }}>
       <PageHeader title={t("rd.nav.settings")} />
       <MenuList caption={t("rd.more.settings")} rows={settingsRows(user?.role, t)} />
       <MeSection caption={t("rd.more.me")} />

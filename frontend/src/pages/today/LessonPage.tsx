@@ -26,6 +26,7 @@ import { todayIso } from "../../lib/localDate";
 import FinishLessonDialog from "./FinishLessonDialog";
 import StudentSheet from "./StudentSheet";
 import { AttendanceTile, DeskRow } from "./AttendanceTile";
+import { SHORT_SCREEN } from "../../lib/media";
 
 /** Tap order on a tile: Келди → Келген жок → Кечикти → Себеби бар → Келди (canvas T2 step 2). */
 const CYCLE: AttendanceStatus[] = ["PRESENT", "ABSENT", "LATE", "EXCUSED"];
@@ -206,7 +207,7 @@ export default function LessonPage() {
 
   if (openError) {
     return (
-      <Box sx={{ maxWidth: 640 }}>
+      <Box sx={{ maxWidth: 640, mx: { xs: "auto", md: 0 } }}>
         <Typography variant="h5" component="h1" sx={{ mb: 1 }}>
           {title || t("rd.lesson.cant_open")}
         </Typography>
@@ -245,7 +246,7 @@ export default function LessonPage() {
   }
 
   return (
-    <Box sx={{ maxWidth: desk ? 900 : 640 }}>
+    <Box sx={{ maxWidth: desk ? 900 : 640, mx: { xs: "auto", md: 0 } }}>
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h5" component="h1">
@@ -317,6 +318,7 @@ export default function LessonPage() {
         sx={{
           position: "sticky",
           bottom: { xs: "calc(76px + env(safe-area-inset-bottom))", md: 16 },
+          [SHORT_SCREEN]: { position: "static" },
           mt: 2,
           p: 1.5,
           display: "flex",

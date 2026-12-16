@@ -64,7 +64,7 @@ export default function TeacherSchedulePage() {
   const isThisWeekToday = weekShift === 0 && day === today;
 
   return (
-    <Box sx={{ maxWidth: 640 }}>
+    <Box sx={{ maxWidth: 640, mx: { xs: "auto", md: 0 } }}>
       <PageHeader
         title={t("rd.sch.title")}
         subtitle={`${formatDate(isoOf(monday)).slice(0, 5)} – ${formatDate(isoOf(sunday))}${semester ? ` · ${semester.name}` : ""}`}

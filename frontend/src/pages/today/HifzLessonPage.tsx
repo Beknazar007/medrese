@@ -13,6 +13,7 @@ import { apiErrorMessage } from "../../lib/errors";
 import { todayIso } from "../../lib/localDate";
 import { tileLabelKey, useTileColors } from "./AttendanceTile";
 import FinishLessonDialog from "./FinishLessonDialog";
+import { NARROW_SCREEN as NARROW, SHORT_SCREEN } from "../../lib/media";
 
 type Kind = "hifz" | "repeat";
 const GRADES = [100, 90, 80, 70];
@@ -151,7 +152,7 @@ export default function HifzLessonPage() {
   const title = lesson ? `${lesson.subject} · ${lesson.group}` : "";
   if (openError)
     return (
-      <Box sx={{ maxWidth: 560 }}>
+      <Box sx={{ maxWidth: 560, mx: { xs: "auto", md: 0 } }}>
         <Alert severity="warning" sx={{ mb: 2 }}>
           {openError}
         </Alert>
@@ -203,7 +204,7 @@ export default function HifzLessonPage() {
 
   if (summary || roster.length === 0) {
     return (
-      <Box sx={{ maxWidth: 640 }}>
+      <Box sx={{ maxWidth: 640, mx: { xs: "auto", md: 0 } }}>
         <Typography variant="h5" component="h1">
           {t("rd.hifz.summary", { group: lesson?.group ?? "" })}
         </Typography>
@@ -263,7 +264,7 @@ export default function HifzLessonPage() {
   const last = index === roster.length - 1;
 
   return (
-    <Box sx={{ maxWidth: 560 }}>
+    <Box sx={{ maxWidth: 560, mx: { xs: "auto", md: 0 } }}>
       {header}
       {errorBar}
       <Paper variant="outlined" sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -299,7 +300,7 @@ export default function HifzLessonPage() {
           />
         ) : null}
       </Paper>
-      <Box sx={{ display: "flex", gap: 1, mt: 2, position: "sticky", bottom: { xs: "calc(76px + env(safe-area-inset-bottom))", md: 16 } }}>
+      <Box sx={{ display: "flex", gap: 1, mt: 2, position: "sticky", bottom: { xs: "calc(76px + env(safe-area-inset-bottom))", md: 16 }, [SHORT_SCREEN]: { position: "static" } }}>
         {index > 0 ? (
           <Button variant="outlined" sx={{ flex: 1, bgcolor: "background.paper" }} onClick={() => { flush(); setIndex(index - 1); }}>
             {t("rd.hifz.prev")}
@@ -392,7 +393,8 @@ function RecordBlock({
         <Typography sx={{ fontWeight: 700, flex: 1 }}>{label}</Typography>
         {closed && <Typography variant="body2" color="text.secondary">{t("rd.hifz.closed")}</Typography>}
       </Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: "72px 1fr", gap: 1, alignItems: "center", mb: 1 }}>
+      {/* Narrow phones (≤360 px): juz gets its own row so the page fields keep readable labels. */}
+      <Box sx={{ display: "grid", gridTemplateColumns: "72px 1fr", gap: 1, alignItems: "center", mb: 1, [NARROW]: { gridTemplateColumns: "1fr" } }}>
         <TextField
           size="small"
           label={t("rd.hifz.juz")}
@@ -428,7 +430,7 @@ function RecordBlock({
           </IconButton>
         </Box>
       </Box>
-      <Box sx={{ display: "flex", gap: 0.75 }}>
+      <Box sx={{ display: "flex", gap: 0.75, [NARROW]: { flexWrap: "wrap" } }}>
         {GRADES.map((g) => (
           <Button key={g} disabled={closed} variant={cell.score === g ? "contained" : "outlined"} onClick={() => onChange({ score: cell.score === g ? null : g })} sx={{ minWidth: 0, px: 0, flex: 1 }}>
             {g}
@@ -441,7 +443,7 @@ function RecordBlock({
           value={cell.score != null && !GRADES.includes(cell.score) ? cell.score : ""}
           onChange={(e) => onChange({ score: e.target.value === "" ? null : Math.min(100, Math.max(0, Number(e.target.value))) })}
           slotProps={{ htmlInput: { inputMode: "numeric", "aria-label": t("rd.sheet.other") } }}
-          sx={{ width: 72, flexShrink: 0, "& .MuiOutlinedInput-root": { minHeight: 48 } }}
+          sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { minHeight: 48 }, "& input": { px: 0.5, textAlign: "center" }, [NARROW]: { flexBasis: "100%" } }}
         />
       </Box>
     </Box>

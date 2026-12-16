@@ -19,7 +19,7 @@ export default function TeacherTodayPage() {
   const nextUp = lessons.find((l) => l.phase === "upcoming");
 
   return (
-    <Box sx={{ maxWidth: 640 }}>
+    <Box sx={{ maxWidth: 640, mx: { xs: "auto", md: 0 } }}>
       <PageHeader
         overline={capitalize(longDate(now, i18n.language))}
         title={t("rd.today.hello", { name: givenName(user?.full_name) || user?.username })}

@@ -37,7 +37,7 @@ export default function MonitoringPage() {
   const rows = [...(q.data ?? [])].sort((a, b) => (a.conducted_percent ?? 101) - (b.conducted_percent ?? 101) || a.full_name.localeCompare(b.full_name));
 
   return (
-    <Box sx={{ maxWidth: 760 }}>
+    <Box sx={{ maxWidth: 760, mx: { xs: "auto", md: 0 } }}>
       <PageHeader title={t("rd.mon.title")} />
       <ToggleButtonGroup exclusive fullWidth value="teachers" sx={{ mb: 1.5, maxWidth: 420 }}>
         <ToggleButton value="teachers">{t("rd.mon.teachers")}</ToggleButton>

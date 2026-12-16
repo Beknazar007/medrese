@@ -125,6 +125,16 @@ function isBlank(value: unknown): boolean {
   return value === "" || value === undefined || value === null;
 }
 
+// The «⋮» column stays pinned to the right edge when a wide table scrolls sideways (tablets, small laptops).
+const STICKY_ACTIONS = {
+  whiteSpace: "nowrap",
+  width: 60,
+  position: "sticky",
+  right: 0,
+  zIndex: 1,
+  bgcolor: "background.paper",
+} as const;
+
 export default function EntityCrudPage<T extends { id: number }>({
   title,
   queryKey,
@@ -149,7 +159,8 @@ export default function EntityCrudPage<T extends { id: number }>({
 }: Props<T>) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  // Cards up to the tablet width where the phone tab bar is shown: a table there hides columns off-screen.
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const runOnce = useSingleFlight();
@@ -482,9 +493,9 @@ export default function EntityCrudPage<T extends { id: number }>({
             </Alert>
           )}
 
-          {/* Phones: one card per row — a wide table would hide most columns off-screen. */}
+          {/* Phones and upright tablets: cards (two columns on a tablet) — a wide table would hide most columns off-screen. */}
           {isMobile && filteredData && filteredData.length > 0 && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
               {visibleData!.map((row) => {
                 const rowIsClickable = onRowClick ? true : canEdit && Boolean(api.update);
                 const handleRowClick = onRowClick ? () => onRowClick(row) : () => openEdit(row);
@@ -544,8 +555,8 @@ export default function EntityCrudPage<T extends { id: number }>({
                       </TableCell>
                     ))}
                     {(canEdit || canDelete) && (
-                      <TableCell align="right" sx={{ whiteSpace: "nowrap", width: 60 }}>
-                        <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+                      <TableCell align="right" sx={STICKY_ACTIONS}>
+                        <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
                           {t("common.actions")}
                         </Box>
                       </TableCell>
@@ -569,7 +580,7 @@ export default function EntityCrudPage<T extends { id: number }>({
                         </TableCell>
                       ))}
                       {(canEdit || canDelete) && (
-                        <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                        <TableCell align="right" sx={STICKY_ACTIONS}>
                           <RowMenu
                             label={String((row as Record<string, unknown>)[columns.find((c) => c.label)?.key ?? "id"] ?? row.id)}
                             onEdit={canEdit && api.update ? () => openEdit(row) : undefined}

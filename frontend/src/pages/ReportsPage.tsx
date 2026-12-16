@@ -76,7 +76,7 @@ export default function ReportsPage() {
   const presets: Preset[] = ["this_week", "last_week", "this_month", "semester", "other"];
 
   return (
-    <Box sx={{ maxWidth: 640 }}>
+    <Box sx={{ maxWidth: 640, mx: { xs: "auto", md: 0 } }}>
       <PageHeader title={t("rd.reports.title")} />
       <Paper variant="outlined" sx={{ p: 2, mb: 2, display: "flex", gap: 1.5 }}>
         <DescriptionOutlinedIcon sx={{ color: "primary.main", mt: 0.25 }} />

@@ -12,7 +12,7 @@ export default function MePage() {
   const { user } = useAuth();
   const name = user?.full_name || user?.username || "";
   return (
-    <Box sx={{ maxWidth: 720 }}>
+    <Box sx={{ maxWidth: 720, mx: { xs: "auto", md: 0 } }}>
       <PageHeader title={t("rd.me.title")} />
       <Paper variant="outlined" sx={{ p: 2, mb: 2.5, display: "flex", alignItems: "center", gap: 2 }}>
         <Avatar sx={{ width: 52, height: 52, bgcolor: "primary.main", color: "primary.contrastText", fontWeight: 700 }}>

@@ -25,6 +25,7 @@ import ChangePasswordDialog from "./components/ChangePasswordDialog";
 import { useAuth } from "./context/AuthContext";
 import { ChangePasswordContext } from "./context/changePasswordContext";
 import { isTopLevel, navTabs, parentOf, sectionOf } from "./lib/nav";
+import { SHORT_SCREEN } from "./lib/media";
 
 const SIDEBAR_WIDTH = 248;
 /** Height of the phone tab bar without the home-indicator inset; pages keep this much free below. */
@@ -161,7 +162,7 @@ export default function Layout() {
         borderRadius: 0,
       }}
     >
-      <BottomNavigation showLabels value={current ?? false} sx={{ height: TAB_BAR_HEIGHT, bgcolor: "background.paper" }}>
+      <BottomNavigation showLabels value={current ?? false} sx={{ height: TAB_BAR_HEIGHT, bgcolor: "background.paper", [SHORT_SCREEN]: { height: 48, "& .MuiSvgIcon-root": { fontSize: 20 } } }}>
         {tabs.map((tab) => (
           <BottomNavigationAction
             key={tab.section}
@@ -195,7 +196,10 @@ export default function Layout() {
             px: { xs: 2, sm: 3, md: 4 },
             pt: { xs: "calc(12px + env(safe-area-inset-top))", md: 3 },
             pb: { xs: `calc(${TAB_BAR_HEIGHT + 24}px + env(safe-area-inset-bottom))`, md: 4 },
-            maxWidth: { md: 1280 },
+            // Upright tablets use the phone layout: keep its column centred instead of stretched edge to edge.
+            maxWidth: { xs: 800, md: 1280 },
+            mx: { xs: "auto", md: 0 },
+            width: "100%",
             overflowX: "clip",
           }}
         >

@@ -103,7 +103,7 @@ export default function ManagerTodayPage() {
 
   if (!semLoading && !semester) {
     return (
-      <Box sx={{ maxWidth: 720 }}>
+      <Box sx={{ maxWidth: 720, mx: { xs: "auto", md: 0 } }}>
         {header}
         <Alert severity="warning">{t("rd.mtoday.no_semester")}</Alert>
       </Box>
@@ -159,7 +159,7 @@ export default function ManagerTodayPage() {
   const weekS = weekQ.data;
 
   return (
-    <Box sx={{ maxWidth: 720 }}>
+    <Box sx={{ maxWidth: 720, mx: { xs: "auto", md: 0 } }}>
       {header}
       {(todayQ.error || weekQ.error || rowsQ.error) && (
         <Box sx={{ mb: 2 }}>

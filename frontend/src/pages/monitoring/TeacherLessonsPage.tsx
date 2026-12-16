@@ -43,7 +43,7 @@ export default function TeacherLessonsPage() {
   const late = rows.filter((r) => r.late).length;
 
   return (
-    <Box sx={{ maxWidth: 760 }}>
+    <Box sx={{ maxWidth: 760, mx: { xs: "auto", md: 0 } }}>
       <PageHeader
         title={teacher?.full_name ?? ""}
         subtitle={teacher ? `${nameById(departments, teacher.department_id, (d) => d.name)} · ${rangeLabel(range)}` : rangeLabel(range)}
@@ -55,7 +55,7 @@ export default function TeacherLessonsPage() {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 1, mb: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1, mb: 2 }}>
         {[
           [planned, t("rd.mon.planned")],
           [held, t("rd.mon.held")],

@@ -269,7 +269,7 @@ export default function DashboardPage() {
           </Box>
 
           <Box sx={{ display: "flex", gap: 3, flexWrap: "wrap", mb: 4 }}>
-            <Box sx={{ flex: "1 1 380px", minWidth: 320 }}>
+            <Box sx={{ flex: "1 1 380px", minWidth: 0 }}>
               <Typography variant="subtitle1" sx={{ mb: 1 }}>
                 {t("dashboard.teacher_monitoring_title")}
               </Typography>
@@ -342,7 +342,7 @@ export default function DashboardPage() {
               )}
             </Box>
 
-            <Box sx={{ flex: "1 1 380px", minWidth: 320 }}>
+            <Box sx={{ flex: "1 1 380px", minWidth: 0 }}>
               <Typography variant="subtitle1" sx={{ mb: 1 }}>
                 {t("dashboard.student_stats_title")}
               </Typography>
