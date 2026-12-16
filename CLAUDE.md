@@ -98,7 +98,7 @@ pm → [человек утверждает спеку] → architect → develo
 | reviewer | `reviews/<feature>.md` — замечания или «одобрено» |
 | qa | `e2e/tests/<feature>/<role>.spec.ts` + отчёт прогона |
 | release | версия semver, `CHANGELOG.md`, тег `vX.Y.Z` (тег — после подтверждения человека) |
-| docs | `docs/user-guide/<role>.md` |
+| docs | `docs/user-guide/<role>.md`, `index.md` («что нового»), `features.md` (карта функций и видео — при каждом релизе) |
 | video-scriptwriter | `videos/scenarios/<feature>.md` — шаги + озвучка на кыргызском и русском |
 | video-producer | `videos/output/<feature>/<lang>.mp4` + `.srt` |
 | verifier | `reviews/<feature>.verify.md` — второй, независимый проход по работе developer, qa, video-producer: «подтверждено» или расхождения |
