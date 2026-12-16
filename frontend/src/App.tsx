@@ -17,17 +17,27 @@ const DepartmentsPage = lazy(() => import("./pages/DepartmentsPage"));
 const GroupsPage = lazy(() => import("./pages/GroupsPage"));
 const NonWorkingDaysPage = lazy(() => import("./pages/NonWorkingDaysPage"));
 const RoomsPage = lazy(() => import("./pages/RoomsPage"));
-const ScheduleGridPage = lazy(() => import("./pages/ScheduleGridPage"));
+const SchedulePage = lazy(() => import("./pages/schedule/SchedulePage"));
 const SemestersPage = lazy(() => import("./pages/SemestersPage"));
 const StudentsPage = lazy(() => import("./pages/StudentsPage"));
 const ExcusesPage = lazy(() => import("./pages/ExcusesPage"));
 const SubjectsPage = lazy(() => import("./pages/SubjectsPage"));
 const TeachersPage = lazy(() => import("./pages/TeachersPage"));
-const TeacherMonitoringPage = lazy(() => import("./pages/TeacherMonitoringPage"));
+const MonitoringPage = lazy(() => import("./pages/monitoring/MonitoringPage"));
+const TeacherLessonsPage = lazy(() => import("./pages/monitoring/TeacherLessonsPage"));
 const TeacherClassPage = lazy(() => import("./pages/teacher/TeacherClassPage"));
 const HifzJournalPage = lazy(() => import("./pages/teacher/HifzJournalPage"));
 const TimeSlotsPage = lazy(() => import("./pages/TimeSlotsPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
+const TodayPage = lazy(() => import("./pages/today/TodayPage"));
+const LessonPage = lazy(() => import("./pages/today/LessonPage"));
+const HifzLessonPage = lazy(() => import("./pages/today/HifzLessonPage"));
+const PeoplePage = lazy(() => import("./pages/hub/PeoplePage"));
+const StudyPage = lazy(() => import("./pages/hub/StudyPage"));
+const SettingsPage = lazy(() => import("./pages/hub/SettingsPage"));
+const MorePage = lazy(() => import("./pages/hub/MorePage"));
+const MePage = lazy(() => import("./pages/hub/MePage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 
 const queryClient = new QueryClient();
 
@@ -155,7 +165,15 @@ export default function App() {
                   path="/monitoring"
                   element={
                     <RoleRoute roles={["RECTOR", "DEAN"]}>
-                      <TeacherMonitoringPage />
+                      <MonitoringPage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/monitoring/teacher/:teacherId"
+                  element={
+                    <RoleRoute roles={["RECTOR", "DEAN"]}>
+                      <TeacherLessonsPage />
                     </RoleRoute>
                   }
                 />
@@ -175,8 +193,66 @@ export default function App() {
                     </RoleRoute>
                   }
                 />
-                <Route path="/schedule" element={<ScheduleGridPage />} />
-                <Route path="*" element={<Navigate to="/schedule" replace />} />
+                <Route path="/today" element={<TodayPage />} />
+                <Route
+                  path="/lesson/:entryId"
+                  element={
+                    <RoleRoute roles={["TEACHER"]}>
+                      <LessonPage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/hifz-lesson/:entryId"
+                  element={
+                    <RoleRoute roles={["TEACHER"]}>
+                      <HifzLessonPage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/people"
+                  element={
+                    <RoleRoute roles={["RECTOR", "DEAN"]}>
+                      <PeoplePage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/study"
+                  element={
+                    <RoleRoute roles={["RECTOR", "DEAN"]}>
+                      <StudyPage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/settings"
+                  element={
+                    <RoleRoute roles={["RECTOR", "DEAN"]}>
+                      <SettingsPage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/more"
+                  element={
+                    <RoleRoute roles={["RECTOR", "DEAN"]}>
+                      <MorePage />
+                    </RoleRoute>
+                  }
+                />
+                <Route
+                  path="/reports"
+                  element={
+                    <RoleRoute roles={["RECTOR", "DEAN"]}>
+                      <ReportsPage />
+                    </RoleRoute>
+                  }
+                />
+                <Route path="/me" element={<MePage />} />
+                <Route path="/schedule" element={<SchedulePage />} />
+                <Route path="*" element={<Navigate to="/today" replace />} />
               </Route>
             </Routes>
           </Router>

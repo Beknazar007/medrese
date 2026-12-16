@@ -2,6 +2,8 @@
 .env.*
 *.env
 !*.env.example
+# no secrets: the public backend address for `npm run dev:prod`
+!frontend/.env.prodapi
 
 # Backend
 backend/.venv/

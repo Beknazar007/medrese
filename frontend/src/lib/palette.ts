@@ -4,41 +4,70 @@
 
 export type AttendanceKey = "present" | "late" | "excused" | "absent";
 
+// Redesign 2026-12 (canvas «Основа»): statuses differ by word AND brightness, so they still read
+// in grey-scale and for colour-blind teachers. «Келди» is the default and stays quiet (white tile).
 export const STATUS_FILL: Record<AttendanceKey, string> = {
-  present: "#0ca30c",
-  late: "#fab219",
-  excused: "#2a78d6",
-  absent: "#d03b3b",
+  present: "#2E7D4F",
+  late: "#F2B54B",
+  excused: "#5B6474",
+  absent: "#B3410E",
 };
 
-/** Solid status colors with white text on them (attendance buttons). Same in both themes. */
+/** Solid status colours (chips, buttons). Same in both themes; pair with STATUS_ON for the text. */
 export const STATUS_SOLID: Record<AttendanceKey, string> = {
-  present: "#2e7d32",
-  late: "#a86400",
-  excused: "#1565c0",
-  absent: "#c62828",
+  present: "#2E7D4F",
+  late: "#F2B54B",
+  excused: "#5B6474",
+  absent: "#B3410E",
 };
+
+/** Text colour on a STATUS_SOLID fill: «Кечикти» is a light amber, so its text is dark. */
+export const STATUS_ON: Record<AttendanceKey, string> = {
+  present: "#fff",
+  late: "#3A2A06",
+  excused: "#fff",
+  absent: "#fff",
+};
+
+/** Plaques (soft notices): background + text, per theme. */
+export const PLAQUE = {
+  light: {
+    ok: { bg: "#E7F3EC", fg: "#1F5C38" },
+    warn: { bg: "#FDF1DC", fg: "#6B4300" },
+    err: { bg: "#FCE9E1", fg: "#8A2F08" },
+    info: { bg: "#E6ECF7", fg: "#234a8c" },
+    muted: { bg: "#EEF0F3", fg: "#3D4552" },
+  },
+  dark: {
+    ok: { bg: "#16301F", fg: "#8FD3A0" },
+    warn: { bg: "#3A2A0C", fg: "#F2C66B" },
+    err: { bg: "#3A1A12", fg: "#F59C7C" },
+    info: { bg: "#1B2A45", fg: "#A9C4F5" },
+    muted: { bg: "#22262C", fg: "#C3C9D3" },
+  },
+} as const;
+export type PlaqueTone = keyof typeof PLAQUE.light;
 
 // Colors used as text or thin tracks depend on the theme: dark ink on a light page, light ink at
 // night. They are CSS variables, set per theme in ColorModeProvider from these tables.
 const MODE_VARS = {
   light: {
-    "--ink-present": STATUS_SOLID.present,
-    "--ink-late": STATUS_SOLID.late,
-    "--ink-excused": STATUS_SOLID.excused,
-    "--ink-absent": STATUS_SOLID.absent,
-    "--ink-neutral": "#1b1b1b",
-    "--track": "#eae9e6",
+    "--ink-present": "#1F5C38",
+    "--ink-late": "#8A5A00",
+    "--ink-excused": "#4B5565",
+    "--ink-absent": "#B3410E",
+    "--ink-neutral": "#1B2433",
+    "--track": "#E3E8F0",
     "--tint-absent": "rgba(198,40,40,.06)",
     "--tint-late": "rgba(224,134,0,.08)",
   },
   dark: {
-    "--ink-present": "#6cc070",
-    "--ink-late": "#f2b25a",
-    "--ink-excused": "#74b0f0",
-    "--ink-absent": "#f07070",
-    "--ink-neutral": "#ececec",
-    "--track": "#2e3238",
+    "--ink-present": "#8FD3A0",
+    "--ink-late": "#F2C66B",
+    "--ink-excused": "#C3C9D3",
+    "--ink-absent": "#F59C7C",
+    "--ink-neutral": "#ECEEF2",
+    "--track": "#2E3238",
     "--tint-absent": "rgba(240,112,112,.12)",
     "--tint-late": "rgba(242,178,90,.12)",
   },
@@ -64,7 +93,7 @@ export const TONE_INK = {
   bad: STATUS_INK.absent,
 } as const;
 
-export const CHART_BLUE = STATUS_FILL.excused;
+export const CHART_BLUE = "#2f5fb3";
 export const TRACK = "var(--track)";
 
 /** Distinct colors for groups on the timetable. */
@@ -89,17 +118,13 @@ export function filledSx(hex: string) {
 
 export type DocumentMark = "expiring" | "expired" | "missing";
 
-/** Fills for the document marks ("expiring soon", "expired", "missing"). Picked per theme so the three
- *  stay distinct from each other and from the page: solid with white text by day, light with dark text
- *  at night. Text color is computed, so it always reads on its fill. */
+/** Document marks use the soft plaques of the design kit: «N күн калды» amber, «Мөөнөтү өттү» red,
+ *  «Жок» grey — each with its own word, so colour is never the only signal. */
 export function documentStatusColors(mode: "light" | "dark"): Record<DocumentMark, { bgcolor: string; color: string }> {
-  const fills: Record<DocumentMark, string> =
-    mode === "dark"
-      ? { expiring: "#f2b25a", expired: "#f07070", missing: "#b8bcc4" }
-      : { expiring: STATUS_SOLID.late, expired: STATUS_SOLID.absent, missing: "#55595f" };
+  const p = PLAQUE[mode];
   return {
-    expiring: filledSx(fills.expiring),
-    expired: filledSx(fills.expired),
-    missing: filledSx(fills.missing),
+    expiring: { bgcolor: p.warn.bg, color: p.warn.fg },
+    expired: { bgcolor: p.err.bg, color: p.err.fg },
+    missing: { bgcolor: p.muted.bg, color: p.muted.fg },
   };
 }
