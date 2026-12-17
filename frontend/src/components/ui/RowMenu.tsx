@@ -61,7 +61,8 @@ export default function RowMenu({
               setAnchor(null);
               it.onClick();
             }}
-            sx={{ minWidth: 200, color: it.danger ? "error.main" : undefined }}
+            // Finger-sized on the phone: the same 48 px as the other buttons.
+            sx={{ minWidth: 200, minHeight: 48, color: it.danger ? "error.main" : undefined }}
           >
             {it.icon && <ListItemIcon sx={{ color: it.danger ? "error.main" : undefined }}>{it.icon}</ListItemIcon>}
             <ListItemText>{it.label}</ListItemText>

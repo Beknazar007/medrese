@@ -28,6 +28,7 @@ export default function DayStrip({
           <ButtonBase
             key={d}
             role="tab"
+            aria-label={t(`days.${d}`)}
             aria-selected={on}
             onClick={() => onChange(d)}
             sx={{

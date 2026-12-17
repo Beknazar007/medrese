@@ -57,9 +57,13 @@ export function useTodayLessons() {
   const todays = useMemo(
     () =>
       (entriesQ.data ?? []).filter(
-        (e) => e.day_of_week === dayOfWeek(now) && (!active || e.semester_id === active.id),
+        (e) =>
+          e.day_of_week === dayOfWeek(now) &&
+          (!active || e.semester_id === active.id) &&
+          // Before the semester starts or after it ends there are no lessons, even on a matching weekday.
+          (!active || (today >= active.start_date && today <= active.end_date)),
       ),
-    [entriesQ.data, active, now],
+    [entriesQ.data, active, now, today],
   );
 
   // One small request per lesson of today (a teacher has a handful): which of them were opened.

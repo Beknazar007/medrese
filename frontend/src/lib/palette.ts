@@ -118,13 +118,19 @@ export function filledSx(hex: string) {
 
 export type DocumentMark = "expiring" | "expired" | "missing";
 
-/** Document marks use the soft plaques of the design kit: «N күн калды» amber, «Мөөнөтү өттү» red,
- *  «Жок» grey — each with its own word, so colour is never the only signal. */
+/** Document marks are solid status fills, not soft plaques: «N күн калды», «Мөөнөтү өттү» and «Жок» must
+ *  stay clearly different side by side in both themes (documents AC-49). */
 export function documentStatusColors(mode: "light" | "dark"): Record<DocumentMark, { bgcolor: string; color: string }> {
-  const p = PLAQUE[mode];
+  if (mode === "dark") {
+    return {
+      expiring: { bgcolor: "#F2C66B", color: "#2A1E05" },
+      expired: { bgcolor: "#F07A5A", color: "#2A0E05" },
+      missing: { bgcolor: "#9AA3B2", color: "#14181F" },
+    };
+  }
   return {
-    expiring: { bgcolor: p.warn.bg, color: p.warn.fg },
-    expired: { bgcolor: p.err.bg, color: p.err.fg },
-    missing: { bgcolor: p.muted.bg, color: p.muted.fg },
+    expiring: { bgcolor: STATUS_SOLID.late, color: STATUS_ON.late },
+    expired: { bgcolor: STATUS_SOLID.absent, color: STATUS_ON.absent },
+    missing: { bgcolor: STATUS_SOLID.excused, color: STATUS_ON.excused },
   };
 }

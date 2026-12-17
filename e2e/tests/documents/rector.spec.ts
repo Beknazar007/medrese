@@ -57,6 +57,8 @@ import {
   uploadedOn,
   validUntilField,
 } from "./stand";
+import { toggleDarkMode } from "../../fixtures/nav";
+import { listEntry, rowMenuAction } from "../../fixtures/nav";
 
 const ROLE = "rector" as const;
 // Rector's own group for throwaway students: «Илим бөлүмү», not the dean's department.
@@ -557,7 +559,8 @@ test.describe(`documents — ${ROLE}`, () => {
       // Without documents the confirmation has no such line.
       await page.goto("/teachers");
       await page.getByPlaceholder(tr("common.search")).fill(plain.fullName);
-      await page.getByRole("button", { name: tr("common.remove"), exact: true }).click();
+      await expect(listEntry(page, plain.fullName)).toHaveCount(1);
+      await rowMenuAction(page.getByRole("main"), "common.remove");
       let confirmDialog = page.getByRole("dialog").filter({ hasText: tr("common.confirm_delete") });
       await expect(confirmDialog.getByRole("button", { name: tr("common.remove"), exact: true })).toBeEnabled();
       await expect(confirmDialog.getByText(/документ да өчүрүлөт/)).toHaveCount(0);
@@ -565,7 +568,8 @@ test.describe(`documents — ${ROLE}`, () => {
       await expect(confirmDialog).toHaveCount(0);
 
       await page.getByPlaceholder(tr("common.search")).fill(teacher.fullName);
-      await page.getByRole("button", { name: tr("common.remove"), exact: true }).click();
+      await expect(listEntry(page, teacher.fullName)).toHaveCount(1);
+      await rowMenuAction(page.getByRole("main"), "common.remove");
       confirmDialog = page.getByRole("dialog").filter({ hasText: tr("common.confirm_delete") });
       await expect(confirmDialog.getByText(countLine, { exact: true })).toBeVisible();
       await confirmDialog.getByRole("button", { name: tr("common.remove"), exact: true }).click();
@@ -804,7 +808,7 @@ test.describe(`documents — ${ROLE}`, () => {
       await uploadDocument(page.request, student, MED_086, { validUntil: isoFromToday(-3) });
       const marks = ["status_expiring", "status_expired", "status_missing"].map((k) => tr(`documents.${k}`));
       for (const mode of ["light", "dark"] as const) {
-        if (mode === "dark") await page.getByRole("banner").getByRole("button", { name: tr("nav.dark_mode") }).click();
+        if (mode === "dark") await toggleDarkMode(page);
         const dialog = await openStudentCard(page, student.fullName, { documents: true });
         const colors: { bg: number[]; fg: number[] }[] = [];
         for (const mark of marks) {

@@ -154,7 +154,7 @@ test.describe(`security — ${ROLE}`, () => {
       await submitLogin(teacherPage, username, PASSWORD);
       await expect(teacherPage.getByText(tr("login.error"), { exact: true })).toBeVisible();
       await submitLogin(teacherPage, username, next);
-      await expect(teacherPage).toHaveURL(/\/schedule$/);
+      await expect(teacherPage).toHaveURL(/\/today$/);
 
       // The rector's own token keeps working (criterion 26).
       await page.goto("/teachers");

@@ -12,7 +12,7 @@ import { capitalize, givenName, longDate } from "../../lib/format";
 /** Teacher «Бүгүн» (canvas T2 step 1): today's lessons in order; the current one is framed in blue
  *  with one big button, so marking attendance is a single tap from opening the app. */
 export default function TeacherTodayPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { lessons, now, isLoading, error, refetch } = useTodayLessons();
   const m = nowMin(now);
@@ -21,7 +21,7 @@ export default function TeacherTodayPage() {
   return (
     <Box sx={{ maxWidth: 640, mx: { xs: "auto", md: 0 } }}>
       <PageHeader
-        overline={capitalize(longDate(now, i18n.language))}
+        overline={capitalize(longDate(now, t))}
         title={t("rd.today.hello", { name: givenName(user?.full_name) || user?.username })}
       />
       {error && <LoadErrorAlert onRetry={() => refetch()} />}
@@ -98,7 +98,8 @@ function LessonCard({ lesson: l, isNext, minutesNow }: { lesson: DayLesson; isNe
           {l.isHifz ? t("rd.hifz.open_lesson") : opened ? t("rd.today.continue_lesson") : t("rd.today.open_lesson")}
         </Button>
       )}
-      {!current && opened && (
+      {/* Marks are fixed only while the lesson runs; a past lesson is final (decision 16.12). */}
+      {current && finished && (
         <Button component={Link} to={lessonLink} variant="outlined" fullWidth>
           {t("rd.today.fix_marks")}
         </Button>

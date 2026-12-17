@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { monitoringApi } from "../../api/entities";
 import type { LessonMark, LessonMarkKind, TeacherSessionLogRow } from "../../api/types";
+import { useConfirm } from "../../context/ConfirmContext";
 import { apiErrorMessage } from "../../lib/errors";
 
 const REASONS: { kind: LessonMarkKind; label: string; hint: string }[] = [
@@ -31,6 +32,7 @@ export default function ReasonSheet({
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down("md"));
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [kind, setKind] = useState<LessonMarkKind | null>(row.mark?.kind ?? null);
   const [comment, setComment] = useState(row.mark?.comment ?? "");
 
@@ -103,7 +105,10 @@ export default function ReasonSheet({
         {t("rd.mtoday.reason_hint")}
       </Typography>
       {row.mark && (
-        <Button color="error" disabled={remove.isPending} onClick={() => remove.mutate()} sx={{ alignSelf: "flex-start" }}>
+        <Button color="error" disabled={remove.isPending} onClick={async () => {
+            // The lesson turns «missed» again — asked first, as in the old monitoring (AC-2.12).
+            if (await confirm({ message: t("monitoring.remove_mark_confirm"), confirmLabel: t("rd.mon.remove_mark") })) remove.mutate();
+          }} sx={{ alignSelf: "flex-start" }}>
           {t("rd.mon.remove_mark")}
         </Button>
       )}
@@ -120,7 +125,7 @@ export default function ReasonSheet({
     </Box>
   );
   return phone ? (
-    <Drawer anchor="bottom" open onClose={onClose}>
+    <Drawer anchor="bottom" open onClose={onClose} slotProps={{ paper: { role: "dialog", "aria-modal": true } }}>
       {body}
     </Drawer>
   ) : (

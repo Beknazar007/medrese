@@ -8,6 +8,8 @@ import { expect, loginAs, test, tr } from "../../fixtures/app";
 import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
 import { changePassword, expectPasswordChangedMessage, formDialog, pick, save, saveAndConfirm, standDays, uniq } from "./stand";
+import { openChangePasswordDialog } from "../../fixtures/nav";
+import { listEntry, rowMenuAction, teacherWeekText } from "../../fixtures/nav";
 
 const ROLE = "rector" as const;
 const [D1] = standDays();
@@ -31,7 +33,7 @@ async function openAdd(page: Page, path: string) {
 async function openEditRow(page: Page, ...texts: string[]) {
   const r = row(page, ...texts);
   await expect(r).toHaveCount(1);
-  await r.getByRole("button", { name: tr("common.edit"), exact: true }).click();
+  await rowMenuAction(r, "common.edit");
   await expect(page.getByRole("dialog").getByText(tr("common.edit_title", "ky").replace("{{title}}", tr("assignments.title")))).toBeVisible();
 }
 
@@ -46,12 +48,14 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
 
   test("AC-7: ректор видит в расписании название предмета и ФИО учителя", async ({ page, isMobile }) => {
     await page.goto("/schedule");
-    await page.getByRole("combobox", { name: tr("common.group_filter") }).click();
-    await page.getByRole("option", { name: "Кары 1", exact: true }).click();
     if (isMobile) {
-      // Phones show one day: today's «Фикх» is in the all-day pair 1.
+      // Phones: the group's day as a list; today's «Фикх» is in the all-day pair 1.
+      await page.getByRole("combobox", { name: tr("rd.sch.by_group") }).click();
+      await page.getByRole("option", { name: /^Кары 1 · \d+$/ }).click();
       await expect(page.getByText("Фикх", { exact: true })).toBeVisible();
     } else {
+      await page.getByRole("combobox", { name: tr("common.group_filter") }).click();
+      await page.getByRole("option", { name: "Кары 1", exact: true }).click();
       await expect(page.getByRole("table").getByText("Фикх", { exact: true })).toBeVisible();
     }
     await expect(page.getByText("Мамытов Азамат").first()).toBeVisible();
@@ -156,13 +160,13 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     const cells = row(page, code).getByRole("cell");
     for (const i of [3, 4, 5]) await expect(cells.nth(i)).toHaveText("0");
 
-    await row(page, code).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+    await rowMenuAction(row(page, code), "common.edit");
     dialog = formDialog(page);
     await dialog.getByLabel(tr("subjects.practice_hours")).fill("7");
     await save(page);
     await expect(cells.nth(4)).toHaveText("7");
 
-    await row(page, code).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+    await rowMenuAction(row(page, code), "common.edit");
     await dialog.getByLabel(tr("subjects.practice_hours")).fill("");
     await save(page);
     await expect(page.getByText(tr("common.saved"), { exact: true })).toBeVisible();
@@ -215,17 +219,13 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await pick(page, dialog, tr("assignments.field_semester"), activeSemester());
   });
 
-  test("AC-26: у назначения есть подписанная кнопка «Өзгөртүү», форма открывается с текущими значениями", async ({ page, isMobile }) => {
+  test("AC-26: у назначения в «⋮» есть подписанные «Өзгөртүү» и «Өчүрүү», форма открывается с текущими значениями", async ({ page, isMobile }) => {
     await page.goto("/assignments");
     if (isMobile) {
-      const card = page
-        .locator("div")
-        .filter({ hasText: "Эсенов Бакыт" })
-        .filter({ hasText: "Сира" })
-        .filter({ has: page.getByRole("button", { name: tr("common.edit"), exact: true }) })
-        .last();
-      await expect(card.getByRole("button", { name: tr("common.remove"), exact: true })).toBeVisible();
-      await card.getByRole("button", { name: tr("common.edit"), exact: true }).click();
+      const card = listEntry(page, "Эсенов Бакыт", "Сира");
+      await card.getByRole("button", { name: new RegExp(`^${tr("rd.lesson.more")}: `) }).click();
+      await expect(page.getByRole("menuitem", { name: tr("common.remove"), exact: true })).toBeVisible();
+      await page.getByRole("menuitem", { name: tr("common.edit"), exact: true }).click();
     } else {
       await openEditRow(page, "Эсенов Бакыт", "Сира");
     }
@@ -317,26 +317,26 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
       // B5.R4: the new teacher sees the lesson, the previous one no longer does.
       await page.evaluate(() => localStorage.removeItem("access_token"));
       await loginAs(page, "teacher5");
-      await expect(page.getByRole("table").getByText("Тарых", { exact: true })).toBeVisible();
+      expect(await teacherWeekText(page)).toContain("Тарых");
       await page.evaluate(() => localStorage.removeItem("access_token"));
       await loginAs(page, "teacher3");
-      await expect(page.getByRole("table").getByText("Тажвид", { exact: true })).toBeVisible();
-      await expect(page.getByRole("table").getByText("Тарых", { exact: true })).toHaveCount(0);
+      const week3 = await teacherWeekText(page);
+      expect(week3).toContain("Тажвид");
+      expect(week3).not.toContain("Тарых");
     });
   });
 
-  test("AC-33, AC-35: после смены пароля из иконки в шапке — «Сырсөз алмаштырылды», баннер скрыт", async ({ page, isMobile }) => {
-    test.skip(isMobile, "иконка в шапке — только на широком экране");
+  test("AC-33, AC-35: после смены пароля из «Жөндөөлөр» — «Сырсөз алмаштырылды», баннер скрыт", async ({ page, isMobile }) => {
+    test.skip(isMobile, "компьютер: этот аккаунт меняет пароль только в одном проекте");
     await page.evaluate(() => localStorage.removeItem("access_token"));
     await loginAs(page, "pwd_rector");
     const banner = page.getByRole("alert").filter({ hasText: tr("password.recommend_banner") });
     await expect(banner).toBeVisible();
-    const headerButton = page.getByRole("banner").getByRole("button", { name: tr("nav.change_password"), exact: true });
-    await headerButton.click();
+    await openChangePasswordDialog(page, isMobile);
     await changePassword(page, PASSWORD, "newpass1");
     await expectPasswordChangedMessage(page);
     await expect(banner).toBeHidden();
-    await headerButton.click();
+    await openChangePasswordDialog(page, isMobile);
     await changePassword(page, "newpass1", PASSWORD);
     await expectPasswordChangedMessage(page);
   });
@@ -357,7 +357,7 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
     await expect(row(page, activeSemester()).getByRole("cell", { name: tr("common.no"), exact: true })).toBeVisible();
 
     // Put the stand back: the seeded semester active again.
-    await row(page, activeSemester()).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+    await rowMenuAction(row(page, activeSemester()), "common.edit");
     await formDialog(page).getByLabel(tr("semesters.active")).check();
     await save(page);
     await expect(row(page, activeSemester()).getByRole("cell", { name: tr("common.yes"), exact: true })).toBeVisible();

@@ -3,10 +3,12 @@
 // password back to the stand's PASSWORD, so a retry or a rerun on a reused stand starts from the same state.
 // The login pause is tried on made-up logins (criterion 9: an unknown login counts the same way), so the
 // shared stand accounts are never paused.
+import { FALLBACK_URL, openChangePasswordDialog, tab } from "../../fixtures/nav";
 import { devices, type APIRequestContext, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { API_URL, expect, tr, type Lang } from "../../fixtures/app";
+import { fieldLabel, API_URL, expect, tr, type Lang } from "../../fixtures/app";
 import { PASSWORD } from "../../fixtures/users";
 import { apiLogin, uniq } from "../ux-fixes-2/stand";
+import { listEntry, rowMenuAction } from "../../fixtures/nav";
 
 export { apiLogin, uniq };
 
@@ -61,12 +63,12 @@ export async function otherDevice(browser: Browser, testInfo: TestInfo, device: 
 /** Fills and submits the login form without assuming where it leads. */
 export async function submitLogin(page: Page, username: string, password: string, lang: Lang = "ky") {
   await page.getByLabel(tr("login.username", lang)).fill(username);
-  await page.getByLabel(tr("login.password", lang)).fill(password);
+  await page.getByLabel(fieldLabel(tr("login.password", lang))).fill(password);
   await page.getByRole("button", { name: tr("login.submit", lang) }).click();
 }
 
 /** Logs in on the given page and waits for the home page. */
-export async function loginWith(page: Page, username: string, password: string = PASSWORD, home = "/schedule", lang: Lang = "ky") {
+export async function loginWith(page: Page, username: string, password: string = PASSWORD, home = "/today", lang: Lang = "ky") {
   await page.goto("/login");
   await submitLogin(page, username, password, lang);
   await expect(page).toHaveURL(new RegExp(`${home}$`));
@@ -85,16 +87,9 @@ export async function expectSessionEnded(page: Page, markMaybeLost: boolean, tim
   await expect(page.getByText(tr("login.error"), { exact: true })).toHaveCount(0);
 }
 
-/** Opens the change-password dialog the way a person does: the menu on a phone, the header key icon on a computer. */
+/** Opens the change-password dialog the way a person does: «Мен» (teacher), «Дагы» (phone) or «Жөндөөлөр» (computer). */
 export async function openChangePassword(page: Page, isMobile: boolean, lang: Lang = "ky"): Promise<Locator> {
-  if (isMobile) await page.getByRole("button", { name: tr("nav.menu", lang) }).click();
-  const button = isMobile
-    ? page.getByRole("button", { name: tr("nav.change_password", lang), exact: true })
-    : page.getByRole("banner").getByRole("button", { name: tr("nav.change_password", lang), exact: true });
-  await button.click();
-  const dialog = page.getByRole("dialog").filter({ hasText: tr("password.dialog_title", lang) });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  return openChangePasswordDialog(page, isMobile, lang);
 }
 
 export async function fillChangePassword(dialog: Locator, current: string, next: string, lang: Lang = "ky") {
@@ -134,7 +129,8 @@ export function formDialog(page: Page, lang: Lang = "ky"): Locator {
 export async function openTeacherEdit(page: Page, fullName: string, lang: Lang = "ky"): Promise<Locator> {
   await page.goto("/teachers");
   await page.getByPlaceholder(tr("common.search", lang)).fill(fullName);
-  await page.getByRole("button", { name: tr("common.edit", lang), exact: true }).click();
+  await expect(listEntry(page, fullName)).toHaveCount(1);
+  await rowMenuAction(page.getByRole("main"), "common.edit", lang);
   const dialog = formDialog(page, lang);
   await expect(dialog.getByText(tr("common.edit_title", lang).replace("{{title}}", tr("teachers.title", lang)))).toBeVisible();
   return dialog;
@@ -148,17 +144,21 @@ export function passwordField(dialog: Locator, lang: Lang = "ky"): Locator {
 const BACKUP_WORDS = /резерв|бэкап|backup|камдык|разблок|unlock|блоктон|восстановлен|restore/i;
 
 export async function expectNoBackupOrUnlockUi(page: Page, isMobile: boolean) {
-  if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-  // The menu is open and drawn: the schedule item is there for every role.
-  await expect(page.getByRole("link", { name: tr("nav.schedule") })).toBeVisible();
-  await expect(page.getByRole("link", { name: BACKUP_WORDS })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: BACKUP_WORDS })).toHaveCount(0);
-  await expect(page.getByText(BACKUP_WORDS)).toHaveCount(0);
-  if (isMobile) await page.keyboard.press("Escape");
-  // No such address either: unknown paths fall back to the schedule.
+  // Every hub the role has (tabs and their rows) — nowhere a word about backups or unlocking.
+  const tabs = ["rd.nav.today", "rd.nav.monitoring", "rd.nav.people", "rd.nav.more", "rd.nav.study", "rd.nav.settings", "rd.nav.schedule", "rd.nav.me", "rd.nav.hifz"];
+  await expect(tab(page, "rd.nav.today")).toBeVisible();
+  for (const key of tabs) {
+    if ((await tab(page, key).count()) === 0) continue;
+    await tab(page, key).click();
+    await expect(page.getByRole("link", { name: BACKUP_WORDS })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: BACKUP_WORDS })).toHaveCount(0);
+    await expect(page.getByText(BACKUP_WORDS)).toHaveCount(0);
+  }
+  void isMobile;
+  // No such address either: unknown paths fall back to «Бүгүн».
   for (const path of ["/backups", "/backup", "/login-attempts", "/unlock"]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/schedule$/);
+    await expect(page, path).toHaveURL(FALLBACK_URL);
     await expect(page.getByText(BACKUP_WORDS)).toHaveCount(0);
   }
 }

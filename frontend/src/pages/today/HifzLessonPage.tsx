@@ -41,6 +41,9 @@ export default function HifzLessonPage() {
   const [noteOpen, setNoteOpen] = useState(false);
   const rosterRef = useRef<HifzRosterStudent[]>([]);
   const dirty = useRef(new Set<string>());
+  // Cells the teacher emptied: saving them deletes the record, so they go out only when the teacher
+  // moves on (Next/Back/finish/leaving), never mid-edit while a field is briefly blank.
+  const emptied = useRef(new Set<string>());
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const timer = useRef<number | null>(null);
   const opened = useRef<number | null>(null);
@@ -50,8 +53,10 @@ export default function HifzLessonPage() {
     mutationFn: () => hifzApi.getOrCreateSession(entryId, today),
     onSuccess: (d) => {
       setSession(d.session);
-      // Everyone starts «Келди»; the change is saved like any other.
-      const r = d.roster.map((x) => (x.attendance_status ? x : { ...x, attendance_status: "PRESENT" as AttendanceStatus }));
+      // Everyone starts «Келди» — but only in a lesson still running: a finished lesson keeps what was saved.
+      const r = d.session.teacher_checked_out_at
+        ? d.roster
+        : d.roster.map((x) => (x.attendance_status ? x : { ...x, attendance_status: "PRESENT" as AttendanceStatus }));
       if (r.some((x, i) => x.attendance_status !== d.roster[i].attendance_status)) dirty.current.add("attendance");
       rosterRef.current = r;
       setRoster(r);
@@ -67,11 +72,16 @@ export default function HifzLessonPage() {
   }, [entryId, openMutate]);
 
   // Saves run one after another: two parallel writes of the same row race on the server.
-  const flush = useCallback(() => {
+  const flush = useCallback((final: unknown = true) => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     const s = session;
-    if (!s || dirty.current.size === 0) return;
+    if (!s) return;
+    if (final) {
+      emptied.current.forEach((k) => dirty.current.add(k));
+      emptied.current.clear();
+    }
+    if (dirty.current.size === 0) return chain.current;
     const keys = [...dirty.current];
     dirty.current.clear();
     const rows = rosterRef.current;
@@ -100,20 +110,23 @@ export default function HifzLessonPage() {
           });
         }
         setSaveError(false);
+        return true;
       } catch {
         keys.forEach((k) => dirty.current.add(k));
         setSaveError(true);
+        return false;
       }
     });
+    return chain.current;
   }, [session]);
 
   function touch(key: string) {
     dirty.current.add(key);
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(flush, 700);
+    timer.current = window.setTimeout(() => void flush(false), 700);
   }
   useEffect(() => {
-    const onHide = () => flush();
+    const onHide = () => void flush();
     window.addEventListener("pagehide", onHide);
     return () => {
       window.removeEventListener("pagehide", onHide);
@@ -132,14 +145,21 @@ export default function HifzLessonPage() {
   function setCell(id: number, kind: Kind, patch: Partial<HifzRecordDetail>) {
     update(rosterRef.current.map((r) => (r.student_id === id ? { ...r, [kind]: { ...r[kind], ...patch } } : r)));
     const cell = rosterRef.current.find((r) => r.student_id === id)![kind];
-    // An emptied cell would delete the record; wait until the teacher moves on instead.
-    if (hasValue(cell)) touch(`${id}:${kind}`);
+    const key = `${id}:${kind}`;
+    if (hasValue(cell)) {
+      emptied.current.delete(key);
+      touch(key);
+    } else {
+      dirty.current.delete(key);
+      emptied.current.add(key);
+    }
   }
 
   const checkOut = useMutation({
     mutationFn: async () => {
-      flush();
-      await chain.current;
+      // Never close the lesson over marks that did not reach the server.
+      const ok = await flush();
+      if (ok === false || dirty.current.size > 0) throw new Error("unsaved");
       return hifzApi.checkOut(session!.id);
     },
     onSuccess: (s) => {
@@ -197,7 +217,7 @@ export default function HifzLessonPage() {
     </Box>
   );
   const errorBar = saveError && (
-    <Alert severity="error" sx={{ mb: 1.5 }} action={<Button color="inherit" size="small" onClick={flush}>{t("rd.lesson.retry")}</Button>}>
+    <Alert severity="error" sx={{ mb: 1.5 }} action={<Button color="inherit" size="small" onClick={() => void flush()}>{t("rd.lesson.retry")}</Button>}>
       {t("rd.lesson.save_failed")}
     </Alert>
   );
@@ -240,7 +260,7 @@ export default function HifzLessonPage() {
             );
           })}
         </Paper>
-        <Button variant="contained" size="large" fullWidth onClick={() => { flush(); setFinishOpen(true); }}>
+        <Button variant="contained" size="large" fullWidth onClick={() => { void flush(); setFinishOpen(true); }}>
           {t("rd.lesson.finish")}
         </Button>
         <FinishLessonDialog
@@ -250,7 +270,7 @@ export default function HifzLessonPage() {
           roster={roster.map((r) => ({ student_id: r.student_id, full_name: r.full_name, student_number: r.student_number, attendance_status: r.attendance_status, attendance_comment: r.attendance_comment, excuse_reason: r.excuse_reason, score: null }))}
           counts={counts}
           pending={checkOut.isPending}
-          error={checkOut.error ? apiErrorMessage(checkOut.error, t("journal.save_failed"), t) : null}
+          error={checkOut.error ? (checkOut.error.message === "unsaved" ? t("rd.lesson.save_failed") : apiErrorMessage(checkOut.error, t("journal.save_failed"), t)) : null}
           onConfirm={() => checkOut.mutate()}
           onClose={() => setFinishOpen(false)}
         />
@@ -302,7 +322,7 @@ export default function HifzLessonPage() {
       </Paper>
       <Box sx={{ display: "flex", gap: 1, mt: 2, position: "sticky", bottom: { xs: "calc(76px + env(safe-area-inset-bottom))", md: 16 }, [SHORT_SCREEN]: { position: "static" } }}>
         {index > 0 ? (
-          <Button variant="outlined" sx={{ flex: 1, bgcolor: "background.paper" }} onClick={() => { flush(); setIndex(index - 1); }}>
+          <Button variant="outlined" sx={{ flex: 1, bgcolor: "background.paper" }} onClick={() => { void flush(); setIndex(index - 1); }}>
             {t("rd.hifz.prev")}
           </Button>
         ) : (
@@ -315,7 +335,7 @@ export default function HifzLessonPage() {
           size="large"
           sx={{ flex: 2 }}
           onClick={() => {
-            flush();
+            void flush();
             setNoteOpen(false);
             if (last) setSummary(true);
             else setIndex(index + 1);

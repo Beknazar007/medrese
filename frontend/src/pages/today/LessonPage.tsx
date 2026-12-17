@@ -31,6 +31,8 @@ import { SHORT_SCREEN } from "../../lib/media";
 /** Tap order on a tile: Келди → Келген жок → Кечикти → Себеби бар → Келди (canvas T2 step 2). */
 const CYCLE: AttendanceStatus[] = ["PRESENT", "ABSENT", "LATE", "EXCUSED"];
 const nextStatus = (s: AttendanceStatus | null): AttendanceStatus => CYCLE[(CYCLE.indexOf(s ?? "PRESENT") + 1) % CYCLE.length];
+const withPresentDefaults = (rows: RosterStudent[]): RosterStudent[] =>
+  rows.map((r) => (r.attendance_status ? r : { ...r, attendance_status: "PRESENT" }));
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -72,8 +74,9 @@ export default function LessonPage() {
     onSuccess: (detail) => {
       setSession(detail.session);
       markSaved(JSON.stringify(detail.roster));
-      // Everyone starts as «Келди»: the teacher only touches those who are not there.
-      setRoster(detail.roster.map((r) => (r.attendance_status ? r : { ...r, attendance_status: "PRESENT" })));
+      // Everyone starts as «Келди»: the teacher only touches those who are not there. A finished lesson
+      // keeps exactly what was saved — filling it in would write «Келди» over real absences.
+      setRoster(detail.session.teacher_checked_out_at ? detail.roster : withPresentDefaults(detail.roster));
       void queryClient.invalidateQueries({ queryKey: ["journal-sessions", entryId] });
     },
     onError: (err) => setOpenError(apiErrorMessage(err, t("rd.lesson.cant_open"), t)),
@@ -180,7 +183,7 @@ export default function LessonPage() {
 
   // Computer: keys 1–4 set the focused student's status, arrows move (decision 16.12).
   useEffect(() => {
-    if (!desk || !session || finishOpen || sheetStudent != null) return;
+    if (!desk || !session || session.teacher_checked_out_at || finishOpen || sheetStudent != null) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
@@ -240,7 +243,10 @@ export default function LessonPage() {
         lessonEnd={lesson?.end}
         stillOpen={lesson?.phase === "now"}
         next={nextLesson ? `${nextLesson.start}–${nextLesson.end} · ${nextLesson.subject} · ${nextLesson.group}` : null}
-        onEdit={() => setSession({ ...session, teacher_checked_out_at: null })}
+        onEdit={() => {
+          setRoster((prev) => withPresentDefaults(prev));
+          setSession({ ...session, teacher_checked_out_at: null });
+        }}
       />
     );
   }
@@ -354,9 +360,23 @@ export default function LessonPage() {
         checkedInAt={session.teacher_checked_in_at}
         roster={roster}
         counts={counts}
-        pending={checkOutMutation.isPending}
-        error={checkOutMutation.error ? apiErrorMessage(checkOutMutation.error, t("journal.save_failed"), t) : null}
-        onConfirm={() => checkOutMutation.mutate()}
+        // The lesson is closed only once every mark is on the server; a failed save is retried from here.
+        pending={checkOutMutation.isPending || saveMutation.isPending}
+        error={
+          saveState === "failed"
+            ? t("rd.lesson.save_failed")
+            : checkOutMutation.error
+              ? apiErrorMessage(checkOutMutation.error, t("journal.save_failed"), t)
+              : null
+        }
+        onConfirm={() => {
+          if (saveState === "failed" || dirty) {
+            setSaveState("idle");
+            saveNow();
+            return;
+          }
+          checkOutMutation.mutate();
+        }}
         onClose={() => setFinishOpen(false)}
       />
     </Box>

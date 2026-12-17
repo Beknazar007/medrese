@@ -12,6 +12,9 @@ import { useSemesters } from "../../hooks/useReferenceData";
 import { capitalize, longDate } from "../../lib/format";
 import { isoOf, todayIso } from "../../lib/localDate";
 import ReasonSheet, { reasonLabelKey } from "./ReasonSheet";
+import NoDepartmentAlert from "../../components/NoDepartmentAlert";
+import { useAuth } from "../../context/AuthContext";
+import { isDeanWithoutDepartment } from "../../lib/access";
 
 const QUEUE_PREVIEW = 6;
 
@@ -32,8 +35,11 @@ interface MissedItem {
  *  button. A decided item leaves the queue; «Кайтаруу» undoes it for a few seconds. The server
  *  limits a dean to their own department, so the same page serves both roles. */
 export default function ManagerTodayPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // A dean not yet given a department sees one message and the page asks the server nothing (maintenance AC-3).
+  const noDepartment = isDeanWithoutDepartment(user);
   const { data: semesters, isLoading: semLoading } = useSemesters();
   const semester = semesters?.find((s) => s.is_active) ?? null;
   const today = todayIso();
@@ -46,22 +52,30 @@ export default function ManagerTodayPage() {
   const todayQ = useQuery({
     queryKey: ["dashboard-teacher-monitoring", semester?.id, today, today],
     queryFn: () => dashboardApi.teacherMonitoringSummary(params(today)),
-    enabled: Boolean(semester),
+    enabled: Boolean(semester) && !noDepartment,
+    // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
+    retry: false,
   });
   const weekQ = useQuery({
     queryKey: ["dashboard-teacher-monitoring", semester?.id, weekFrom, today],
     queryFn: () => dashboardApi.teacherMonitoringSummary(params(weekFrom)),
-    enabled: Boolean(semester),
+    enabled: Boolean(semester) && !noDepartment,
+    // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
+    retry: false,
   });
   const rowsQ = useQuery({
     queryKey: ["monitoring", "teachers", semester?.id, weekFrom, today],
     queryFn: () => monitoringApi.teachers(params(weekFrom)),
-    enabled: Boolean(semester),
+    enabled: Boolean(semester) && !noDepartment,
+    // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
+    retry: false,
   });
   const unassignedQ = useQuery({
     queryKey: ["dashboard-unassigned", semester?.id],
     queryFn: () => dashboardApi.unassignedSubjects(semester!.id),
-    enabled: Boolean(semester),
+    enabled: Boolean(semester) && !noDepartment,
+    // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
+    retry: false,
   });
 
   // Only teachers with a missed lesson this week need their lesson list for the queue.
@@ -95,12 +109,20 @@ export default function ManagerTodayPage() {
 
   const header = (
     <PageHeader
-      overline={capitalize(longDate(new Date(), i18n.language))}
+      overline={capitalize(longDate(new Date(), t))}
       title={t("rd.mtoday.title")}
       action={semester ? <StatusChip tone="muted">{semester.name}</StatusChip> : undefined}
     />
   );
 
+  if (noDepartment) {
+    return (
+      <Box sx={{ maxWidth: 720, mx: { xs: "auto", md: 0 } }}>
+        {header}
+        <NoDepartmentAlert />
+      </Box>
+    );
+  }
   if (!semLoading && !semester) {
     return (
       <Box sx={{ maxWidth: 720, mx: { xs: "auto", md: 0 } }}>

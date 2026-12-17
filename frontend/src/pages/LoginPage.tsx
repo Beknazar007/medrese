@@ -131,6 +131,8 @@ export default function LoginPage() {
               error={Boolean(error)}
               helperText={error ?? undefined}
               slotProps={{
+                // Read out at once by screen readers, like the alert it replaced (security AC-13).
+                formHelperText: { role: "alert" },
                 input: {
                   endAdornment: (
                     <InputAdornment position="end">

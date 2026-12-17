@@ -63,6 +63,7 @@ export default function StudentSheet({
   });
 
   function done() {
+    if (noteMutation.isPending) return;
     if (note.trim()) noteMutation.mutate();
     else onClose();
   }
@@ -80,7 +81,7 @@ export default function StudentSheet({
             {lessonTitle}
           </Typography>
         </Box>
-        <IconButton aria-label={t("common.close")} onClick={onClose}>
+        <IconButton aria-label={t("common.close")} onClick={done}>
           <CloseIcon />
         </IconButton>
       </Box>
@@ -197,11 +198,11 @@ export default function StudentSheet({
   );
 
   return phone ? (
-    <Drawer anchor="bottom" open onClose={onClose}>
+    <Drawer anchor="bottom" open onClose={done} slotProps={{ paper: { role: "dialog", "aria-modal": true } }}>
       {body}
     </Drawer>
   ) : (
-    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open onClose={done} fullWidth maxWidth="xs">
       {body}
     </Dialog>
   );

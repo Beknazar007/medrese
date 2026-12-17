@@ -7,6 +7,8 @@ import type { Page } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr, type Lang } from "../../fixtures/app";
 import { formDialog, pick } from "../ux-fixes/stand";
 import { datedExam, HAFIZ_DATED, LANGS, question, rectorApi, standDays, statusLabel, switchLanguage, track, uniq } from "./stand";
+import { identityArea } from "../../fixtures/nav";
+import { rowMenuAction } from "../../fixtures/nav";
 
 const ROLE = "rector" as const;
 const [, , D3] = standDays();
@@ -114,13 +116,9 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     const me = await (await page.request.get(`${API_URL}/auth/me`, { headers: await authHeader(page) })).json();
     expect(me.full_name).toBeNull();
     expect(me.role).toBe("RECTOR");
-    if (isMobile) {
-      await page.getByRole("button", { name: tr("nav.menu") }).click();
-      await expect(page.getByText("rector", { exact: true })).toBeVisible();
-      await expect(page.getByText(tr("users.role_rector"), { exact: true }).first()).toBeVisible();
-    } else {
-      await expect(page.getByRole("banner")).toContainText(`rector · ${tr("users.role_rector")}`);
-    }
+    const area = await identityArea(page, isMobile);
+    await expect(area).toContainText("rector");
+    await expect(area).toContainText(tr("users.role_rector"));
   });
 
   test("AC-44: исправленное ректором ФИО учитель видит после следующего входа", async ({ page, isMobile }) => {
@@ -132,12 +130,9 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     try {
       await page.evaluate(() => localStorage.removeItem("access_token"));
       await loginAs(page, "teacher2");
-      if (isMobile) {
-        await page.getByRole("button", { name: tr("nav.menu") }).click();
-        await expect(page.getByText(renamed, { exact: true })).toBeVisible();
-      } else {
-        await expect(page.getByRole("banner")).toContainText(`${renamed} · ${tr("users.role_teacher")}`);
-      }
+      const area = await identityArea(page, isMobile);
+      await expect(area.getByText(renamed, { exact: true })).toBeVisible();
+      await expect(area.getByText(tr("users.role_teacher"), { exact: true })).toBeVisible();
     } finally {
       await page.request.patch(`${API_URL}/teachers/${id}`, { headers: api.headers, data: { full_name: "Садыков Эрлан" } });
     }
@@ -162,7 +157,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       await expect(row(page, name)).toHaveCount(1);
       expect(posts).toHaveLength(1);
 
-      await row(page, name).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+      await rowMenuAction(row(page, name), "common.edit");
       dialog = formDialog(page);
       await dialog.getByLabel(tr("rooms.capacity")).fill("24");
       await dialog.getByRole("button", { name: tr("common.save"), exact: true }).click();
@@ -216,7 +211,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       await page.goto("/assignments");
       const r = row(page, "Садыков Эрлан", "Араб тили");
       await expect(r).toHaveCount(1);
-      await r.getByRole("button", { name: tr("common.edit"), exact: true }).click();
+      await rowMenuAction(r, "common.edit");
       const dialog = formDialog(page);
       await pick(page, dialog, tr("assignments.field_teacher"), "Эсенов Бакыт");
       await dialog.getByRole("button", { name: tr("common.save"), exact: true }).click();
@@ -292,7 +287,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       const deletes = track(page, "DELETE", /\/api\/v1\/(rooms|students)\/\d+/);
 
       await page.goto("/rooms");
-      await row(page, room.name).getByRole("button", { name: tr("common.remove"), exact: true }).click();
+      await rowMenuAction(row(page, room.name), "common.remove");
       const ask = page.getByRole("dialog").filter({ hasText: tr("common.confirm_delete") });
       await expect(ask).toBeVisible();
       await ask.getByRole("button", { name: tr("common.cancel"), exact: true }).click();
@@ -303,7 +298,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       // C4: «Асанов Эмир» has attendance and grades → 409 → a second, stronger question.
       await page.goto("/students");
       await page.getByPlaceholder(tr("common.search")).fill("Асанов Эмир");
-      await row(page, "Асанов Эмир").getByRole("button", { name: tr("common.remove"), exact: true }).click();
+      await rowMenuAction(row(page, "Асанов Эмир"), "common.remove");
       await page.getByRole("dialog").filter({ hasText: tr("common.confirm_delete") }).getByRole("button", { name: tr("common.remove"), exact: true }).click();
       const force = question(page);
       await expect(force).toBeVisible();

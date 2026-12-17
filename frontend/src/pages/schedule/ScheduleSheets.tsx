@@ -24,7 +24,7 @@ function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode
     </Box>
   );
   return phone ? (
-    <Drawer anchor="bottom" open onClose={onClose}>
+    <Drawer anchor="bottom" open onClose={onClose} slotProps={{ paper: { role: "dialog", "aria-modal": true } }}>
       {body}
     </Drawer>
   ) : (

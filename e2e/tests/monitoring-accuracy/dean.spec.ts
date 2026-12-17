@@ -11,19 +11,22 @@ import {
   T6,
   T6_GROUP,
   bishkekToday,
-  goViaMenu,
-  logRow,
-  markDialog,
+  lessonFigures,
+  lessonItem,
   missed,
-  openLog,
+  monitoringApiRows,
+  openMonitoring,
+  openTeacherLessons,
   percentOf,
   question,
-  readMonitoringTable,
+  readMonitoringList,
+  reasonButton,
+  reasonSheet,
   setPeriod,
   staffApi,
-  teacherRow,
   tileValue,
 } from "./stand";
+import { FALLBACK_URL, managementRows, openManagementScreen, tab } from "../../fixtures/nav";
 
 const ROLE = "dean" as const;
 const TODAY = bishkekToday();
@@ -36,17 +39,26 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
   test.describe("компьютер", () => {
     test.skip(({ isMobile }) => isMobile, "«Мониторинг» и главная декана — экран руководства, компьютер");
 
-    test("AC-1.15, AC-1.11, AC-1.12, AC-2.20: в «Мониторинге» и на главной — только учителя и суммы «Хафиздик бөлүмү»", async ({ page }) => {
-      await page.goto("/monitoring");
-      await setPeriod(page, semesterStart(), TODAY);
-      const rows = await readMonitoringTable(page);
-      expect(rows.map((r) => r.name).sort()).toEqual([HAFIZ_TEACHER, T6].sort());
-      for (const r of rows) expect(r.department, r.name).toBe(HAFIZ_DEPARTMENT);
+    test("AC-1.15, AC-1.11, AC-1.12, AC-2.20: в «Мониторинге» и в «Статистике» — только учителя и суммы «Хафиздик бөлүмү»", async ({ page, request }) => {
+      await openMonitoring(page, "semester");
+      const shown = await readMonitoringList(page);
+      expect(shown.map((r) => r.name).sort()).toEqual([HAFIZ_TEACHER, T6].sort());
       await expect(page.getByText(MAMYTOV, { exact: true })).toHaveCount(0);
+      // Each teacher's page names his department.
+      for (const name of [HAFIZ_TEACHER, T6]) {
+        await openMonitoring(page, "semester");
+        await openTeacherLessons(page, name);
+        await expect(page.getByText(new RegExp(`^${HAFIZ_DEPARTMENT} · `))).toBeVisible();
+      }
 
+      // The dean's own figures from the server are the reference for the dashboard tiles.
+      const headers = { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem("access_token"))}` };
+      const rector = await staffApi(request);
+      const rows = await monitoringApiRows(request, headers, rector.semesterId, semesterStart(), TODAY);
+      expect(rows.map((r) => r.name).sort()).toEqual([HAFIZ_TEACHER, T6].sort());
       const sum = (k: "expected" | "conducted" | "missed" | "late" | "attention") => rows.reduce((s, r) => s + r[k], 0);
-      await goViaMenu(page, "dashboard");
-      await setPeriod(page, semesterStart(), TODAY, "/dashboard/teacher-monitoring-summary");
+      await openManagementScreen(page, false, "rd.more.stats");
+      await setPeriod(page, semesterStart(), TODAY);
       await expect.poll(() => tileValue(page, "monitoring.col_expected")).toBe(String(sum("expected")));
       await expect.poll(() => tileValue(page, "monitoring.col_conducted")).toBe(String(sum("conducted")));
       await expect.poll(() => tileValue(page, "monitoring.col_missed")).toBe(String(sum("missed")));
@@ -61,38 +73,34 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
       // Not the lesson the rector's test marks, so a leftover from one never breaks the other.
       const target = missed(await rector.log(await rector.teacherId(T6)), T6_GROUP)[1];
       try {
-        await page.goto("/monitoring");
-        await setPeriod(page, semesterStart(), TODAY);
-        const before = await teacherRow(page, T6);
+        await openMonitoring(page, "semester");
+        await openTeacherLessons(page, T6);
+        const before = await lessonFigures(page);
+        const item = lessonItem(page, target.date, T6_GROUP);
 
-        let dialog = await openLog(page, T6);
-        await logRow(dialog, target.date, T6_GROUP).getByRole("button", { name: tr("monitoring.mark_reason") }).click();
-        let mark = markDialog(page);
-        await mark.getByRole("radio", { name: tr("monitoring.reason_cancelled"), exact: true }).check();
-        await mark.getByRole("button", { name: tr("common.save") }).click();
-        await expect(mark).toHaveCount(0);
-        const row = logRow(dialog, target.date, T6_GROUP);
-        await expect(row.getByText(tr("monitoring.reason_cancelled"), { exact: true }).first()).toBeVisible();
-        await expect(row.getByText(/^Белгилеген: dean, /)).toBeVisible();
-        await dialog.getByRole("button", { name: tr("common.close") }).click();
-        await expect.poll(() => teacherRow(page, T6)).toMatchObject({ expected: before.expected - 1, missed: before.missed - 1 });
+        await item.getByRole("button", { name: tr("rd.mtoday.mark_reason") }).click();
+        let sheet = reasonSheet(page);
+        await reasonButton(sheet, "rd.mtoday.reason_cancelled").click();
+        await sheet.getByRole("button", { name: tr("rd.mtoday.mark"), exact: true }).click();
+        await expect(sheet).toHaveCount(0);
+        await expect(item).toContainText(tr("rd.mon.st_cancelled"));
+        await expect(item).toContainText(`${tr("rd.mtoday.reason_cancelled")} · dean`);
+        await expect.poll(() => lessonFigures(page)).toEqual({ ...before, planned: before.planned - 1, missed: before.missed - 1 });
 
         // Change to «forgot to open», then remove.
-        dialog = await openLog(page, T6);
-        await logRow(dialog, target.date, T6_GROUP).getByRole("button", { name: tr("monitoring.mark_reason") }).click();
-        mark = markDialog(page);
-        await mark.getByRole("radio", { name: tr("monitoring.reason_forgot"), exact: true }).check();
-        await mark.getByRole("button", { name: tr("common.save") }).click();
-        await expect(mark).toHaveCount(0);
-        await expect(logRow(dialog, target.date, T6_GROUP).getByText(tr("monitoring.status_conducted_by_mark"), { exact: true })).toBeVisible();
-        await logRow(dialog, target.date, T6_GROUP).getByRole("button", { name: tr("monitoring.mark_reason") }).click();
-        mark = markDialog(page);
-        await mark.getByRole("button", { name: tr("monitoring.remove_mark") }).click();
-        await question(page).getByRole("button", { name: tr("monitoring.remove_mark") }).click();
-        await expect(mark).toHaveCount(0);
-        await expect(logRow(dialog, target.date, T6_GROUP).getByText(tr("monitoring.status_missed"), { exact: true })).toBeVisible();
-        await dialog.getByRole("button", { name: tr("common.close") }).click();
-        await expect.poll(() => teacherRow(page, T6)).toEqual(before);
+        await item.getByRole("button", { name: tr("rd.mon.change") }).click();
+        sheet = reasonSheet(page);
+        await reasonButton(sheet, "rd.mtoday.reason_forgot").click();
+        await sheet.getByRole("button", { name: tr("rd.mtoday.mark"), exact: true }).click();
+        await expect(sheet).toHaveCount(0);
+        await expect(item).toContainText(tr("rd.mon.st_by_mark"));
+        await item.getByRole("button", { name: tr("rd.mon.change") }).click();
+        sheet = reasonSheet(page);
+        await sheet.getByRole("button", { name: tr("rd.mon.remove_mark") }).click();
+        await question(page).getByRole("button", { name: tr("rd.mon.remove_mark") }).click();
+        await expect(sheet).toHaveCount(0);
+        await expect(item).toContainText(tr("rd.mon.st_missed"));
+        await expect.poll(() => lessonFigures(page)).toEqual(before);
       } finally {
         const left = (await rector.log(await rector.teacherId(T6))).find((r) => r.date === target.date && r.mark);
         if (left) await request.delete(`${API_URL}/monitoring/lesson-marks/${left.mark!.id}`, { headers: rector.headers });
@@ -133,12 +141,10 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
   });
 
   test("AC-2.26: декан не видит «Иш эмес күндөр», прямой адрес уводит, изменения — 403", async ({ page, request, isMobile }) => {
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.monitoring"), exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.non_working_days") })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    await expect(tab(page, "rd.nav.monitoring")).toBeVisible();
+    expect(await managementRows(page, isMobile)).not.toContain("nav.non_working_days");
     await page.goto("/non-working-days");
-    await expect(page).toHaveURL(/\/schedule$/);
+    await expect(page).toHaveURL(FALLBACK_URL);
 
     const headers = await authHeader(page);
     const create = await page.request.post(`${API_URL}/non-working-days`, {
@@ -163,12 +169,10 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
   });
 
   test("AC-2.27: декан не видит «Сабак убактылары» и порог опоздания, изменить порог — 403", async ({ page, isMobile }) => {
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.monitoring"), exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.timeslots") })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    await expect(tab(page, "rd.nav.monitoring")).toBeVisible();
+    expect(await managementRows(page, isMobile)).not.toContain("nav.timeslots");
     await page.goto("/timeslots");
-    await expect(page).toHaveURL(/\/schedule$/);
+    await expect(page).toHaveURL(FALLBACK_URL);
     await expect(page.getByLabel(tr("timeslots.late_threshold"))).toHaveCount(0);
     const res = await page.request.patch(`${API_URL}/settings`, {
       headers: await authHeader(page),

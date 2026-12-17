@@ -534,7 +534,7 @@ export default function EntityCrudPage<T extends { id: number }>({
                       </Box>
                       <RowMenu
                         label={String(titleCol ? cell(titleCol) : row.id)}
-                        onEdit={canEdit && api.update && onRowClick ? () => openEdit(row) : undefined}
+                        onEdit={canEdit && api.update ? () => openEdit(row) : undefined}
                         onDelete={canDelete && api.remove ? () => void askDelete(row) : undefined}
                       />
                     </Box>
@@ -606,6 +606,8 @@ export default function EntityCrudPage<T extends { id: number }>({
         </>
       )}
 
+      {/* Room under the last card so the floating «Кошуу» never covers its «⋮». */}
+      {isMobile && canCreate && api.create && <Box aria-hidden sx={{ height: 64 }} />}
       {isMobile && canCreate && api.create && (
         <Fab
           variant="extended"

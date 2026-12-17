@@ -1,4 +1,4 @@
-import { Box, Button, Paper, Skeleton, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Alert, Box, Button, Paper, Skeleton, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,9 @@ import { nameById, useDepartments, useSemesters, useTeachers } from "../../hooks
 import { hhmm } from "../../lib/format";
 import ReasonSheet, { reasonLabelKey } from "../today/ReasonSheet";
 import { PERIODS, parsePeriod, periodRange, rangeLabel } from "./period";
+import NoDepartmentAlert from "../../components/NoDepartmentAlert";
+import { useAuth } from "../../context/AuthContext";
+import { isDeanWithoutDepartment } from "../../lib/access";
 
 const DAY_SHORT_KEYS = ["days.7", "days.1", "days.2", "days.3", "days.4", "days.5", "days.6"];
 
@@ -21,6 +24,8 @@ export default function TeacherLessonsPage() {
   const { teacherId } = useParams();
   const id = Number(teacherId);
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const noDepartment = isDeanWithoutDepartment(user);
   const [params, setParams] = useSearchParams();
   const period = parsePeriod(params.get("p"));
   const { data: semesters } = useSemesters();
@@ -28,16 +33,21 @@ export default function TeacherLessonsPage() {
   const { data: departments } = useDepartments();
   const semester = semesters?.find((s) => s.is_active) ?? null;
   const range = periodRange(period, semester);
+  // Today is before the semester or after it: the period has no days of the semester at all.
+  const outside = range.from > range.to;
   const teacher = teachers?.find((x) => x.id === id);
   const [marking, setMarking] = useState<TeacherSessionLogRow | null>(null);
 
   const q = useQuery({
     queryKey: ["monitoring", "sessions", id, semester?.id, range.from, range.to],
     queryFn: () => monitoringApi.teacherSessions(id, { semester_id: semester!.id, date_from: range.from, date_to: range.to }),
-    enabled: Boolean(semester) && Number.isFinite(id),
+    enabled: Boolean(semester) && Number.isFinite(id) && !outside && !noDepartment,
+    // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
+    retry: false,
   });
   const rows = [...(q.data ?? [])].sort((a, b) => b.date.localeCompare(a.date));
-  const planned = rows.length;
+  // Excused and cancelled lessons are listed but not expected — the same count as the monitoring row (AC-2.11).
+  const planned = rows.filter((r) => r.status !== "EXCUSED" && r.status !== "CANCELLED").length;
   const held = rows.filter((r) => r.conducted).length;
   const missed = rows.filter((r) => r.status === "MISSED").length;
   const late = rows.filter((r) => r.late).length;
@@ -48,6 +58,9 @@ export default function TeacherLessonsPage() {
         title={teacher?.full_name ?? ""}
         subtitle={teacher ? `${nameById(departments, teacher.department_id, (d) => d.name)} · ${rangeLabel(range)}` : rangeLabel(range)}
       />
+      {noDepartment && <NoDepartmentAlert />}
+      {!noDepartment && (
+        <>
       <ToggleButtonGroup exclusive fullWidth value={period} onChange={(_e, v) => v && setParams({ p: v }, { replace: true })} sx={{ mb: 2 }}>
         {PERIODS.map((p) => (
           <ToggleButton key={p} value={p}>
@@ -62,7 +75,7 @@ export default function TeacherLessonsPage() {
           [missed, t("rd.mon.missed")],
           [late, t("rd.mon.late")],
         ].map(([n, label]) => (
-          <Paper key={String(label)} variant="outlined" sx={{ p: 1.25, textAlign: "center" }}>
+          <Paper key={String(label)} variant="outlined" role="group" aria-label={String(label)} sx={{ p: 1.25, textAlign: "center" }}>
             <Typography sx={{ fontSize: 22, fontWeight: 700 }}>{q.data ? n : "—"}</Typography>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
               {label}
@@ -71,10 +84,11 @@ export default function TeacherLessonsPage() {
         ))}
       </Box>
       {q.error && <LoadErrorAlert onRetry={() => q.refetch()} />}
+      {outside && <Alert severity="info">{t("monitoring.out_of_semester")}</Alert>}
       {q.isLoading ? (
         <Skeleton variant="rounded" height={200} />
-      ) : (
-        <Paper variant="outlined" sx={{ overflow: "hidden" }}>
+      ) : !q.data ? null : (
+        <Paper variant="outlined" sx={{ overflow: "hidden" }} role="list" aria-label={t("rd.mon.title")}>
           {rows.map((r, i) => (
             <LessonRow key={`${r.schedule_entry_id}-${r.date}`} row={r} first={i === 0} onMark={() => setMarking(r)} />
           ))}
@@ -84,6 +98,8 @@ export default function TeacherLessonsPage() {
             </Typography>
           )}
         </Paper>
+      )}
+        </>
       )}
       {marking && (
         <ReasonSheet
@@ -117,7 +133,7 @@ function LessonRow({ row, first, onMark }: { row: TeacherSessionLogRow; first: b
   if (row.early_finish) details.push(t("monitoring.flag_early_finish"));
 
   return (
-    <Box sx={{ px: 2, py: 1.5, borderTop: first ? 0 : 1, borderColor: "divider", display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1, alignItems: { sm: "center" } }}>
+    <Box role="listitem" sx={{ px: 2, py: 1.5, borderTop: first ? 0 : 1, borderColor: "divider", display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1, alignItems: { sm: "center" } }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
           <Typography sx={{ fontWeight: 600 }}>

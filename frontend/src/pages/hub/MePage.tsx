@@ -19,11 +19,12 @@ export default function MePage() {
           {name.charAt(0)}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 17 }} noWrap>
+          <Typography sx={{ fontWeight: 700, fontSize: 17 }} noWrap title={name}>
             {name}
           </Typography>
+          {/* The login is shown only when there is no name to show (agreed in ux-fixes-2: name and role, no login). */}
           <Typography variant="body2" color="text.secondary">
-            {user ? t(`users.role_${user.role.toLowerCase()}`) : ""} · {user?.username}
+            {user ? t(`users.role_${user.role.toLowerCase()}`) : ""}
           </Typography>
         </Box>
       </Paper>

@@ -1,16 +1,13 @@
-/** «Шаршемби, 16-декабрь» style date line in the interface language (falls back to Russian names
- *  where the browser has no Kyrgyz calendar data). */
-const KY_DAYS = ["Жекшемби", "Дүйшөмбү", "Шейшемби", "Шаршемби", "Бейшемби", "Жума", "Ишемби"];
-const KY_MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+import type { TFunction } from "i18next";
 
-export function longDate(d: Date, lang: string): string {
-  // Browsers have no Kyrgyz calendar names (Chrome prints «M12 16, Wed»), so Kyrgyz is spelled here.
-  if (lang.startsWith("ky")) return `${KY_DAYS[d.getDay()]}, ${d.getDate()}-${KY_MONTHS[d.getMonth()]}`;
-  try {
-    return new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" }).format(d);
-  } catch {
-    return new Intl.DateTimeFormat("ru", { weekday: "long", day: "numeric", month: "long" }).format(d);
-  }
+/** «Шаршемби, 16-декабрь» style date line. Names come from the locale files: browsers have no Kyrgyz
+ *  calendar data (Chrome prints «M12 16, Wed»), so Intl cannot be used for the main language. */
+export function longDate(d: Date, t: TFunction): string {
+  return t("rd.date.long", {
+    weekday: t(`rd.date.weekday_${d.getDay()}`),
+    day: d.getDate(),
+    month: t(`rd.date.month_${d.getMonth()}`),
+  });
 }
 
 export function capitalize(s: string): string {

@@ -23,6 +23,7 @@ import {
   teacherByUsername,
   uniq,
 } from "./stand";
+import { expectTeacherTabsOnly, FALLBACK_URL } from "../../fixtures/nav";
 
 const ROLE = "teacher" as const;
 // seed.py: «Сессия {device}» — the sess teacher's group with a lesson open all day today.
@@ -87,7 +88,7 @@ test.describe(`security — ${ROLE}`, () => {
       await expect(page).toHaveURL(/\/login$/);
       // One mistake does not pause the login; the right password still works (and clears the counter).
       await submitLogin(page, username, PASSWORD);
-      await expect(page).toHaveURL(/\/schedule$/);
+      await expect(page).toHaveURL(/\/today$/);
     });
   });
 
@@ -129,7 +130,7 @@ test.describe(`security — ${ROLE}`, () => {
       await expect(otherPage.getByText(tr("login.session_ended"))).toHaveText(tr("login.session_ended"));
       // Signing in there with the new password works.
       await submitLogin(otherPage, username, next);
-      await expect(otherPage).toHaveURL(/\/schedule$/);
+      await expect(otherPage).toHaveURL(/\/today$/);
     } finally {
       await other.close();
     }
@@ -177,14 +178,14 @@ test.describe(`security — ${ROLE}`, () => {
     test("AC-31: другой учитель входит на этом устройстве — попадает в своё расписание, а не на чужой /my-class", async ({ page, isMobile }) => {
       await sessionEndsOnMyClass(page, isMobile);
       await submitLogin(page, "teacher2", PASSWORD);
-      await expect(page).toHaveURL(/\/schedule$/);
+      await expect(page).toHaveURL(/\/today$/);
       await expect(sessionEndedAlert(page)).toHaveCount(0);
     });
 
     test("AC-31: ректор входит на телефоне учителя — попадает на свою главную /dashboard", async ({ page, isMobile }) => {
       await sessionEndsOnMyClass(page, isMobile);
       await submitLogin(page, "rector", PASSWORD);
-      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page).toHaveURL(/\/today$/);
     });
 
     test("AC-31: тот же учитель с новым паролем возвращается на ту же страницу с параметрами", async ({ page, isMobile }) => {
@@ -198,14 +199,11 @@ test.describe(`security — ${ROLE}`, () => {
 
   test("AC-58: учитель не меняет чужой пароль — нет пункта «Мугалимдер», адрес уводит, API 403", async ({ page, isMobile }) => {
     await loginAs(page, ROLE);
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.schedule") })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.teachers"), exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: tr("nav.admin_accounts"), exact: true })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    void isMobile;
+    await expectTeacherTabsOnly(page);
     for (const path of ["/teachers", "/users"]) {
       await page.goto(path);
-      await expect(page, path).toHaveURL(/\/schedule$/);
+      await expect(page, path).toHaveURL(FALLBACK_URL);
     }
 
     const victim = await teacherByUsername(page.request, "teacher2");

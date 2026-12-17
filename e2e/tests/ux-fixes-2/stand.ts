@@ -4,6 +4,7 @@ import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { API_URL, expect, tr, type Lang } from "../../fixtures/app";
 import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
+import { openPersonalHub } from "../../fixtures/nav";
 
 export const LANGS: Lang[] = ["ky", "ru", "en"];
 export const STATUSES = ["present", "absent", "late", "excused"] as const;
@@ -18,10 +19,10 @@ export const LETTERS: Record<Lang, string[]> = {
 
 /** Selected-button background, lib/palette.ts STATUS_SOLID. */
 export const SOLID_RGB: Record<Status, string> = {
-  present: "rgb(46, 125, 50)",
-  absent: "rgb(198, 40, 40)",
-  late: "rgb(168, 100, 0)",
-  excused: "rgb(21, 101, 192)",
+  present: "rgb(46, 125, 79)",
+  absent: "rgb(179, 65, 14)",
+  late: "rgb(242, 181, 75)",
+  excused: "rgb(91, 100, 116)",
 };
 
 // seed.py: «Мамытов Азамат» teaches «Фикх» to «Кары 1» today; «Сатыбалдиев Аким» is excused today.
@@ -81,16 +82,19 @@ export function track(page: Page, method: string, url: RegExp): string[] {
   return hits;
 }
 
-/** Switches the interface language the way a person does: header select, or the menu on a phone. */
+/** Switches the interface language the way a person does: the language buttons in the personal hub
+ *  («Мен», «Дагы» or «Жөндөөлөр»), then back to the page the test was on. */
 export async function switchLanguage(page: Page, isMobile: boolean, to: Lang) {
   const names: Record<Lang, string> = { ky: "Кыргызча", ru: "Русский", en: "English" };
-  const anyLang = /^(Кыргызча|Русский|English)$/;
-  if (isMobile) {
-    await page.getByRole("button", { name: /^(Меню|Menu)$/ }).click();
-  }
-  await page.getByRole("combobox").filter({ hasText: anyLang }).click();
-  await page.getByRole("option", { name: names[to], exact: true }).click();
-  if (isMobile) await page.keyboard.press("Escape");
+  void isMobile;
+  await openPersonalHub(page, currentLang(await page.evaluate(() => localStorage.getItem("i18nextLng"))));
+  await page.getByRole("button", { name: names[to], exact: true }).click();
+  // Back within the app, no reload: the language must change without one.
+  await page.goBack();
+}
+
+function currentLang(v: string | null): Lang {
+  return v === "ru" || v === "en" ? v : "ky";
 }
 
 /** Bearer header of a stand user, logged in through the API (no browser). */
