@@ -10,7 +10,8 @@ import LoadErrorAlert from "../../components/LoadErrorAlert";
 import PageHeader from "../../components/ui/PageHeader";
 import { useSemesters } from "../../hooks/useReferenceData";
 import { PLAQUE, STATUS_SOLID } from "../../lib/palette";
-import { PERIODS, parsePeriod, periodRange, rangeLabel } from "./period";
+import PeriodControls from "./PeriodControls";
+import { rangeLabel, useMonitoringPeriod } from "./period";
 import NoDepartmentAlert from "../../components/NoDepartmentAlert";
 import { useAuth } from "../../context/AuthContext";
 import { isDeanWithoutDepartment } from "../../lib/access";
@@ -22,24 +23,24 @@ export default function MonitoringPage() {
   const { user } = useAuth();
   const noDepartment = isDeanWithoutDepartment(user);
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const period = parsePeriod(params.get("p"));
+  const [params] = useSearchParams();
   const { data: semesters } = useSemesters();
   const semester = semesters?.find((s) => s.is_active) ?? null;
-  const range = periodRange(period, semester);
+  const periodState = useMonitoringPeriod(semester);
+  const { range, reversed, query } = periodState;
   // Today is before the semester or after it: the period has no days of the semester at all.
-  const outside = range.from > range.to;
+  const outside = range.from > range.to && !reversed;
 
   // Old links (e.g. from «Бүгүн») point at ?teacher=<id>: open that teacher straight away.
   const teacherParam = params.get("teacher");
   useEffect(() => {
-    if (teacherParam) navigate(`/monitoring/teacher/${teacherParam}?p=${period}`, { replace: true });
-  }, [teacherParam, period, navigate]);
+    if (teacherParam) navigate(`/monitoring/teacher/${teacherParam}?${query}`, { replace: true });
+  }, [teacherParam, query, navigate]);
 
   const q = useQuery({
     queryKey: ["monitoring", "teachers", semester?.id, range.from, range.to],
     queryFn: () => monitoringApi.teachers({ semester_id: semester!.id, date_from: range.from, date_to: range.to }),
-    enabled: Boolean(semester) && !outside && !noDepartment,
+    enabled: Boolean(semester) && !outside && !reversed && !noDepartment,
     // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
     retry: false,
   });
@@ -64,19 +65,7 @@ export default function MonitoringPage() {
           {t("rd.mon.hifz")}
         </ToggleButton>
       </ToggleButtonGroup>
-      <ToggleButtonGroup
-        exclusive
-        fullWidth
-        value={period}
-        onChange={(_e, v) => v && setParams({ p: v }, { replace: true })}
-        sx={{ mb: 1 }}
-      >
-        {PERIODS.map((p) => (
-          <ToggleButton key={p} value={p}>
-            {t(`rd.mon.${p}`)}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      <PeriodControls state={periodState} semester={semester} />
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t("rd.mon.scope", { range: rangeLabel(range), n: rows.length })}
       </Typography>
@@ -93,7 +82,7 @@ export default function MonitoringPage() {
       ) : !q.data ? null : (
         <Paper variant="outlined" sx={{ overflow: "hidden" }} role="list" aria-label={t("rd.mon.teachers")}>
           {rows.map((r, i) => (
-            <TeacherRow key={r.teacher_id} row={r} first={i === 0} to={`/monitoring/teacher/${r.teacher_id}?p=${period}`} />
+            <TeacherRow key={r.teacher_id} row={r} first={i === 0} to={`/monitoring/teacher/${r.teacher_id}?${query}`} />
           ))}
           {rows.length === 0 && q.data && (
             <Typography color="text.secondary" sx={{ p: 3, textAlign: "center" }}>

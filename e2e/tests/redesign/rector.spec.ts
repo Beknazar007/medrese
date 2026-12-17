@@ -3,7 +3,7 @@
 // Отметка, поставленная из очереди, тут же снимается «Кайтаруу» и, на всякий случай, в finally через API.
 import { API_URL, expect, loginAs, test, tr } from "../../fixtures/app";
 import { tab } from "../../fixtures/nav";
-import { reasonButton, reasonSheet, staffApi } from "../monitoring-accuracy/stand";
+import { monitoringList, openMonitoring, reasonButton, reasonSheet, staffApi } from "../monitoring-accuracy/stand";
 
 test.describe("redesign — rector", () => {
   test.beforeEach(async ({ page }) => {
@@ -54,6 +54,35 @@ test.describe("redesign — rector", () => {
     await expect(page.getByRole("button", { name: tr("rd.sch.add_lesson") }).first()).toBeVisible();
     const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     expect(sw).toBeLessThanOrEqual(cw);
+  });
+
+  test("Мониторинг: «Мөөнөт» — свои даты уходят в запрос и сохраняются на странице учителя", async ({ page }) => {
+    await openMonitoring(page, "semester");
+    await page.getByRole("button", { name: tr("rd.mon.custom"), exact: true }).click();
+    const from = page.getByLabel(tr("monitoring.range_from"));
+    const to = page.getByLabel(tr("monitoring.range_to"));
+    // «Мөөнөт» starts from the dates of the semester period that was on screen.
+    await expect(from).not.toHaveValue("");
+    const day = await to.inputValue();
+    const loaded = page.waitForResponse((r) => r.url().includes("/monitoring/teachers?") && r.url().includes(`date_from=${day}`));
+    await from.fill(day);
+    await loaded;
+    await expect(page).toHaveURL(new RegExp(`p=custom&from=${day}&to=${day}`));
+    await expect(monitoringList(page)).toBeVisible();
+
+    const first = monitoringList(page).getByRole("listitem").first();
+    test.skip((await first.count()) === 0, "в этот день у стенда нет учителей с уроками");
+    const sessions = page.waitForResponse((r) => /\/monitoring\/teachers\/\d+\/sessions\?/.test(r.url()) && r.url().includes(`date_from=${day}`));
+    await first.click();
+    await sessions;
+    await expect(page.getByLabel(tr("monitoring.range_from"))).toHaveValue(day);
+  });
+
+  test("Мониторинг: «баштап» позже «чейин» — предупреждение, без запроса", async ({ page }) => {
+    await page.goto("/monitoring?p=custom&from=2099-01-02&to=2099-01-01");
+    await expect(page.getByText(tr("rd.mon.range_reversed"))).toBeVisible();
+    await expect(page.getByText(tr("monitoring.out_of_semester"))).toHaveCount(0);
+    await expect(monitoringList(page)).toHaveCount(0);
   });
 
   test("Отчёттор: период и группа кнопками, «Excel жүктөө» готовит файл, «Ачуу» скачивает .xlsx", async ({ page, isMobile }) => {

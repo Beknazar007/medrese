@@ -1,8 +1,8 @@
-import { Alert, Box, Button, Paper, Skeleton, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Alert, Box, Button, Paper, Skeleton, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { monitoringApi } from "../../api/entities";
 import type { TeacherSessionLogRow } from "../../api/types";
 import LoadErrorAlert from "../../components/LoadErrorAlert";
@@ -11,7 +11,8 @@ import StatusChip from "../../components/ui/StatusChip";
 import { nameById, useDepartments, useSemesters, useTeachers } from "../../hooks/useReferenceData";
 import { hhmm } from "../../lib/format";
 import ReasonSheet, { reasonLabelKey } from "../today/ReasonSheet";
-import { PERIODS, parsePeriod, periodRange, rangeLabel } from "./period";
+import PeriodControls from "./PeriodControls";
+import { rangeLabel, useMonitoringPeriod } from "./period";
 import NoDepartmentAlert from "../../components/NoDepartmentAlert";
 import { useAuth } from "../../context/AuthContext";
 import { isDeanWithoutDepartment } from "../../lib/access";
@@ -26,22 +27,21 @@ export default function TeacherLessonsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const noDepartment = isDeanWithoutDepartment(user);
-  const [params, setParams] = useSearchParams();
-  const period = parsePeriod(params.get("p"));
   const { data: semesters } = useSemesters();
   const { data: teachers } = useTeachers();
   const { data: departments } = useDepartments();
   const semester = semesters?.find((s) => s.is_active) ?? null;
-  const range = periodRange(period, semester);
+  const periodState = useMonitoringPeriod(semester);
+  const { range, reversed } = periodState;
   // Today is before the semester or after it: the period has no days of the semester at all.
-  const outside = range.from > range.to;
+  const outside = range.from > range.to && !reversed;
   const teacher = teachers?.find((x) => x.id === id);
   const [marking, setMarking] = useState<TeacherSessionLogRow | null>(null);
 
   const q = useQuery({
     queryKey: ["monitoring", "sessions", id, semester?.id, range.from, range.to],
     queryFn: () => monitoringApi.teacherSessions(id, { semester_id: semester!.id, date_from: range.from, date_to: range.to }),
-    enabled: Boolean(semester) && Number.isFinite(id) && !outside && !noDepartment,
+    enabled: Boolean(semester) && Number.isFinite(id) && !outside && !reversed && !noDepartment,
     // A failed load shows «Кайра жүктөө» at once instead of ~7 s of retries on a blank page (maintenance AC-3).
     retry: false,
   });
@@ -61,13 +61,8 @@ export default function TeacherLessonsPage() {
       {noDepartment && <NoDepartmentAlert />}
       {!noDepartment && (
         <>
-      <ToggleButtonGroup exclusive fullWidth value={period} onChange={(_e, v) => v && setParams({ p: v }, { replace: true })} sx={{ mb: 2 }}>
-        {PERIODS.map((p) => (
-          <ToggleButton key={p} value={p}>
-            {t(`rd.mon.${p}`)}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      <PeriodControls state={periodState} semester={semester} />
+      <Box sx={{ mb: 1 }} />
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1, mb: 2 }}>
         {[
           [planned, t("rd.mon.planned")],

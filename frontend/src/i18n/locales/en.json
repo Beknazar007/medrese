@@ -827,6 +827,8 @@
       "week": "Week",
       "month": "Month",
       "semester": "Semester",
+      "custom": "Dates",
+      "range_reversed": "The “from” date is after the “to” date — fix the dates.",
       "scope": "{{range}} · {{n}} teachers",
       "note_all_done": "all held",
       "note_missed": "{{n}} lesson(s) missed",
