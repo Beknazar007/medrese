@@ -30,6 +30,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useSingleFlight } from "../../hooks/useSingleFlight";
 import { assignmentsApi, hifzApi, scheduleApi } from "../../api/entities";
@@ -72,6 +73,9 @@ export default function HifzJournalPage() {
   const { user } = useAuth();
   // Rector/dean only read the journal and assignments; the lesson screen is the teacher's.
   const isTeacher = user?.role === "TEACHER";
+  // «Бүгүн» and the schedule open a lesson here as ?entry=<schedule entry id>.
+  const [params] = useSearchParams();
+  const entryFromLink = Number(params.get("entry")) || null;
   const [tab, setTab] = useState<HifzTab>(isTeacher ? "lesson" : "journal");
   const [view, setView] = useState<GradebookView>(() => ({
     preset: "today",
@@ -93,6 +97,7 @@ export default function HifzJournalPage() {
       </Tabs>
       {tab === "lesson" && (
         <HifzLessonTab
+          initialEntryId={entryFromLink}
           onOpenJournal={(groupId) => {
             setView({ preset: "week", ...weekRange(), groupId, focusStudentId: null });
             setTab("journal");
@@ -118,7 +123,13 @@ export default function HifzJournalPage() {
   );
 }
 
-function HifzLessonTab({ onOpenJournal }: { onOpenJournal: (groupId: number) => void }) {
+function HifzLessonTab({
+  initialEntryId,
+  onOpenJournal,
+}: {
+  initialEntryId: number | null;
+  onOpenJournal: (groupId: number) => void;
+}) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const confirm = useConfirm();
@@ -191,7 +202,9 @@ function HifzLessonTab({ onOpenJournal }: { onOpenJournal: (groupId: number) => 
   // Comfort win: open today's hafiz class automatically, same as the regular journal.
   useEffect(() => {
     if (autoLoadedOnce.current || selectedEntryId !== "" || classOptions.length === 0) return;
-    const todaysClass = classOptions.find((c) => c.isToday);
+    // The lesson the teacher tapped wins; otherwise the first of today's hafiz lessons.
+    const todaysClass =
+      classOptions.find((c) => c.isToday && c.entryId === initialEntryId) ?? classOptions.find((c) => c.isToday);
     if (todaysClass) {
       autoLoadedOnce.current = true;
       setSelectedEntryId(todaysClass.entryId);

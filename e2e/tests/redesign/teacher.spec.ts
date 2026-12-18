@@ -1,4 +1,4 @@
-// redesign — учитель: «Бүгүн» → урок одной кнопкой; плитки (телефон) и строки (компьютер) с автосохранением;
+// redesign — учитель: «Бүгүн» → урок одной кнопкой; список учеников с тремя отметками (телефон и компьютер) и автосохранением;
 // окно ученика; итог перед «Аяктоо». Данные — e2e/fixtures/seed.py: «Мамытов Азамат» ведёт «Фикх» у «Кары 1»
 // в паре 1, которая идёт весь день; «Сатыбалдиев Аким» сегодня освобождён.
 // Тест меняет только «Касымов Байэл» и в конце возвращает ему «Келди»; урок не закрывает (другие тесты его открывают).
@@ -23,27 +23,21 @@ async function openTodayLesson(page: Page) {
   await expect(page.getByRole("heading", { name: "Фикх · Кары 1", exact: true })).toBeVisible();
 }
 
-/** The student's control on this screen size: a tile on the phone, the row's segmented buttons on the computer. */
-async function statusOf(page: Page, isMobile: boolean, name: string): Promise<string> {
-  if (isMobile) {
-    const label = await page.getByRole("button", { name: new RegExp(`^${name}: `) }).getAttribute("aria-label");
-    return label!.split(": ")[1];
-  }
-  const pressed = page.getByRole("group", { name, exact: true }).locator('[aria-pressed="true"]');
+/** A student's row: three marks (Келген жок · Кечикти · Себеби бар); none pressed means «Келди». */
+const marks = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
+
+async function statusOf(page: Page, name: string): Promise<string> {
+  const pressed = marks(page, name).locator('[aria-pressed="true"]');
+  if ((await pressed.count()) === 0) return word("present");
   return (await pressed.innerText()).replace(/^\d\s*/, "").trim();
 }
 
-async function setStatus(page: Page, isMobile: boolean, name: string, target: "present" | "absent" | "late" | "excused") {
+async function setStatus(page: Page, name: string, target: "present" | "absent" | "late" | "excused") {
   const saved = page.waitForResponse((r) => SAVE.test(r.url()) && r.request().method() === "PUT");
-  if (isMobile) {
-    // A tap moves to the next status: Келди → Келген жок → Кечикти → Себеби бар → Келди.
-    for (let i = 0; i < 4 && (await statusOf(page, true, name)) !== word(target); i++) {
-      await page.getByRole("button", { name: new RegExp(`^${name}: `) }).click();
-    }
-  } else {
-    await page.getByRole("group", { name, exact: true }).getByRole("button", { name: new RegExp(`${word(target)}$`) }).click();
-  }
-  expect(await statusOf(page, isMobile, name)).toBe(word(target));
+  // «Келди» has no button: pressing the chosen mark again takes it off.
+  if (target === "present") await marks(page, name).locator('[aria-pressed="true"]').click();
+  else await marks(page, name).getByRole("button", { name: new RegExp(`${word(target)}$`) }).click();
+  expect(await statusOf(page, name)).toBe(word(target));
   expect((await saved).status()).toBe(200);
 }
 
@@ -57,30 +51,28 @@ test.describe("redesign — teacher", () => {
     await expect(page.getByText(tr("rd.lesson.exam"), { exact: true })).toBeVisible();
   });
 
-  test("Урок: отметка сохраняется сама, после перезагрузки на месте; освобождённого не изменить", async ({ page, isMobile }) => {
+  test("Урок: у всех «Келди», три отметки без «Келди»; отметка сохраняется сама; освобождённого не изменить", async ({ page }) => {
     await openTodayLesson(page);
+    await expect(marks(page, STUDENT).getByRole("button")).toHaveText([word("absent"), word("late"), word("excused")].map((w) => new RegExp(`${w}$`)));
     try {
-      await setStatus(page, isMobile, STUDENT, "absent");
+      expect(await statusOf(page, STUDENT)).toBe(word("present"));
+      await setStatus(page, STUDENT, "absent");
       await page.reload();
-      await expect.poll(() => statusOf(page, isMobile, STUDENT)).toBe(word("absent"));
+      await expect.poll(() => statusOf(page, STUDENT)).toBe(word("absent"));
       // The summary above «Сабакты аяктоо» counts him.
       await expect(page.getByText(new RegExp(`[1-9]\\d* ${tr("rd.tile.absent").toLowerCase()}`)).first()).toBeVisible();
 
-      // Excused today: a tap changes nothing.
-      const before = await statusOf(page, isMobile, EXCUSED);
-      expect(before).toBe(word("excused"));
-      if (isMobile) await page.getByRole("button", { name: new RegExp(`^${EXCUSED}: `) }).click();
-      else await expect(page.getByRole("group", { name: EXCUSED, exact: true }).getByRole("button").first()).toBeDisabled();
-      expect(await statusOf(page, isMobile, EXCUSED)).toBe(before);
+      // Excused today by the office: marks are locked.
+      expect(await statusOf(page, EXCUSED)).toBe(word("excused"));
+      await expect(marks(page, EXCUSED).getByRole("button").first()).toBeDisabled();
     } finally {
-      if ((await statusOf(page, isMobile, STUDENT)) !== word("present")) await setStatus(page, isMobile, STUDENT, "present");
+      if ((await statusOf(page, STUDENT)) !== word("present")) await setStatus(page, STUDENT, "present");
     }
   });
 
-  test("Урок: окно ученика (долгое нажатие / имя) — статус, заметка, «Профиль»", async ({ page, isMobile }) => {
+  test("Урок: окно ученика (нажатие на имя) — статус, заметка, «Профиль»", async ({ page }) => {
     await openTodayLesson(page);
-    if (isMobile) await page.getByRole("button", { name: new RegExp(`^${STUDENT}: `) }).click({ button: "right" });
-    else await page.getByRole("button", { name: STUDENT }).first().click();
+    await page.getByRole("button", { name: new RegExp(`^${STUDENT}`) }).first().click();
     const sheet = page.getByRole("dialog").filter({ hasText: STUDENT });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByLabel(tr("rd.sheet.note"))).toBeVisible();

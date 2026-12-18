@@ -51,7 +51,7 @@ function LessonCard({ lesson: l, isNext, minutesNow }: { lesson: DayLesson; isNe
   const opened = Boolean(l.session?.teacher_checked_in_at);
   const finished = Boolean(l.session?.teacher_checked_out_at);
   const current = l.phase === "now";
-  const lessonLink = l.isHifz ? `/hifz-lesson/${l.entry.id}` : `/lesson/${l.entry.id}`;
+  const lessonLink = l.isHifz ? `/hifz-journal?entry=${l.entry.id}` : `/lesson/${l.entry.id}`;
 
   let chip: React.ReactNode;
   if (current && !finished) chip = <StatusChip tone="primary">{`${t("rd.today.now")} · ${t("rd.today.min_left", { n: l.endMin - minutesNow })}`}</StatusChip>;
