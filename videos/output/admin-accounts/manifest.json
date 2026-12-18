@@ -9,12 +9,12 @@
       "device": "desktop",
       "file": "videos/output/admin-accounts/rector-ky.mp4",
       "subtitles": "videos/output/admin-accounts/rector-ky.srt",
-      "duration_s": 32.0,
+      "duration_s": 40.2,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/admin-accounts.md",
-      "scenario_hash": "6d097333fac5b82e61672c41f4e6ace1af37c0887cf91aebaf05858c431d8aa5",
-      "app_version": "1.0.0",
+      "scenario_hash": "2143d973c84b35c907e86e7225a9eb98b7137b1a9239e5d11c66e64620dc7039",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -22,7 +22,7 @@
         "videos/output/admin-accounts/frames/rector-ky-middle.png",
         "videos/output/admin-accounts/frames/rector-ky-end.png"
       ],
-      "created_at": "2026-11-11T14:49:43+06:00"
+      "created_at": "2026-12-18T19:33:04+06:00"
     },
     {
       "id": "admin-accounts-rector-ru",
@@ -32,12 +32,12 @@
       "device": "desktop",
       "file": "videos/output/admin-accounts/rector-ru.mp4",
       "subtitles": "videos/output/admin-accounts/rector-ru.srt",
-      "duration_s": 33.2,
+      "duration_s": 39.0,
       "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
       "voice_note": null,
       "scenario": "videos/scenarios/admin-accounts.md",
-      "scenario_hash": "6d097333fac5b82e61672c41f4e6ace1af37c0887cf91aebaf05858c431d8aa5",
-      "app_version": "1.0.0",
+      "scenario_hash": "2143d973c84b35c907e86e7225a9eb98b7137b1a9239e5d11c66e64620dc7039",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "frames": [
@@ -45,7 +45,7 @@
         "videos/output/admin-accounts/frames/rector-ru-middle.png",
         "videos/output/admin-accounts/frames/rector-ru-end.png"
       ],
-      "created_at": "2026-11-11T14:50:32+06:00"
+      "created_at": "2026-12-18T19:34:03+06:00"
     }
   ]
 }

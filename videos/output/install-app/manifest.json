@@ -9,12 +9,12 @@
       "device": "slides",
       "file": "videos/output/install-app/iphone-safari-ky.mp4",
       "subtitles": "videos/output/install-app/iphone-safari-ky.srt",
-      "duration_s": 29.7,
+      "duration_s": 29.9,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/install-app.md",
       "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
-      "app_version": "0.0.0",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -22,7 +22,7 @@
         "videos/output/install-app/frames/iphone-safari-ky-middle.png",
         "videos/output/install-app/frames/iphone-safari-ky-end.png"
       ],
-      "created_at": "2026-11-10T13:22:09+06:00"
+      "created_at": "2026-12-18T18:30:20+06:00"
     },
     {
       "id": "install-app-iphone-safari-ru",
@@ -32,12 +32,12 @@
       "device": "slides",
       "file": "videos/output/install-app/iphone-safari-ru.mp4",
       "subtitles": "videos/output/install-app/iphone-safari-ru.srt",
-      "duration_s": 29.7,
+      "duration_s": 29.0,
       "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
       "voice_note": null,
       "scenario": "videos/scenarios/install-app.md",
       "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
-      "app_version": "0.0.0",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "frames": [
@@ -45,7 +45,7 @@
         "videos/output/install-app/frames/iphone-safari-ru-middle.png",
         "videos/output/install-app/frames/iphone-safari-ru-end.png"
       ],
-      "created_at": "2026-11-10T13:23:06+06:00"
+      "created_at": "2026-12-18T18:31:24+06:00"
     },
     {
       "id": "install-app-iphone-chrome-ky",
@@ -55,12 +55,12 @@
       "device": "slides",
       "file": "videos/output/install-app/iphone-chrome-ky.mp4",
       "subtitles": "videos/output/install-app/iphone-chrome-ky.srt",
-      "duration_s": 28.6,
+      "duration_s": 28.3,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/install-app.md",
       "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
-      "app_version": "0.0.0",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -68,7 +68,7 @@
         "videos/output/install-app/frames/iphone-chrome-ky-middle.png",
         "videos/output/install-app/frames/iphone-chrome-ky-end.png"
       ],
-      "created_at": "2026-11-10T13:24:08+06:00"
+      "created_at": "2026-12-18T18:31:59+06:00"
     },
     {
       "id": "install-app-iphone-chrome-ru",
@@ -78,12 +78,12 @@
       "device": "slides",
       "file": "videos/output/install-app/iphone-chrome-ru.mp4",
       "subtitles": "videos/output/install-app/iphone-chrome-ru.srt",
-      "duration_s": 28.2,
+      "duration_s": 28.3,
       "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
       "voice_note": null,
       "scenario": "videos/scenarios/install-app.md",
       "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
-      "app_version": "0.0.0",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "frames": [
@@ -91,30 +91,7 @@
         "videos/output/install-app/frames/iphone-chrome-ru-middle.png",
         "videos/output/install-app/frames/iphone-chrome-ru-end.png"
       ],
-      "created_at": "2026-11-10T13:25:03+06:00"
-    },
-    {
-      "id": "install-app-android-chrome-ru",
-      "feature": "install-app",
-      "role": "android-chrome",
-      "lang": "ru",
-      "device": "slides",
-      "file": "videos/output/install-app/android-chrome-ru.mp4",
-      "subtitles": "videos/output/install-app/android-chrome-ru.srt",
-      "duration_s": 29.2,
-      "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
-      "voice_note": null,
-      "scenario": "videos/scenarios/install-app.md",
-      "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
-      "app_version": "0.0.0",
-      "religious_review": "not_needed",
-      "native_speaker_review": "not_needed",
-      "frames": [
-        "videos/output/install-app/frames/android-chrome-ru-start.png",
-        "videos/output/install-app/frames/android-chrome-ru-middle.png",
-        "videos/output/install-app/frames/android-chrome-ru-end.png"
-      ],
-      "created_at": "2026-11-10T13:30:10+06:00"
+      "created_at": "2026-12-18T18:32:33+06:00"
     },
     {
       "id": "install-app-android-chrome-ky",
@@ -124,12 +101,12 @@
       "device": "slides",
       "file": "videos/output/install-app/android-chrome-ky.mp4",
       "subtitles": "videos/output/install-app/android-chrome-ky.srt",
-      "duration_s": 30.0,
+      "duration_s": 30.3,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/install-app.md",
       "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
-      "app_version": "1.0.0",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -137,7 +114,30 @@
         "videos/output/install-app/frames/android-chrome-ky-middle.png",
         "videos/output/install-app/frames/android-chrome-ky-end.png"
       ],
-      "created_at": "2026-11-11T15:10:49+06:00"
+      "created_at": "2026-12-18T18:33:10+06:00"
+    },
+    {
+      "id": "install-app-android-chrome-ru",
+      "feature": "install-app",
+      "role": "android-chrome",
+      "lang": "ru",
+      "device": "slides",
+      "file": "videos/output/install-app/android-chrome-ru.mp4",
+      "subtitles": "videos/output/install-app/android-chrome-ru.srt",
+      "duration_s": 29.4,
+      "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
+      "voice_note": null,
+      "scenario": "videos/scenarios/install-app.md",
+      "scenario_hash": "931ab82e66e8c9a159b7c7b9d2d352b04455918088dcefe3c32a125006c84711",
+      "app_version": "1.3.1",
+      "religious_review": "not_needed",
+      "native_speaker_review": "not_needed",
+      "frames": [
+        "videos/output/install-app/frames/android-chrome-ru-start.png",
+        "videos/output/install-app/frames/android-chrome-ru-middle.png",
+        "videos/output/install-app/frames/android-chrome-ru-end.png"
+      ],
+      "created_at": "2026-12-18T18:33:47+06:00"
     }
   ]
 }

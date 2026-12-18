@@ -1,5 +1,5 @@
 # Видео: Нерабочие дни — внести каникулы, изменить и удалить
-feature: non-working-days · role: rector · version: 1.1.0 · device: desktop
+feature: non-working-days · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~80 с
 
 ## Шаги
@@ -9,9 +9,13 @@ feature: non-working-days · role: rector · version: 1.1.0 · device: desktop
   value: rector
   pause: 1.0
   say: intro
+- id: 2a
+  action: click
+  target: role=navigation >> role=link[name="@rd.nav.settings"]
+  pause: 0.8
 - id: 2
   action: click
-  target: role=link[name="@nav.non_working_days"]
+  target: role=main >> role=link[name="@nav.non_working_days"]
   pause: 1.0
   say: open
 - id: 3
@@ -47,9 +51,13 @@ feature: non-working-days · role: rector · version: 1.1.0 · device: desktop
   target: {ky: 'tr:has-text("Кышкы каникул")', ru: 'tr:has-text("Зимние каникулы")'}
   pause: 1.2
   say: listed
+- id: 9a
+  action: click
+  target: {ky: 'tr:has-text("Кышкы каникул") >> role=button[name="@rd.lesson.more"]', ru: 'tr:has-text("Зимние каникулы") >> role=button[name="@rd.lesson.more"]'}
+  pause: 0.6
 - id: 9
   action: click
-  target: {ky: 'tr:has-text("Кышкы каникул") >> role=button[name="@common.edit"]', ru: 'tr:has-text("Зимние каникулы") >> role=button[name="@common.edit"]'}
+  target: role=menuitem[name="@common.edit"]
   pause: 0.8
   say: edit
 - id: 10
@@ -63,9 +71,13 @@ feature: non-working-days · role: rector · version: 1.1.0 · device: desktop
   target: role=dialog >> role=button[name="@common.save"]
   pause: 1.0
   say: edit_save
+- id: 12a
+  action: click
+  target: {ky: 'tr:has-text("Кышкы каникул") >> role=button[name="@rd.lesson.more"]', ru: 'tr:has-text("Зимние каникулы") >> role=button[name="@rd.lesson.more"]'}
+  pause: 0.6
 - id: 12
   action: click
-  target: {ky: 'tr:has-text("Кышкы каникул") >> role=button[name="@common.remove"]', ru: 'tr:has-text("Зимние каникулы") >> role=button[name="@common.remove"]'}
+  target: role=menuitem[name="@common.remove"]
   pause: 0.8
   say: delete
 - id: 13
@@ -87,17 +99,17 @@ feature: non-working-days · role: rector · version: 1.1.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Майрамдарды жана каникулдарды кантип киргизүүнү көрсөтөбүз. Бул күндөрү сабак калтырылган деп эсептелбейт. | Покажем, как внести праздники и каникулы. Уроки в эти дни не считаются пропущенными. |
-| open | Менюдан «Иш эмес күндөр» бөлүмүн ачыңыз. Бул бөлүм ректордо гана бар. | Откройте в меню «Нерабочие дни». Этот раздел есть только у ректора. |
+| open | Сол жактагы менюдан «Жөндөөлөр» бөлүмүн ачып, «Иш эмес күндөр» дегенди тандаңыз. Бул бөлүм ректордо гана бар. | В меню слева откройте «Настройки» и выберите «Нерабочие дни». Этот раздел есть только у ректора. |
 | add | «Кошуу» баскычын басыңыз. | Нажмите «Добавить». |
 | name | Аталышын жазыңыз. | Впишите название. |
 | start | «Башталышы» — биринчи эс алуу күнү. | «Начало» — первый нерабочий день. |
 | end | «Аягы» — акыркы эс алуу күнү. Бир эле күн болсо, ошол эле датаны коюңуз. | «Конец» — последний нерабочий день. Если день один, поставьте ту же дату. |
 | save | «Сактоо» баскычын басыңыз. | Нажмите «Сохранить». |
 | listed | Жазуу тизмеге кошулду. Бул күндөр бардык кафедралар үчүн жалпы. | Запись появилась в списке. Эти дни общие для всех кафедр. |
-| edit | Датаны оңдоо үчүн «Өзгөртүү» баскычын басыңыз. | Чтобы поправить даты, нажмите «Изменить». |
+| edit | Датаны оңдоо үчүн саптагы «⋮» менюну ачып, «Өзгөртүү» дегенди тандаңыз. | Чтобы поправить даты, откройте меню «⋮» в строке и выберите «Изменить». |
 | edit_date | Жаңы датаны коюңуз. | Укажите новую дату. |
 | edit_save | Анан «Сактоо». | Затем «Сохранить». |
-| delete | Жазуу ашыкча болсо, «Өчүрүү» баскычын басыңыз. | Если запись лишняя, нажмите «Удалить». |
+| delete | Жазуу ашыкча болсо, ошол эле менюдан «Өчүрүү» дегенди тандаңыз. | Если запись лишняя, выберите в том же меню «Удалить». |
 | confirm | Суроого дагы «Өчүрүү» деп жооп бериңиз. | На вопрос снова ответьте «Удалить». |
 | outro | Өчүрүлгөн күндөрдүн сабактары кайра кадимкидей эсептелет. Өтүп кеткен майрамдарды да киргизип коюңуз. | Уроки этих дней снова считаются как обычно. Внесите и праздники, которые уже прошли. |
 

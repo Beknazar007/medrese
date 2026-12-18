@@ -9,12 +9,12 @@
       "device": "desktop",
       "file": "videos/output/departments/rector-ky.mp4",
       "subtitles": "videos/output/departments/rector-ky.srt",
-      "duration_s": 27.4,
+      "duration_s": 32.8,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/departments.md",
-      "scenario_hash": "2040be53aaa973d3a3ce79d7c040f79e076b4258d1b93690d969f6efab744652",
-      "app_version": "1.0.0",
+      "scenario_hash": "fc8f6d8b3ad88aa44d71f933892290a63b8fdeff8b88f445aff141f73b8a88a5",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -22,7 +22,7 @@
         "videos/output/departments/frames/rector-ky-middle.png",
         "videos/output/departments/frames/rector-ky-end.png"
       ],
-      "created_at": "2026-11-11T14:41:20+06:00"
+      "created_at": "2026-12-18T19:19:18+06:00"
     },
     {
       "id": "departments-rector-ru",
@@ -32,12 +32,12 @@
       "device": "desktop",
       "file": "videos/output/departments/rector-ru.mp4",
       "subtitles": "videos/output/departments/rector-ru.srt",
-      "duration_s": 30.6,
+      "duration_s": 33.7,
       "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
       "voice_note": null,
       "scenario": "videos/scenarios/departments.md",
-      "scenario_hash": "2040be53aaa973d3a3ce79d7c040f79e076b4258d1b93690d969f6efab744652",
-      "app_version": "1.0.0",
+      "scenario_hash": "fc8f6d8b3ad88aa44d71f933892290a63b8fdeff8b88f445aff141f73b8a88a5",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "frames": [
@@ -45,7 +45,7 @@
         "videos/output/departments/frames/rector-ru-middle.png",
         "videos/output/departments/frames/rector-ru-end.png"
       ],
-      "created_at": "2026-11-11T14:42:08+06:00"
+      "created_at": "2026-12-18T19:20:11+06:00"
     }
   ]
 }

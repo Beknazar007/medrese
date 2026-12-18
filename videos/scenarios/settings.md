@@ -1,6 +1,6 @@
-# Видео: Язык интерфейса, ночной режим и выход
-feature: settings · role: teacher · version: 0.0.0 · device: mobile
-Длительность: ~45 с
+# Видео: Язык и ночной режим
+feature: settings · role: teacher · version: 1.4.0 · device: mobile
+Длительность: ~35 с
 
 ## Шаги
 ```yaml
@@ -11,50 +11,31 @@ feature: settings · role: teacher · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.8
-  say: menu
+  target: role=navigation >> role=link[name="@rd.nav.me"]
+  pause: 1.0
+  say: me
 - id: 3
-  action: click
-  target: role=combobox
-  pause: 0.8
-  say: language
+  action: highlight
+  target: role=group[name="@rd.me.language"]
+  pause: 1.5
+  say: lang
 - id: 4
   action: click
-  target: {ky: 'role=option[name="Русский"]', ru: 'role=option[name="Кыргызча"]'}
+  target: role=switch[name="@rd.me.night"]
   pause: 1.5
-  say: switched
+  say: night
 - id: 5
   action: click
-  target: role=combobox
-  pause: 0.6
+  target: role=navigation >> role=link[name="@rd.nav.today"]
+  pause: 1.5
+  say: dark_today
 - id: 6
   action: click
-  target: {ky: 'role=option[name="Кыргызча"]', ru: 'role=option[name="Русский"]'}
-  pause: 1.0
-  say: back
+  target: role=navigation >> role=link[name="@rd.nav.me"]
+  pause: 0.6
 - id: 7
-  action: press
-  value: Escape
-  pause: 0.5
-- id: 8
   action: click
-  target: role=button[name="@nav.dark_mode"]
-  pause: 1.5
-  say: dark
-- id: 9
-  action: click
-  target: role=button[name="@nav.light_mode"]
-  pause: 1.0
-  say: light
-- id: 10
-  action: click
-  target: role=button[name="@nav.logout"]
-  pause: 1.0
-  say: logout
-- id: 11
-  action: click
-  target: role=dialog >> role=button[name="@common.cancel"]
+  target: role=switch[name="@rd.me.night"]
   pause: 1.5
   say: outro
 ```
@@ -62,16 +43,13 @@ feature: settings · role: teacher · version: 0.0.0 · device: mobile
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
-| intro | Тилди алмаштырууну, түнкү режимди жана чыгууну көрсөтөбүз. | Покажем, как сменить язык, включить ночной режим и выйти. |
-| menu | Менюну ачыңыз. | Откройте меню. |
-| language | Жогору жакта тил тандалат. | Вверху выбирается язык. |
-| switched | Тиркеме дароо башка тилде көрүнөт. | Приложение сразу показывается на другом языке. |
-| back | Кайра өз тилиңизди тандаңыз. | Выберите обратно свой язык. |
-| dark | Ай белгиси — түнкү режим. Караңгыда көзгө жеңил. | Значок луны — ночной режим. В темноте глазам легче. |
-| light | Күн белгиси менен кадимки режимге кайтасыз. | Значок солнца возвращает дневной режим. |
-| logout | Эшик белгиси — тиркемеден чыгуу. | Значок двери — выход из приложения. |
-| outro | Чыкпай калуу үчүн «Жокко чыгаруу» баскычын басыңыз. | Чтобы остаться, нажмите «Отмена». |
+| intro | Бул видеодо тилди жана түнкү режимди кантип алмаштырууну көрсөтөбүз. | Покажем, как сменить язык и включить ночной режим. |
+| me | Төмөнкү менюдан «Мен» бөлүмүн ачыңыз. | В нижнем меню откройте «Профиль». |
+| lang | Бул жерден тилди тандайсыз: кыргызча, орусча же англисче. | Здесь выбирается язык: кыргызский, русский или английский. |
+| night | «Түнкү режим» караңгы түстү күйгүзөт — кечинде көзгө жеңил. | «Ночной режим» включает тёмные цвета — вечером легче для глаз. |
+| dark_today | Бардык беттер караңгы болуп калат. | Все страницы становятся тёмными. |
+| outro | Кайра бассаңыз, жарык түскө кайтат. | Нажмите ещё раз — вернутся светлые цвета. |
 
-Данные: стенд `e2e/fixtures/seed.py`, реальных имён нет.
+Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат»), реальных имён нет.
 
 Проверка носителем языка: требуется
