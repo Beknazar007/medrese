@@ -29,8 +29,8 @@ REGISTRY = ROOT / "videos" / "registry.json"
 CAPTION_LIMIT = 1024  # Telegram's limit for a media caption
 LANG_LABEL = {"ky": "🇰🇬 Кыргызча", "ru": "🇷🇺 Русский"}
 ROLE_LABEL = {
-    "ky": {"teacher": "мугалим", "hafiz": "хафиз мугалими", "dean": "декан", "rector": "ректор"},
-    "ru": {"teacher": "учитель", "hafiz": "учитель хафиз-группы", "dean": "декан", "rector": "ректор"},
+    "ky": {"teacher": "мугалим", "hafiz": "хафиз мугалими", "dean": "декан", "rector": "ректор", "all": "баарына"},
+    "ru": {"teacher": "учитель", "hafiz": "учитель хафиз-группы", "dean": "декан", "rector": "ректор", "all": "для всех"},
 }
 
 

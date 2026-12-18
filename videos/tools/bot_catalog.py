@@ -24,6 +24,7 @@ TOPICS: list[tuple[str, str, str, str]] = [
     ("install-app-android-chrome", ALL, "Android телефонго орнотуу", "Установить на Android"),
     ("install-app-iphone-safari", ALL, "iPhone'го орнотуу (Safari)", "Установить на iPhone (Safari)"),
     ("install-app-iphone-chrome", ALL, "iPhone'го орнотуу (Chrome)", "Установить на iPhone (Chrome)"),
+    ("help-bot-all", ALL, "Бул ботту кантип колдонуу", "Как пользоваться этим ботом"),
     ("login-teacher", ALL, "Тиркемеге кирүү", "Как войти в приложение"),
     ("change-password-teacher", ALL, "Сырсөздү алмаштыруу", "Как сменить пароль"),
     ("settings-teacher", ALL, "Тил жана түнкү режим", "Язык и ночной режим"),
