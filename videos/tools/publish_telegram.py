@@ -12,6 +12,7 @@ TELEGRAM_BOT_TOKEN (the bot must be an admin of the channel) and TELEGRAM_CHANNE
 from __future__ import annotations
 
 import argparse
+import time
 import json
 import mimetypes
 import os
@@ -67,10 +68,23 @@ def whats_new(version: str) -> list[str]:
     return items
 
 
+def title(entry: dict) -> str:
+    """Kyrgyz posts get the Kyrgyz topic name from the help bot's menu (one list of Kyrgyz titles);
+    scenarios carry only a Russian title."""
+    if entry["lang"] == "ky":
+        import bot_catalog
+
+        key = re.sub(r"-(ky|ru)-v\d+$", "", entry["id"])
+        ky = {k: t_ky for k, _aud, t_ky, _ru in bot_catalog.TOPICS}.get(key)
+        if ky:
+            return ky
+    return scenario_title(entry["scenario"])
+
+
 def caption(entry: dict) -> str:
     lang = entry["lang"]
     parts = [
-        f"🎬 <b>{escape(scenario_title(entry['scenario']))}</b>",
+        f"🎬 <b>{escape(title(entry))}</b>",
         f"{LANG_LABEL.get(lang, lang)} · {ROLE_LABEL.get(lang, {}).get(entry['role'], entry['role'])} · v{entry['app_version']}",
     ]
     # A re-recorded single video says only what changed for it; otherwise the whole CHANGELOG section of the version.
@@ -145,6 +159,24 @@ def delete_post(token: str, chat: str, url: str | None) -> str:
     return "" if "message to delete not found" in description else description
 
 
+def edit_caption(token: str, chat: str, message_id: int, text: str) -> str:
+    """Rewrites the caption of a post already in the channel (no re-upload). Returns "" on success, else why not."""
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/editMessageCaption",
+        data=json.dumps({"chat_id": chat, "message_id": message_id, "caption": text, "parse_mode": "HTML"}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            reply = json.loads(r.read())
+    except urllib.error.HTTPError as err:
+        reply = json.loads(err.read() or b"{}")
+    if reply.get("ok"):
+        return ""
+    description = reply.get("description", str(reply))
+    return "" if "message is not modified" in description else description
+
+
 def post_url(chat: str, message: dict) -> str | None:
     username = message.get("chat", {}).get("username")
     if username:
@@ -154,13 +186,41 @@ def post_url(chat: str, message: dict) -> str | None:
     return None
 
 
+def edit_captions(registry: dict, args: argparse.Namespace) -> None:
+    env = load_env()
+    token, chat = env.get("TELEGRAM_BOT_TOKEN"), env.get("TELEGRAM_CHANNEL_ID")
+    posts = [
+        e for e in registry["videos"]
+        if e.get("status") == "published" and e["lang"] == args.edit_captions and (e.get("telegram") or {}).get("message_id")
+        and (not args.id or e["id"] == args.id)
+    ]
+    for e in posts:
+        text = caption(e)
+        print(f"=== {e['id']} → {e['telegram']['message_id']}: {text.splitlines()[0]}")
+        if args.send:
+            for _ in range(3):
+                why = edit_caption(token, e["telegram"].get("chat_id") or chat, e["telegram"]["message_id"], text)
+                wait = re.search(r"retry after (\d+)", why)
+                if not wait:
+                    break
+                time.sleep(int(wait.group(1)) + 1)  # Telegram limits how fast a bot edits channel posts
+            print("  ⚠ не изменено: " + why if why else "  подпись обновлена")
+            time.sleep(3)
+    if not args.send:
+        print(f"\n{len(posts)} постов. Это пробный прогон. Изменить: --send")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--send", action="store_true", help="really post (default: dry run)")
     ap.add_argument("--id", help="only this registry id")
+    ap.add_argument("--edit-captions", metavar="LANG", help="rewrite captions of published posts in this language (ky, ru) — after a title change")
     args = ap.parse_args()
 
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    if args.edit_captions:
+        edit_captions(registry, args)
+        return
     ready, waiting = [], []
     for e in registry["videos"]:
         if args.id and e["id"] != args.id:
