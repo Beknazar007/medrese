@@ -1,0 +1,51 @@
+{
+  "feature": "help-bot",
+  "videos": [
+    {
+      "id": "help-bot-all-ky",
+      "feature": "help-bot",
+      "role": "all",
+      "lang": "ky",
+      "device": "slides",
+      "file": "videos/output/help-bot/all-ky.mp4",
+      "subtitles": "videos/output/help-bot/all-ky.srt",
+      "duration_s": 55.8,
+      "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
+      "voice_note": null,
+      "scenario": "videos/scenarios/help-bot.md",
+      "scenario_hash": "cf808d426a59837cd89a1eeac52c5898de04114e7877739e1ccc03bf6e1d9f1b",
+      "app_version": "1.4.0",
+      "religious_review": "not_needed",
+      "native_speaker_review": "required",
+      "frames": [
+        "videos/output/help-bot/frames/all-ky-start.png",
+        "videos/output/help-bot/frames/all-ky-middle.png",
+        "videos/output/help-bot/frames/all-ky-end.png"
+      ],
+      "created_at": "2026-12-19T02:56:25+06:00"
+    },
+    {
+      "id": "help-bot-all-ru",
+      "feature": "help-bot",
+      "role": "all",
+      "lang": "ru",
+      "device": "slides",
+      "file": "videos/output/help-bot/all-ru.mp4",
+      "subtitles": "videos/output/help-bot/all-ru.srt",
+      "duration_s": 54.1,
+      "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
+      "voice_note": null,
+      "scenario": "videos/scenarios/help-bot.md",
+      "scenario_hash": "cf808d426a59837cd89a1eeac52c5898de04114e7877739e1ccc03bf6e1d9f1b",
+      "app_version": "1.4.0",
+      "religious_review": "not_needed",
+      "native_speaker_review": "not_needed",
+      "frames": [
+        "videos/output/help-bot/frames/all-ru-start.png",
+        "videos/output/help-bot/frames/all-ru-middle.png",
+        "videos/output/help-bot/frames/all-ru-end.png"
+      ],
+      "created_at": "2026-12-19T02:57:51+06:00"
+    }
+  ]
+}
