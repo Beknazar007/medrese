@@ -28,6 +28,7 @@ jobs:
       frontend: ${{ steps.f.outputs.frontend }}
       migrations: ${{ steps.f.outputs.migrations }}
       e2e: ${{ steps.f.outputs.e2e }}
+      bot: ${{ steps.f.outputs.bot }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            for k in backend frontend migrations e2e; do echo "$k=true" >> "$GITHUB_OUTPUT"; done
+            for k in backend frontend migrations e2e bot; do echo "$k=true" >> "$GITHUB_OUTPUT"; done
             echo "не PR — проверяется всё"; exit 0
           fi
           files=$(git diff --name-only "$BASE" HEAD)
@@ -51,6 +52,7 @@ jobs:
           echo "frontend=$(has "^frontend/|$ci")" >> "$GITHUB_OUTPUT"
           echo "migrations=$(has "^backend/(alembic/|app/models/|pyproject\.toml|requirements)|$ci")" >> "$GITHUB_OUTPUT"
           echo "e2e=$(has "^(backend|frontend|e2e)/|$ci")" >> "$GITHUB_OUTPUT"
+          echo "bot=$(has "^bot/|^videos/tools/bot_catalog\.py$|$ci")" >> "$GITHUB_OUTPUT"
 
   backend-test:
     name: backend tests
@@ -149,6 +151,19 @@ jobs:
       - run: alembic upgrade head
       # Models and migrations must agree; a model change without a migration fails here.
       - run: alembic check
+
+  bot-test:
+    name: help bot tests
+    needs: changes
+    if: needs.changes.outputs.bot == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: bot
 
   frontend-build:
     name: frontend lint + build
