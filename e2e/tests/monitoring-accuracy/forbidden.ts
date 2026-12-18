@@ -4,18 +4,16 @@ import type { APIResponse, Page } from "@playwright/test";
 import { API_URL, authHeader, expect, tr } from "../../fixtures/app";
 import { standDates } from "../../fixtures/standDates";
 import { bishkekToday, semesterStart } from "./stand";
+import { expectTeacherTabsOnly, FALLBACK_URL } from "../../fixtures/nav";
 
-/** Menu without «Мониторинг», «Башкы бет» and «Иш эмес күндөр»; the addresses lead to /schedule. */
+/** Tabs without «Мониторинг» and the management hubs; the addresses lead to «Бүгүн». */
 export async function expectNoStaffScreens(page: Page, isMobile: boolean) {
-  if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-  await expect(page.getByRole("link", { name: tr("nav.schedule") })).toBeVisible();
-  await expect(page.getByRole("link", { name: tr("nav.monitoring"), exact: true })).toHaveCount(0);
+  void isMobile;
+  await expectTeacherTabsOnly(page);
   await expect(page.getByRole("link", { name: tr("nav.non_working_days") })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: tr("nav.dashboard") })).toHaveCount(0);
-  if (isMobile) await page.keyboard.press("Escape");
   for (const path of ["/monitoring", "/non-working-days", "/dashboard", "/timeslots"]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/schedule$/);
+    await expect(page, path).toHaveURL(FALLBACK_URL);
   }
   await expect(page.getByText(tr("monitoring.col_attention"), { exact: true })).toHaveCount(0);
 }

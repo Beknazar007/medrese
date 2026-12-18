@@ -7,6 +7,7 @@ import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwrig
 import { API_URL, expect, tr, type Lang } from "../../fixtures/app";
 import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
+import { logoutViaHub } from "../../fixtures/nav";
 
 // seed.py, documents step 1.
 /** «Илим бөлүмү» (not the dean's): a passport that runs out in 10 days. */
@@ -412,11 +413,9 @@ export function question(page: Page, lang: Lang = "ky"): Locator {
   return page.getByRole("dialog").filter({ hasText: tr("common.confirm_title", lang) });
 }
 
-/** Logs out through the header button and its confirmation, as a person does. */
+/** Logs out through «Чыгуу» in the personal hub and its confirmation, as a person does. */
 export async function logout(page: Page, lang: Lang = "ky") {
-  await page.getByRole("banner").getByRole("button", { name: tr("nav.logout", lang) }).filter({ visible: true }).click();
-  await question(page, lang).getByRole("button", { name: tr("nav.logout", lang), exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await logoutViaHub(page, lang);
 }
 
 /** Requests whose URL matches — to prove what did or did not reach the server. */

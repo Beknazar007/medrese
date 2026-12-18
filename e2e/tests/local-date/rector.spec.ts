@@ -13,7 +13,8 @@ test.describe(`local-date — ${ROLE}`, () => {
     const { today, at } = bishkekNightClock();
     await page.clock.setFixedTime(at);
     await loginAs(page, ROLE);
-    await page.goto("/monitoring");
+    // The date presets live on «Статистика»; «Мониторинг» has Бүгүн / Жума / Ай / Семестр buttons now.
+    await page.goto("/dashboard");
 
     const from = page.getByLabel(tr("monitoring.range_from"));
     const to = page.getByLabel(tr("monitoring.range_to"));

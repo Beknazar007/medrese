@@ -6,6 +6,7 @@
 import { API_URL, expect, loginAs, test, tr } from "../../fixtures/app";
 import { expectNoStaffScreens, expectStaffApiForbidden } from "./forbidden";
 import { bishkekToday, expectNoPageScrollX, staffApi } from "./stand";
+import { tab } from "../../fixtures/nav";
 
 const ROLE = "hafiz" as const;
 
@@ -32,8 +33,7 @@ test.describe(`monitoring-accuracy — ${ROLE}`, () => {
     expect(made.status()).toBe(201);
     const id = (await made.json()).id as number;
     try {
-      if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-      await page.getByRole("link", { name: tr("nav.hifz_journal") }).click();
+      await tab(page, "rd.nav.hifz").click();
       await expect(page).toHaveURL(/\/hifz-journal$/);
       await expect(page.getByRole("tab", { name: tr("hifz.tab_lesson"), exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: tr("journal.mark_all_present") })).toBeVisible();

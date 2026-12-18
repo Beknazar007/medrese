@@ -14,12 +14,19 @@ export function tr(key: string, lang: Lang = "ky"): string {
   return value;
 }
 
+/** A field label exactly — MUI adds « *» to required fields; the show-password button starts with the same word. */
+export function fieldLabel(text: string): RegExp {
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // MUI separates the asterisk with a thin space (U+2009), which \s covers.
+  return new RegExp(`^${escaped}(\\s*\\*)?$`);
+}
+
 /** Logs in through the login form, the way a person does. */
 export async function loginAs(page: Page, role: Role | ExtraUser, lang: Lang = "ky", password: string = PASSWORD) {
   const user = role in USERS ? USERS[role as Role] : EXTRA_USERS[role as ExtraUser];
   await page.goto("/login");
   await page.getByLabel(tr("login.username", lang)).fill(user.username);
-  await page.getByLabel(tr("login.password", lang)).fill(password);
+  await page.getByLabel(fieldLabel(tr("login.password", lang))).fill(password);
   await page.getByRole("button", { name: tr("login.submit", lang) }).click();
   await expect(page).toHaveURL(new RegExp(`${user.home}$`));
 }

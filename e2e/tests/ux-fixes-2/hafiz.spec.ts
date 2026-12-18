@@ -26,6 +26,7 @@ import {
   track,
   uniq,
 } from "./stand";
+import { identityArea } from "../../fixtures/nav";
 
 const ROLE = "hafiz" as const;
 const SECOND_STUDENT = "Токтогулов Умар";
@@ -464,15 +465,11 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     await expect(entry(dialog, datedPlan().shown)).toBeVisible();
   });
 
-  test("AC-41: в меню (телефон) и шапке (компьютер) — ФИО хафиз-учителя, логина нет", async ({ page, isMobile }) => {
+  test("AC-41: в «Мен» (телефон) и боковом меню (компьютер) — ФИО хафиз-учителя, логина нет", async ({ page, isMobile }) => {
     await loginAs(page, ROLE);
-    if (isMobile) {
-      await page.getByRole("button", { name: tr("nav.menu") }).click();
-      await expect(page.getByText(USERS.hafiz.fullName, { exact: true })).toBeVisible();
-      await expect(page.getByText(tr("users.role_teacher"), { exact: true })).toBeVisible();
-    } else {
-      await expect(page.getByRole("banner")).toContainText(`${USERS.hafiz.fullName} · ${tr("users.role_teacher")}`);
-    }
+    const area = await identityArea(page, isMobile);
+    await expect(area.getByText(USERS.hafiz.fullName, { exact: true })).toBeVisible();
+    await expect(area.getByText(tr("users.role_teacher"), { exact: true })).toBeVisible();
     await expect(page.getByText(USERS.hafiz.username, { exact: true })).toHaveCount(0);
   });
 });

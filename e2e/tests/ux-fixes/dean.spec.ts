@@ -6,6 +6,8 @@ import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/a
 import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
 import { formDialog } from "./stand";
+import { managementRows } from "../../fixtures/nav";
+import { listEntry, rowMenuAction } from "../../fixtures/nav";
 
 const ROLE = "dean" as const;
 
@@ -54,12 +56,9 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
 
   test("AC-26: у назначения своей кафедры есть «Өзгөртүү», форма с текущими значениями", async ({ page, isMobile }) => {
     await page.goto("/assignments");
-    const edit = page.getByRole("button", { name: tr("common.edit"), exact: true });
-    // Table row on a computer, a card with labeled buttons on a phone.
-    const holder = isMobile
-      ? page.locator("div").filter({ hasText: "Абдыкадыров Ислам" }).filter({ has: edit }).last()
-      : page.getByRole("row").filter({ hasText: "Абдыкадыров Ислам" });
-    await holder.getByRole("button", { name: tr("common.edit"), exact: true }).click();
+    // Table row on a computer, a card on a phone — «Өзгөртүү» in its «⋮».
+    void isMobile;
+    await rowMenuAction(listEntry(page, "Абдыкадыров Ислам"), "common.edit");
     const dialog = formDialog(page);
     await expect(dialog.getByText(tr("common.edit_title").replace("{{title}}", tr("assignments.title")))).toBeVisible();
     await expect(dialog.getByRole("combobox", { name: tr("assignments.field_teacher"), exact: true })).toHaveValue("Абдыкадыров Ислам");
@@ -84,9 +83,9 @@ test.describe(`ux-fixes — ${ROLE}`, () => {
   });
 
   test("AC-23: декан не видит «Семестрлер», прямой адрес уводит, сервер отвечает 403", async ({ page, isMobile }) => {
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.assignments") })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.semesters") })).toHaveCount(0);
+    const rows = await managementRows(page, isMobile);
+    expect(rows).toContain("nav.assignments");
+    expect(rows).not.toContain("nav.semesters");
     await page.goto("/semesters");
     await expect(page).not.toHaveURL(/\/semesters$/);
 

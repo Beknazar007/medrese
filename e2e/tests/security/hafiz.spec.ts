@@ -16,6 +16,7 @@ import {
   submitLogin,
   teacherByUsername,
 } from "./stand";
+import { expectTeacherTabsOnly, FALLBACK_URL, tab } from "../../fixtures/nav";
 
 const ROLE = "hafiz" as const;
 // seed.py: «Хафиз сессия {device}» — the sess hafiz teacher's group with a lesson open all day today.
@@ -52,12 +53,11 @@ test.describe(`security — ${ROLE}`, () => {
 
   test("AC-58: хафиз-учитель не меняет чужой пароль — адрес /teachers уводит, API 403", async ({ page, isMobile }) => {
     await loginAs(page, ROLE);
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.hifz_journal") })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.teachers"), exact: true })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    void isMobile;
+    await expect(tab(page, "rd.nav.hifz")).toBeVisible();
+    await expectTeacherTabsOnly(page);
     await page.goto("/teachers");
-    await expect(page).toHaveURL(/\/schedule$/);
+    await expect(page).toHaveURL(FALLBACK_URL);
 
     const victim = await teacherByUsername(page.request, "teacher");
     const res = await page.request.patch(`${API_URL}/teachers/${victim.id}`, {

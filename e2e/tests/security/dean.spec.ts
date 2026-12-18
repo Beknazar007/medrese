@@ -23,6 +23,7 @@ import {
   track,
   uniq,
 } from "./stand";
+import { managementRows, tab } from "../../fixtures/nav";
 
 const ROLE = "sess_dean" as const;
 const teacherOf = (isMobile: boolean) => ({
@@ -75,9 +76,9 @@ test.describe("security — dean", () => {
       await dialog.getByRole("button", { name: tr("common.save"), exact: true }).click();
       await expect(dialog).toBeHidden();
 
-      // The teacher's next step on the phone: through the menu to "Менин классым".
-      await teacherPage.getByRole("button", { name: tr("nav.menu") }).click();
-      await teacherPage.getByRole("link", { name: tr("nav.my_class") }).click();
+      // The teacher's next step on the phone: «Мен» → «Толук журнал».
+      await tab(teacherPage, "rd.nav.me").click();
+      await teacherPage.getByRole("link", { name: tr("rd.me.full_journal") }).click();
       await expectSessionEnded(teacherPage, true);
       await submitLogin(teacherPage, teacher.username, next);
       await expect(teacherPage).toHaveURL(/\/my-class$/);
@@ -104,10 +105,8 @@ test.describe("security — dean", () => {
     });
     expect(users.status()).toBe(403);
 
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.teachers"), exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.admin_accounts"), exact: true })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    await expect(tab(page, "rd.nav.people")).toBeVisible();
+    expect(await managementRows(page, isMobile)).not.toContain("nav.admin_accounts");
     await page.goto("/users");
     await expect(page).not.toHaveURL(/\/users$/);
   });

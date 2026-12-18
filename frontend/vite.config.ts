@@ -1,9 +1,16 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+  // `npm run dev:prod`: the browser calls /api on localhost and Vite forwards it to the live
+  // backend, so the live server's CORS list does not have to include localhost.
+  server: env.API_PROXY_TARGET
+    ? { proxy: { '/api': { target: env.API_PROXY_TARGET, changeOrigin: true, secure: true } } }
+    : undefined,
   plugins: [
     react(),
     VitePWA({
@@ -37,4 +44,5 @@ export default defineConfig({
       },
     }),
   ],
+}
 })

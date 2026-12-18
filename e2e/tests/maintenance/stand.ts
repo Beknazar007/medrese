@@ -1,10 +1,11 @@
 // maintenance: helpers shared by the role files. Spec: specs/maintenance.md. Stand: e2e/fixtures/seed.py
 // (E2E_EXTRA_DATA=1 adds «dean_nodep», a dean who heads no department).
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { API_URL, authHeader, expect, tr } from "../../fixtures/app";
+import { fieldLabel, API_URL, authHeader, expect, tr } from "../../fixtures/app";
 import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
 import { apiLogin, bishkekToday, uniq } from "../ux-fixes-2/stand";
+import { expectTeacherTabsOnly, FALLBACK_URL } from "../../fixtures/nav";
 
 export { apiLogin, bishkekToday, expectNoPageScrollX, uniq } from "../ux-fixes-2/stand";
 
@@ -48,15 +49,11 @@ export function semesterPeriod(semesterId: number): string {
 
 /** What a teacher (ordinary or hafiz) must still not reach: spec 1.4 and 9.10, plus the menu and the addresses. */
 export async function expectTeacherLockedOut(page: Page, isMobile: boolean) {
-  if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-  await expect(page.getByRole("link", { name: tr("nav.schedule") })).toBeVisible();
-  for (const key of ["nav.dashboard", "nav.monitoring", "nav.students"]) {
-    await expect(page.getByRole("link", { name: tr(key), exact: true }), key).toHaveCount(0);
-  }
-  if (isMobile) await page.keyboard.press("Escape");
+  void isMobile;
+  await expectTeacherTabsOnly(page);
   for (const path of ["/dashboard", "/monitoring", "/students"]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/schedule$/);
+    await expect(page, path).toHaveURL(FALLBACK_URL);
   }
 }
 
@@ -93,10 +90,10 @@ export async function expectStudentWritesForbidden(page: Page) {
 }
 
 /** Logs in through the form as a user made by a test (not in users.ts). */
-export async function uiLogin(page: Page, username: string, home = "/dashboard") {
+export async function uiLogin(page: Page, username: string, home = "/today") {
   await page.goto("/login");
   await page.getByLabel(tr("login.username")).fill(username);
-  await page.getByLabel(tr("login.password")).fill(PASSWORD);
+  await page.getByLabel(fieldLabel(tr("login.password"))).fill(PASSWORD);
   await page.getByRole("button", { name: tr("login.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`${home}$`));
 }

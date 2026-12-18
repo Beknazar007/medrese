@@ -75,42 +75,20 @@ export function missed(rows: LogRow[], group: string): LogRow[] {
   return rows.filter((r) => r.status === "MISSED" && r.group_name === group).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Goes to a screen through the menu (no reload) and waits until that screen is drawn: the routes are lazy,
- *  so right after the click the previous screen and its date fields are still on the page. */
-export async function goViaMenu(page: Page, screen: "monitoring" | "dashboard" | "non_working_days" | "timeslots") {
-  const where = {
-    monitoring: { link: "nav.monitoring", url: /\/monitoring$/, heading: "monitoring.title" },
-    dashboard: { link: "nav.dashboard", url: /\/dashboard$/, heading: "dashboard.teacher_workload" },
-    non_working_days: { link: "nav.non_working_days", url: /\/non-working-days$/, heading: "non_working_days.title" },
-    timeslots: { link: "nav.timeslots", url: /\/timeslots$/, heading: "timeslots.title" },
-  }[screen];
-  await page.getByRole("link", { name: tr(where.link), exact: true }).click();
-  await expect(page).toHaveURL(where.url);
-  await expect(page.getByRole("heading", { name: tr(where.heading), exact: true })).toBeVisible();
-}
-
-/** Sets the period with the two date fields of DateRangePicker and waits for the figures of exactly that period
- *  — on a computer until the table shows them, not the previous period's. */
-export async function setPeriod(page: Page, from: string, to: string, path = "/monitoring/teachers"): Promise<any> {
+/** Sets the period with the two date fields of DateRangePicker (the «Статистика» page) and returns the
+ *  server's answer for exactly that period. */
+export async function setPeriod(page: Page, from: string, to: string, path = "/dashboard/teacher-monitoring-summary"): Promise<any> {
   const loaded = page.waitForResponse(
     (r) => r.url().includes(`${path}?`) && r.url().includes(`date_from=${from}`) && r.url().includes(`date_to=${to}`),
   );
   await page.getByLabel(tr("monitoring.range_from")).fill(from);
   await page.getByLabel(tr("monitoring.range_to")).fill(to);
-  const body = await (await loaded).json();
-  if (path !== "/monitoring/teachers" || (page.viewportSize()?.width ?? 0) < 600) return body;
-  const rows = body as { full_name: string; expected_lessons: number; conducted_lessons: number }[];
-  const shown = (list: { name: string; expected: number; conducted: number }[]) =>
-    list.map((r) => `${r.name}:${r.expected}:${r.conducted}`).join("|");
-  await expect
-    .poll(async () => shown(await readMonitoringTable(page)))
-    .toBe(shown(rows.map((r) => ({ name: r.full_name, expected: r.expected_lessons, conducted: r.conducted_lessons }))));
-  return body;
+  return (await loaded).json();
 }
 
+/** The figures of one teacher's monitoring row, as the server counts them. */
 export type MonitoringRow = {
   name: string;
-  department: string;
   expected: number;
   conducted: number;
   missed: number;
@@ -119,53 +97,109 @@ export type MonitoringRow = {
   percent: number | null;
 };
 
-/** The «Мониторинг» table on a computer, read as the user sees it. */
-export async function readMonitoringTable(page: Page): Promise<MonitoringRow[]> {
-  const rows = page.getByRole("table").getByRole("row");
-  const out: MonitoringRow[] = [];
-  for (const row of await rows.all()) {
-    const cells = await row.getByRole("cell").allInnerTexts();
-    if (cells.length !== 7) continue; // the header row has column headers, not cells
-    const [who, ...nums] = cells;
-    const [name, department] = who.split("\n").map((s) => s.trim()).filter(Boolean);
-    const [expected, conducted, missedN, late, attention] = nums.slice(0, 5).map((s) => Number(s.trim()));
-    const percentText = nums[5].trim();
-    out.push({
-      name,
-      department,
-      expected,
-      conducted,
-      missed: missedN,
-      late,
-      attention,
-      percent: percentText === "—" ? null : Number(percentText.replace("%", "")),
-    });
+/** «Мониторинг» rows from the server for a period — the reference the screens are compared with. */
+export async function monitoringApiRows(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  semesterId: number,
+  from: string,
+  to: string,
+): Promise<MonitoringRow[]> {
+  const res = await request.get(`${API_URL}/monitoring/teachers?semester_id=${semesterId}&date_from=${from}&date_to=${to}`, { headers });
+  expect(res.status()).toBe(200);
+  const rows = (await res.json()) as {
+    full_name: string;
+    expected_lessons: number;
+    conducted_lessons: number;
+    missed_lessons: number;
+    late_lessons: number;
+    attention_lessons: number;
+    conducted_percent: number | null;
+  }[];
+  return rows.map((r) => ({
+    name: r.full_name,
+    expected: r.expected_lessons,
+    conducted: r.conducted_lessons,
+    missed: r.missed_lessons,
+    late: r.late_lessons,
+    attention: r.attention_lessons,
+    percent: r.conducted_percent,
+  }));
+}
+
+/** The monitoring order of the spec (AC-1.7): lowest percent, then more missed, then name; «—» last. */
+export function monitoringOrder(rows: MonitoringRow[]): MonitoringRow[] {
+  return [...rows].sort(
+    (a, b) =>
+      Number(a.percent === null) - Number(b.percent === null) ||
+      (a.percent ?? 0) - (b.percent ?? 0) ||
+      b.missed - a.missed ||
+      a.name.localeCompare(b.name, "ky"),
+  );
+}
+
+export type Period = "today" | "week" | "month" | "semester";
+
+/** Opens «Мониторинг» for a period and waits for its figures. */
+export async function openMonitoring(page: Page, period: Period = "semester") {
+  const loaded = page.waitForResponse((r) => r.url().includes("/monitoring/teachers?") && r.request().method() === "GET");
+  await page.goto(`/monitoring?p=${period}`);
+  await loaded;
+  await expect(monitoringList(page)).toBeVisible();
+}
+
+export function monitoringList(page: Page): Locator {
+  return page.getByRole("list", { name: tr("rd.mon.teachers") });
+}
+
+/** One teacher in the «Мониторинг» list (a link to his lessons). */
+export function monitoringItem(page: Page, name: string): Locator {
+  return monitoringList(page).getByRole("listitem").filter({ hasText: name });
+}
+
+/** The list as the user sees it: name, «NN%» (or «—»), the note under the bar. */
+export async function readMonitoringList(page: Page): Promise<{ name: string; percent: number | null; note: string; tone: string }[]> {
+  const out = [];
+  for (const item of await monitoringList(page).getByRole("listitem").all()) {
+    const lines = (await item.innerText()).split("\n").map((x) => x.trim()).filter(Boolean);
+    const tone = (await item.locator("[data-tone]").getAttribute("data-tone")) ?? "";
+    out.push({ name: lines[0], percent: lines[1] === "—" ? null : Number(lines[1].replace("%", "")), note: lines[2] ?? "", tone });
   }
   return out;
 }
 
-export async function teacherRow(page: Page, name: string): Promise<MonitoringRow> {
-  // A closing dialog keeps the page aria-hidden for a moment; wait until the table is readable again.
-  await expect(page.getByRole("row").filter({ hasText: name }).first()).toBeVisible();
-  const row = (await readMonitoringTable(page)).find((r) => r.name === name);
-  if (!row) throw new Error(`${name} is not in the monitoring table`);
-  return row;
+/** Opens a teacher's lessons from the list, as the rector does, and waits for them. */
+export async function openTeacherLessons(page: Page, name: string) {
+  const loaded = page.waitForResponse((r) => /\/monitoring\/teachers\/\d+\/sessions\?/.test(r.url()));
+  await monitoringItem(page, name).click();
+  await expect(page).toHaveURL(/\/monitoring\/teacher\/\d+/);
+  await loaded;
+  await expect(lessonList(page)).toBeVisible();
 }
 
-/** Opens «Сабактар: {name}» by clicking the teacher, as the rector does. */
-export async function openLog(page: Page, name: string): Promise<Locator> {
-  await page.getByRole("row").filter({ hasText: name }).first().click();
-  const dialog = page.getByRole("dialog").filter({ hasText: tr("monitoring.log_title").replace("{{name}}", name) });
-  await expect(dialog).toBeVisible();
-  return dialog;
+export function lessonList(page: Page): Locator {
+  return page.getByRole("list", { name: tr("rd.mon.title") });
 }
 
-export function logRow(dialog: Locator, date: string, group: string): Locator {
-  return dialog.getByRole("row").filter({ hasText: date }).filter({ hasText: group });
+/** «Пландалган», «Өткөрүлдү», «Калтырылды», «Кечикти» on a teacher's page. */
+export async function lessonFigures(page: Page): Promise<{ planned: number; held: number; missed: number; late: number }> {
+  const read = async (key: string) => Number((await page.getByRole("group", { name: tr(key), exact: true }).innerText()).split("\n")[0].trim());
+  return { planned: await read("rd.mon.planned"), held: await read("rd.mon.held"), missed: await read("rd.mon.missed"), late: await read("rd.mon.late") };
 }
 
-export function markDialog(page: Page): Locator {
-  return page.getByRole("dialog").filter({ has: page.getByRole("radio") });
+/** A lesson on the teacher's page: «Бей 16.12 · Тажвид · Даярдоо 1». */
+export function lessonItem(page: Page, date: string, group: string): Locator {
+  return lessonList(page).getByRole("listitem").filter({ hasText: `${date.slice(8, 10)}.${date.slice(5, 7)} ·` }).filter({ hasText: group });
+}
+
+/** The reason sheet («Себебин белгилөө»): a dialog with three reasons. */
+export function reasonSheet(page: Page): Locator {
+  return page.getByRole("dialog").filter({ has: page.getByRole("button", { name: tr("rd.mtoday.mark"), exact: true }) });
+}
+
+/** One of the three reasons in the sheet (its button also carries the hint). */
+export function reasonButton(sheet: Locator, labelKey: string): Locator {
+  return sheet.getByRole("button", { name: new RegExp(`^${tr(labelKey)}`) });
 }
 
 /** A dashboard tile: the deepest box holding its label (StatTile = label + value). */

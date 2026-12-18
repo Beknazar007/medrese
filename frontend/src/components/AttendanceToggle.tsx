@@ -2,14 +2,20 @@ import { Box, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from "@mui/
 import { useTranslation } from "react-i18next";
 import type { AttendanceStatus } from "../api/types";
 import { ATTENDANCE_OPTIONS, attendanceLabelKey, attendanceLetterKey } from "../lib/attendance";
-import { STATUS_INK, STATUS_SOLID } from "../lib/palette";
+import { STATUS_INK, STATUS_ON, STATUS_SOLID } from "../lib/palette";
 
-// Darker "ink" shades: white letters stay readable on all four.
 const ATTENDANCE_COLOR: Record<AttendanceStatus, string> = {
   PRESENT: STATUS_SOLID.present,
   ABSENT: STATUS_SOLID.absent,
   LATE: STATUS_SOLID.late,
   EXCUSED: STATUS_SOLID.excused,
+};
+// «Кечикти» is light amber: its letter is dark, the other three are white.
+const ATTENDANCE_TEXT: Record<AttendanceStatus, string> = {
+  PRESENT: STATUS_ON.present,
+  ABSENT: STATUS_ON.absent,
+  LATE: STATUS_ON.late,
+  EXCUSED: STATUS_ON.excused,
 };
 
 // 44 px is the smallest target a teacher hits reliably with a thumb during a lesson.
@@ -71,7 +77,7 @@ export default function AttendanceToggle({
             lineHeight: 1,
             "&.Mui-selected, &.Mui-selected.Mui-disabled": {
               bgcolor: ATTENDANCE_COLOR[status],
-              color: "common.white",
+              color: ATTENDANCE_TEXT[status],
               "&:hover": { bgcolor: ATTENDANCE_COLOR[status], opacity: 0.9 },
             },
           }}

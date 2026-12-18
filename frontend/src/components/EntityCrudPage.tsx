@@ -1,6 +1,4 @@
 import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
 import SearchIcon from "@mui/icons-material/Search";
 import {
   Alert,
@@ -13,7 +11,6 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
-  IconButton,
   InputAdornment,
   Paper,
   Skeleton,
@@ -35,6 +32,8 @@ import axios from "axios";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "../context/ConfirmContext";
+import RowMenu from "./ui/RowMenu";
+import { Fab } from "@mui/material";
 import { useSingleFlight } from "../hooks/useSingleFlight";
 import { apiErrorMessage } from "../lib/errors";
 import { resizeImageToDataUrl } from "../lib/image";
@@ -115,7 +114,7 @@ interface Props<T extends { id: number }> {
   /** An extra line in the delete confirmation about what goes along with the row (e.g. "3 documents
    *  will be deleted"), fetched when the confirmation opens. Undefined = nothing to add. */
   deleteConfirmMessage?: (row: T) => Promise<string | undefined>;
-  /** On wide screens, show "Edit" / "Delete" as labelled buttons rather than bare icons. */
+  /** Kept for old callers: row actions now always live in the labelled «⋮» menu. */
   labeledActions?: boolean;
   /** Fetches the full record when the edit form opens, for image fields the list may not carry
    *  (student photos). Other fields keep the list's values. */
@@ -125,6 +124,16 @@ interface Props<T extends { id: number }> {
 function isBlank(value: unknown): boolean {
   return value === "" || value === undefined || value === null;
 }
+
+// The «⋮» column stays pinned to the right edge when a wide table scrolls sideways (tablets, small laptops).
+const STICKY_ACTIONS = {
+  whiteSpace: "nowrap",
+  width: 60,
+  position: "sticky",
+  right: 0,
+  zIndex: 1,
+  bgcolor: "background.paper",
+} as const;
 
 export default function EntityCrudPage<T extends { id: number }>({
   title,
@@ -146,12 +155,12 @@ export default function EntityCrudPage<T extends { id: number }>({
   validate,
   deleteConfirmText,
   deleteConfirmMessage,
-  labeledActions = false,
   loadRow,
 }: Props<T>) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  // Cards up to the tablet width where the phone tab bar is shown: a table there hides columns off-screen.
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const runOnce = useSingleFlight();
@@ -398,7 +407,7 @@ export default function EntityCrudPage<T extends { id: number }>({
       <Box
         sx={{
           position: { xs: "sticky", sm: "static" },
-          top: { xs: "calc(56px + env(safe-area-inset-top))", sm: "auto" },
+          top: { xs: "env(safe-area-inset-top)", sm: "auto" },
           zIndex: 2,
           bgcolor: "background.default",
           mx: { xs: -2, sm: 0 },
@@ -424,7 +433,7 @@ export default function EntityCrudPage<T extends { id: number }>({
             }}
           >
             {extraToolbar}
-            {canCreate && api.create && (
+            {canCreate && api.create && !isMobile && (
               <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate} sx={{ flexShrink: 0 }}>
                 {t("common.add")}
               </Button>
@@ -484,9 +493,9 @@ export default function EntityCrudPage<T extends { id: number }>({
             </Alert>
           )}
 
-          {/* Phones: one card per row — a wide table would hide most columns off-screen. */}
+          {/* Phones and upright tablets: cards (two columns on a tablet) — a wide table would hide most columns off-screen. */}
           {isMobile && filteredData && filteredData.length > 0 && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
               {visibleData!.map((row) => {
                 const rowIsClickable = onRowClick ? true : canEdit && Boolean(api.update);
                 const handleRowClick = onRowClick ? () => onRowClick(row) : () => openEdit(row);
@@ -499,9 +508,9 @@ export default function EntityCrudPage<T extends { id: number }>({
                     key={row.id}
                     variant="outlined"
                     onClick={rowIsClickable ? handleRowClick : undefined}
-                    sx={{ p: 1.5, cursor: rowIsClickable ? "pointer" : undefined }}
+                    sx={{ p: 1.5, pr: 1, minHeight: 64, cursor: rowIsClickable ? "pointer" : undefined, "&:hover": rowIsClickable ? { bgcolor: "action.hover" } : undefined }}
                   >
-                    <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
+                    <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
                       {unlabeled.map((col) => (
                         <Box key={col.key} sx={{ flexShrink: 0 }}>
                           {cell(col)}
@@ -510,9 +519,9 @@ export default function EntityCrudPage<T extends { id: number }>({
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         {titleCol && <Box sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{cell(titleCol)}</Box>}
                         {/* Empty fields ("Phone: —") are left out — they only made every card taller. */}
-                        {restCols.map((col) => {
+                        {/* Two short lines at most: the card is for finding the person; the rest is in the card itself. */}
+                        {restCols.filter((col) => !isEmptyCell(cell(col))).slice(0, 2).map((col) => {
                           const value = cell(col);
-                          if (isEmptyCell(value)) return null;
                           return (
                             <Box key={col.key} sx={{ fontSize: 13, color: "text.secondary", mt: 0.25, overflowWrap: "anywhere" }}>
                               {col.label}:{" "}
@@ -523,33 +532,12 @@ export default function EntityCrudPage<T extends { id: number }>({
                           );
                         })}
                       </Box>
+                      <RowMenu
+                        label={String(titleCol ? cell(titleCol) : row.id)}
+                        onEdit={canEdit && api.update ? () => openEdit(row) : undefined}
+                        onDelete={canDelete && api.remove ? () => void askDelete(row) : undefined}
+                      />
                     </Box>
-                    {/* Labeled, thumb-sized buttons along the bottom instead of tiny icons in the corner. */}
-                    {((canEdit && api.update) || (canDelete && api.remove)) && (
-                      <Box sx={{ display: "flex", gap: 1, mt: 1, pt: 1, borderTop: 1, borderColor: "divider" }}>
-                        {canEdit && api.update && (
-                          <Button
-                            variant="outlined"
-                            startIcon={<EditIcon />}
-                            sx={{ flex: 1, minHeight: 44, fontSize: 15, "& .MuiButton-startIcon > svg": { fontSize: 24 } }}
-                            onClick={(e) => { e.stopPropagation(); openEdit(row); }}
-                          >
-                            {t("common.edit")}
-                          </Button>
-                        )}
-                        {canDelete && api.remove && (
-                          <Button
-                            variant="outlined"
-                            color="error"
-                            startIcon={<DeleteIcon />}
-                            sx={{ flex: 1, minHeight: 44, fontSize: 15, "& .MuiButton-startIcon > svg": { fontSize: 24 } }}
-                            onClick={(e) => { e.stopPropagation(); void askDelete(row); }}
-                          >
-                            {t("common.remove")}
-                          </Button>
-                        )}
-                      </Box>
-                    )}
                   </Paper>
                 );
               })}
@@ -567,8 +555,10 @@ export default function EntityCrudPage<T extends { id: number }>({
                       </TableCell>
                     ))}
                     {(canEdit || canDelete) && (
-                      <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                        {t("common.actions")}
+                      <TableCell align="right" sx={STICKY_ACTIONS}>
+                        <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+                          {t("common.actions")}
+                        </Box>
                       </TableCell>
                     )}
                   </TableRow>
@@ -590,50 +580,12 @@ export default function EntityCrudPage<T extends { id: number }>({
                         </TableCell>
                       ))}
                       {(canEdit || canDelete) && (
-                        <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                          {labeledActions && canEdit && api.update && (
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              startIcon={<EditIcon />}
-                              sx={{ minHeight: 40, mr: 1 }}
-                              onClick={(e) => { e.stopPropagation(); openEdit(row); }}
-                            >
-                              {t("common.edit")}
-                            </Button>
-                          )}
-                          {labeledActions && canDelete && api.remove && (
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              color="error"
-                              startIcon={<DeleteIcon />}
-                              sx={{ minHeight: 40 }}
-                              onClick={(e) => { e.stopPropagation(); void askDelete(row); }}
-                            >
-                              {t("common.remove")}
-                            </Button>
-                          )}
-                          {!labeledActions && canEdit && api.update && (
-                            <IconButton
-                              size="small"
-                              aria-label={t("common.edit")}
-                              title={t("common.edit")}
-                              onClick={(e) => { e.stopPropagation(); openEdit(row); }}
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          )}
-                          {!labeledActions && canDelete && api.remove && (
-                            <IconButton
-                              size="small"
-                              aria-label={t("common.remove")}
-                              title={t("common.remove")}
-                              onClick={(e) => { e.stopPropagation(); void askDelete(row); }}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          )}
+                        <TableCell align="right" sx={STICKY_ACTIONS}>
+                          <RowMenu
+                            label={String((row as Record<string, unknown>)[columns.find((c) => c.label)?.key ?? "id"] ?? row.id)}
+                            onEdit={canEdit && api.update ? () => openEdit(row) : undefined}
+                            onDelete={canDelete && api.remove ? () => void askDelete(row) : undefined}
+                          />
                         </TableCell>
                       )}
                     </TableRow>
@@ -654,6 +606,19 @@ export default function EntityCrudPage<T extends { id: number }>({
         </>
       )}
 
+      {/* Room under the last card so the floating «Кошуу» never covers its «⋮». */}
+      {isMobile && canCreate && api.create && <Box aria-hidden sx={{ height: 64 }} />}
+      {isMobile && canCreate && api.create && (
+        <Fab
+          variant="extended"
+          color="primary"
+          onClick={openCreate}
+          sx={{ position: "fixed", right: 16, bottom: "calc(80px + env(safe-area-inset-bottom))", zIndex: (th) => th.zIndex.appBar + 1 }}
+        >
+          <AddIcon />
+          {t("common.add")}
+        </Fab>
+      )}
       <Dialog open={dialogOpen} onClose={closeDialog} maxWidth="sm" fullWidth fullScreen={isMobile}>
         <DialogTitle>
           {editingRow ? t("common.edit_title", { title }) : t("common.new_title", { title })}

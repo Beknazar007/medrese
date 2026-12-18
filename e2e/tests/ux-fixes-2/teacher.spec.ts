@@ -25,6 +25,7 @@ import {
   track,
   uniq,
 } from "./stand";
+import { expectTeacherTabsOnly, identityArea, tab, toggleDarkMode } from "../../fixtures/nav";
 
 const ROLE = "teacher" as const;
 const ATTENDANCE_SAVE = /\/journal\/sessions\/\d+\/(attendance|grades)$/;
@@ -95,7 +96,9 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     await waitSaved(page);
     await page.evaluate(() => ((window as unknown as { __noReload: number }).__noReload = 1));
     const saves = track(page, "PUT", ATTENDANCE_SAVE);
-    const posts = track(page, "POST", /\/journal\//);
+    // Coming back from the language buttons re-opens the journal: that open (get-or-create of today's
+    // session) is a POST /journal/sessions that writes nothing; any other POST would be a save.
+    const posts = track(page, "POST", /\/journal\/(?!sessions$)/);
 
     for (const lang of ["ru", "en", "ky"] as const) {
       await switchLanguage(page, isMobile, lang);
@@ -181,7 +184,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     await openMyClass(page);
     await ensureSelected(page, isMobile, CLASS_STUDENT, "present");
     for (const mode of ["light", "dark"] as const) {
-      if (mode === "dark") await page.getByRole("button", { name: tr("nav.dark_mode") }).click();
+      if (mode === "dark") await toggleDarkMode(page);
       const block = studentBlock(page, isMobile, CLASS_STUDENT);
       const present = statusButton(block, "present");
       await expect(present).toHaveCSS("background-color", SOLID_RGB.present);
@@ -190,7 +193,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       await expect(excused).toHaveCSS("background-color", SOLID_RGB.excused);
       await expect(excused).toHaveCSS("color", "rgb(255, 255, 255)");
     }
-    await expect(page.getByRole("button", { name: tr("nav.light_mode") })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("color_mode"))).toBe("dark");
   });
 
   test("AC-10: у освобождённого деканатом кнопки заблокированы, выбрана «С», видна причина", async ({ page, isMobile }) => {
@@ -263,12 +266,14 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
 
   test("AC-25, AC-31: нет справочников и «Админ каттоолор», прямой адрес уводит, сервер — 403", async ({ page, isMobile }) => {
     await loginAs(page, ROLE);
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.schedule") })).toBeVisible();
-    for (const key of ["nav.admin_accounts", "nav.rooms", "nav.subjects", "nav.groups", "nav.teachers"]) {
-      await expect(page.getByRole("link", { name: tr(key) })).toHaveCount(0);
+    void isMobile;
+    await expectTeacherTabsOnly(page);
+    for (const hub of ["rd.nav.me", "rd.nav.schedule", "rd.nav.today"]) {
+      await tab(page, hub).click();
+      for (const key of ["nav.admin_accounts", "nav.rooms", "nav.subjects", "nav.groups", "nav.teachers"]) {
+        await expect(page.getByRole("link", { name: tr(key) }), `${hub} ${key}`).toHaveCount(0);
+      }
     }
-    if (isMobile) await page.keyboard.press("Escape");
     for (const path of ["/users", "/rooms"]) {
       await page.goto(path);
       await expect(page).not.toHaveURL(new RegExp(`${path}$`));
@@ -292,33 +297,29 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     expect((await page.request.get(`${API_URL}/auth/me`, { headers: { Authorization: "Bearer garbage" } })).status()).toBe(401);
   });
 
-  test("AC-39, AC-40: в меню (телефон) и в шапке (компьютер) — ФИО и «Мугалим», логина нет", async ({ page, isMobile }) => {
+  test("AC-39, AC-40: в «Мен» (телефон) и в боковом меню (компьютер) — ФИО и «Мугалим», логина нет", async ({ page, isMobile }) => {
     await loginAs(page, ROLE);
-    const name = page.getByText(USERS.teacher.fullName, { exact: true });
-    if (isMobile) {
-      await page.getByRole("button", { name: tr("nav.menu") }).click();
-      await expect(name).toBeVisible();
-      const role = page.getByText(tr("users.role_teacher"), { exact: true });
-      await expect(role).toBeVisible();
-      const [n, r] = [await name.boundingBox(), await role.boundingBox()];
-      expect(n!.y).toBeLessThan(r!.y); // name first, role under it
-    } else {
-      await expect(page.getByRole("banner")).toContainText(`${USERS.teacher.fullName} · ${tr("users.role_teacher")}`);
-      await expect(page.getByRole("banner")).not.toContainText(`${USERS.teacher.username} ·`);
-    }
+    const area = await identityArea(page, isMobile);
+    const name = area.getByText(USERS.teacher.fullName, { exact: true });
+    await expect(name).toBeVisible();
+    const role = area.getByText(tr("users.role_teacher"), { exact: true });
+    await expect(role).toBeVisible();
+    const [n, r] = [await name.boundingBox(), await role.boundingBox()];
+    expect(n!.y).toBeLessThan(r!.y); // name first, role under it
     await expect(page.getByText(USERS.teacher.username, { exact: true })).toHaveCount(0);
+    await expect(area).not.toContainText(`${USERS.teacher.username} ·`);
   });
 });
 
 test.describe(`ux-fixes-2 — ${ROLE} — длинное ФИО`, () => {
   const LONG = EXTRA_USERS.long_name_teacher.fullName;
 
-  test("AC-43: на телефоне 60 символов обрезаются многоточием в одну строку, меню не шире 230 px", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "меню — телефон");
+  test("AC-43: на телефоне в «Мен» 60 символов обрезаются многоточием в одну строку, страница не шире экрана", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "«Мен» — телефон");
     expect(LONG).toHaveLength(60);
     await loginAs(page, "long_name_teacher");
-    await page.getByRole("button", { name: tr("nav.menu") }).click();
-    const name = page.getByText(LONG, { exact: true });
+    const area = await identityArea(page, isMobile);
+    const name = area.getByText(LONG, { exact: true });
     await expect(name).toBeVisible();
     await expect(name).toHaveAttribute("title", LONG);
     const m = await name.evaluate((el) => ({
@@ -327,25 +328,28 @@ test.describe(`ux-fixes-2 — ${ROLE} — длинное ФИО`, () => {
       height: el.getBoundingClientRect().height,
       lineHeight: parseFloat(getComputedStyle(el).lineHeight),
       ellipsis: getComputedStyle(el).textOverflow,
-      drawer: el.closest(".MuiDrawer-paper")!.getBoundingClientRect().width,
     }));
     expect(m.scroll).toBeGreaterThan(m.client); // cut off
     expect(m.ellipsis).toBe("ellipsis");
     expect(m.height).toBeLessThan(m.lineHeight * 1.5); // one line
-    expect(m.drawer).toBeLessThanOrEqual(230);
+    await expectNoPageScrollX(page);
   });
 
   test.describe("компьютер 900 px", () => {
     test.use({ viewport: { width: 900, height: 800 } });
 
-    test("AC-43: в шапке ФИО не выталкивает «Чыгуу» и смену темы за край экрана", async ({ page, isMobile }) => {
-      test.skip(isMobile, "шапка — широкий экран");
+    test("AC-43: в боковом меню ФИО обрезается и не выталкивает «Чыгуу» и ночной режим за край экрана", async ({ page, isMobile }) => {
+      test.skip(isMobile, "боковое меню — широкий экран");
       await loginAs(page, "long_name_teacher");
-      const banner = page.getByRole("banner");
-      await expect(banner.getByText(new RegExp(`^${LONG}`))).toBeVisible();
+      const side = await identityArea(page, isMobile);
+      const name = side.getByText(LONG, { exact: true });
+      await expect(name).toBeVisible();
+      await expect(name).toHaveAttribute("title", LONG);
+      expect((await name.boundingBox())!.x + (await name.boundingBox())!.width).toBeLessThanOrEqual(900);
+      await tab(page, "rd.nav.me").click();
       for (const target of [
-        banner.getByRole("button", { name: tr("nav.logout"), exact: true }),
-        banner.getByRole("button", { name: tr("nav.dark_mode") }),
+        page.getByRole("button", { name: tr("rd.me.logout"), exact: true }),
+        page.getByLabel(tr("rd.me.night")),
       ]) {
         await expect(target).toBeVisible();
         const box = (await target.boundingBox())!;

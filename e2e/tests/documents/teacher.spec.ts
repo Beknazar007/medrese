@@ -15,6 +15,7 @@ import {
   teacherId,
   track,
 } from "./stand";
+import { expectTeacherTabsOnly } from "../../fixtures/nav";
 
 const ROLE = "teacher" as const;
 
@@ -72,11 +73,8 @@ test.describe(`documents — ${ROLE}`, () => {
   });
 
   test("AC-12: в меню учителя нет «Студенттер» и «Мугалимдер», прямой переход на /students и /teachers уводит на /schedule", async ({ page, isMobile }) => {
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.schedule") })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.students"), exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: tr("nav.teachers"), exact: true })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    void isMobile;
+    await expectTeacherTabsOnly(page);
     for (const path of ["/students", "/teachers"]) {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`${USERS.teacher.home}$`));

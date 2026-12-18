@@ -6,6 +6,8 @@ import type { Page } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
 import { formDialog, pick } from "../ux-fixes/stand";
 import { datedExam, HAFIZ_DATED, question, rectorApi, standDays, statusLabel, track, uniq } from "./stand";
+import { identityArea, managementRows } from "../../fixtures/nav";
+import { rowMenuAction } from "../../fixtures/nav";
 
 const ROLE = "dean" as const;
 const [, , D3] = standDays();
@@ -45,10 +47,9 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
   });
 
   test("AC-31: декан не видит «Админ каттоолор», прямой адрес уводит, GET /users — 403", async ({ page, isMobile }) => {
-    if (isMobile) await page.getByRole("button", { name: tr("nav.menu") }).click();
-    await expect(page.getByRole("link", { name: tr("nav.groups") })).toBeVisible();
-    await expect(page.getByRole("link", { name: tr("nav.admin_accounts") })).toHaveCount(0);
-    if (isMobile) await page.keyboard.press("Escape");
+    const rows = await managementRows(page, isMobile);
+    expect(rows).toContain("nav.groups");
+    expect(rows).not.toContain("nav.admin_accounts");
     await page.goto("/users");
     await expect(page).not.toHaveURL(/\/users$/);
     expect((await page.request.get(`${API_URL}/users`, { headers: await authHeader(page) })).status()).toBe(403);
@@ -58,13 +59,9 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
     const me = await (await page.request.get(`${API_URL}/auth/me`, { headers: await authHeader(page) })).json();
     expect(me.full_name).toBeNull();
     expect(me.headed_department_id).not.toBeNull();
-    if (isMobile) {
-      await page.getByRole("button", { name: tr("nav.menu") }).click();
-      await expect(page.getByText("dean", { exact: true })).toBeVisible();
-      await expect(page.getByText(tr("users.role_dean"), { exact: true })).toBeVisible();
-    } else {
-      await expect(page.getByRole("banner")).toContainText(`dean · ${tr("users.role_dean")}`);
-    }
+    const area = await identityArea(page, isMobile);
+    await expect(area).toContainText("dean");
+    await expect(area).toContainText(tr("users.role_dean"));
   });
 
   test.describe("данные меняются — только компьютер", () => {
@@ -88,7 +85,7 @@ test.describe(`ux-fixes-2 — ${ROLE}`, () => {
       await expect(row(page, name)).toHaveCount(1);
       expect(posts).toHaveLength(1);
 
-      await row(page, name).getByRole("button", { name: tr("common.edit"), exact: true }).click();
+      await rowMenuAction(row(page, name), "common.edit");
       dialog = formDialog(page);
       await dialog.getByLabel(tr("groups.course_year")).fill("2");
       await dialog.getByRole("button", { name: tr("common.save"), exact: true }).click();

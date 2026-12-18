@@ -36,17 +36,18 @@ test.describe(`maintenance — ${ROLE}`, () => {
     }
   });
 
-  test("AC-3.1: «Мониторинг» — сообщение «ректорго кайрылыңыз», без «сабак жок», таблицы и карточек", async ({ page }) => {
+  test("AC-3.1: «Мониторинг» — сообщение «ректорго кайрылыңыз», без «сабак жок», списка и карточек", async ({ page }) => {
     const listRequests = countRequests(page, API_PATH.monitoringTeachers);
     await page.goto("/monitoring");
-    await expect(page.getByRole("heading", { name: tr("monitoring.title"), exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: tr("rd.mon.title"), exact: true })).toBeVisible();
     const alert = page.getByRole("alert").filter({ hasText: tr("errors.no_department") });
     await expect(alert).toHaveCount(1);
     await expect(alert).toBeVisible();
     await expect(page.getByText(tr("monitoring.empty_hint"))).toHaveCount(0);
     await expect(page.getByText(tr("monitoring.out_of_semester"))).toHaveCount(0);
     await expect(page.getByRole("table")).toHaveCount(0);
-    await expect(page.getByRole("main").getByText(tr("monitoring.col_expected"))).toHaveCount(0);
+    await expect(page.getByRole("list", { name: tr("rd.mon.teachers") })).toHaveCount(0);
+    await expect(page.getByText(tr("rd.mon.no_lessons"))).toHaveCount(0);
     await expect(loadErrorAlerts(page)).toHaveCount(0);
     // Known from /auth/me: the page does not even ask the server for the list.
     expect(listRequests.n).toBe(0);

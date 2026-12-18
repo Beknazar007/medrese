@@ -7,7 +7,7 @@ import type { APIRequestContext } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
 import { standDates } from "../../fixtures/standDates";
 import { PASSWORD } from "../../fixtures/users";
-import { readMonitoringTable, setPeriod, type LogRow } from "../monitoring-accuracy/stand";
+import { lessonFigures, monitoringItem, monitoringList, openMonitoring, openTeacherLessons, readMonitoringList, type LogRow } from "../monitoring-accuracy/stand";
 import {
   activeSemesterId,
   API_PATH,
@@ -177,11 +177,12 @@ test.describe(`maintenance — ${ROLE}`, () => {
         // 2.1 + 2.3 through the screen: dean A sees exactly T_A, with these misses, in his department.
         await page.context().clearCookies();
         await uiLogin(page, s.deanA);
-        await page.goto("/monitoring");
-        await setPeriod(page, standDates().active_start, bishkekToday());
-        const table = await readMonitoringTable(page);
-        expect(table.map((r) => r.name)).toEqual([s.teacherA.full_name]);
-        expect(table[0]).toMatchObject({ department: s.deptA.name, expected: missedA, missed: missedA, conducted: 0 });
+        await openMonitoring(page, "semester");
+        const shown = await readMonitoringList(page);
+        expect(shown.map((r) => r.name)).toEqual([s.teacherA.full_name]);
+        await openTeacherLessons(page, s.teacherA.full_name);
+        await expect(page.getByText(new RegExp(`^${s.deptA.name} · `))).toBeVisible();
+        expect(await lessonFigures(page)).toMatchObject({ planned: missedA, missed: missedA, held: 0 });
         const deanAHeaders = await authHeader(page);
         const summaryA = await getJson<Summary>(request, deanAHeaders, `/dashboard/teacher-monitoring-summary?${period}`);
         expect(summaryA).toMatchObject({ expected_lessons: missedA, missed_lessons: missedA, conducted_lessons: 0 });
@@ -207,21 +208,20 @@ test.describe(`maintenance — ${ROLE}`, () => {
       await page.goto("/monitoring");
       const alert = loadErrorAlerts(page);
       await expect(alert).toBeVisible();
-      await expect(page.getByText(tr("monitoring.empty_hint"))).toHaveCount(0);
+      await expect(page.getByText(tr("rd.mon.no_lessons"))).toHaveCount(0);
       await expect(page.getByText(tr("errors.no_department"))).toHaveCount(0);
       expect(list.n).toBe(1);
       await page.unroute(API_PATH.monitoringTeachers);
       await alert.getByRole("button", { name: tr("common.retry"), exact: true }).click();
       await expect.poll(() => list.n).toBe(2);
       await expect(alert).toHaveCount(0);
-      // The default period is this week; whether the dean's teachers had lessons in it depends on the weekday.
-      await expect(page.getByRole("table").or(page.getByText(tr("monitoring.empty_hint")))).toBeVisible();
+      // The default period is this week; the list is there, with teachers or with «no lessons».
+      await expect(monitoringList(page)).toBeVisible();
     });
 
     test("AC-3.8: сервер в порядке — ни «ректорго кайрылыңыз», ни «жүктөө мүмкүн болбоду»", async ({ page }) => {
-      await page.goto("/monitoring");
-      await setPeriod(page, standDates().active_start, bishkekToday());
-      await expect(page.getByRole("row").filter({ hasText: "Абдыкадыров Ислам" }).first()).toBeVisible();
+      await openMonitoring(page, "semester");
+      await expect(monitoringItem(page, "Абдыкадыров Ислам")).toBeVisible();
       await expect(page.getByText(tr("errors.no_department"))).toHaveCount(0);
       await expect(page.getByText(tr("errors.load_failed"))).toHaveCount(0);
       await page.goto("/dashboard");

@@ -14,7 +14,7 @@ test.describe(`maintenance — ${ROLE}`, () => {
   test("AC-1.4, AC-12.2: /dashboard/workload и /dashboard/unassigned-subjects — 403; в меню нет главной, мониторинга и учеников, адреса уводят в расписание", async ({ page, isMobile }) => {
     await expectDashboardForbidden(page);
     await expectTeacherLockedOut(page, isMobile);
-    await expect(page).toHaveURL(/\/schedule$/);
+    await expect(page).toHaveURL(/\/today$/);
   });
 
   test("AC-9.10, AC-12.2: создать и изменить ученика нельзя — POST и PATCH /students 403, ничего не изменилось", async ({ page }) => {

@@ -4,7 +4,7 @@
 // Сбой сервера подменяется через page.route (так велит спека, 3.3): стенд сам по себе не падает.
 import type { Page, Route } from "@playwright/test";
 import { API_URL, authHeader, expect, loginAs, test, tr } from "../../fixtures/app";
-import { MAMYTOV, openLog } from "../monitoring-accuracy/stand";
+import { MAMYTOV, lessonList, monitoringItem, monitoringList, openMonitoring } from "../monitoring-accuracy/stand";
 import {
   activeSemesterId,
   API_PATH,
@@ -22,6 +22,7 @@ import {
   uniq,
   WRONG_PREFIX_PHOTO,
 } from "./stand";
+import { listEntry, rowMenuAction } from "../../fixtures/nav";
 
 const ROLE = "rector" as const;
 const BACKEND = API_URL.replace(/\/api\/v1$/, "");
@@ -31,7 +32,8 @@ const fail500 = (route: Route) => route.fulfill({ status: 500, contentType: "app
 /** The edit form of a student found by name in the list (search box first, so the one card/row is ours). */
 async function openStudentForm(page: Page, fullName: string) {
   await page.getByPlaceholder(tr("common.search")).fill(fullName);
-  await page.getByRole("button", { name: tr("common.edit"), exact: true }).click();
+  await expect(listEntry(page, fullName)).toHaveCount(1);
+  await rowMenuAction(page.getByRole("main"), "common.edit");
   const dialog = page.getByRole("dialog").filter({ hasText: tr("common.edit_title").replace("{{title}}", tr("students.title")) });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -216,15 +218,15 @@ test.describe(`maintenance — ${ROLE}`, () => {
       await expect(alert).toBeVisible();
       const retry = alert.getByRole("button", { name: tr("common.retry"), exact: true });
       await expect(retry).toBeVisible();
-      await expect(page.getByText(tr("monitoring.empty_hint"))).toHaveCount(0);
-      await expect(page.getByRole("table")).toHaveCount(0);
+      await expect(page.getByText(tr("rd.mon.no_lessons"))).toHaveCount(0);
+      await expect(monitoringList(page)).toHaveCount(0);
       expect(list.n).toBe(1);
 
       await page.unroute(API_PATH.monitoringTeachers);
       await retry.click();
       await expect.poll(() => list.n).toBe(2);
       await expect(alert).toHaveCount(0);
-      await expect(page.getByRole("row").filter({ hasText: MAMYTOV }).first()).toBeVisible();
+      await expect(monitoringItem(page, MAMYTOV)).toBeVisible();
     });
 
     const blocks = [
@@ -261,22 +263,22 @@ test.describe(`maintenance — ${ROLE}`, () => {
       }
     });
 
-    test("AC-3.5: окно «Сабактар» — ошибка загрузки журнала показывается как сбой, не пустая таблица", async ({ page }) => {
+    test("AC-3.5: страница уроков учителя — ошибка загрузки показывается как сбой, не пустой список", async ({ page }) => {
       const sessions = countRequests(page, API_PATH.sessions);
       await page.route(API_PATH.sessions, fail500);
-      await page.goto("/monitoring");
-      const dialog = await openLog(page, MAMYTOV);
-      const alert = loadErrorAlerts(dialog);
+      await openMonitoring(page, "semester");
+      await monitoringItem(page, MAMYTOV).click();
+      const alert = loadErrorAlerts(page);
       await expect(alert).toBeVisible();
-      await expect(dialog.getByRole("table")).toHaveCount(0);
-      await expect(dialog.getByText(tr("monitoring.empty_hint"))).toHaveCount(0);
+      await expect(lessonList(page)).toHaveCount(0);
+      await expect(page.getByText(tr("rd.mon.no_lessons"))).toHaveCount(0);
 
       await page.unroute(API_PATH.sessions);
       const before = sessions.n;
       await alert.getByRole("button", { name: tr("common.retry"), exact: true }).click();
       await expect.poll(() => sessions.n).toBe(before + 1);
       await expect(alert).toHaveCount(0);
-      await expect(dialog.getByRole("table")).toBeVisible();
+      await expect(lessonList(page)).toBeVisible();
     });
 
     test("AC-3.7: пока список грузится, «сабак жок» не показывается; после пустого ответа — показывается", async ({ page }) => {
@@ -289,17 +291,17 @@ test.describe(`maintenance — ${ROLE}`, () => {
       const pending = page.waitForRequest(API_PATH.monitoringTeachers);
       await page.goto("/monitoring");
       await pending;
-      await expect(page.getByRole("heading", { name: tr("monitoring.title"), exact: true })).toBeVisible();
-      await expect(page.getByText(tr("monitoring.empty_hint"))).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: tr("rd.mon.title"), exact: true })).toBeVisible();
+      await expect(page.getByText(tr("rd.mon.no_lessons"))).toHaveCount(0);
       await expect(loadErrorAlerts(page)).toHaveCount(0);
       release();
-      await expect(page.getByText(tr("monitoring.empty_hint"))).toBeVisible();
+      await expect(page.getByText(tr("rd.mon.no_lessons"))).toBeVisible();
       await expect(loadErrorAlerts(page)).toHaveCount(0);
     });
 
     test("AC-3.8: сервер в порядке — на «Мониторинге» и главной нет ни «ректорго кайрылыңыз», ни «жүктөө мүмкүн болбоду»", async ({ page }) => {
       await page.goto("/monitoring");
-      await expect(page.getByRole("row").filter({ hasText: MAMYTOV }).first()).toBeVisible();
+      await expect(monitoringItem(page, MAMYTOV)).toBeVisible();
       await expect(page.getByText(tr("errors.no_department"))).toHaveCount(0);
       await expect(page.getByText(tr("errors.load_failed"))).toHaveCount(0);
       await page.goto("/dashboard");
