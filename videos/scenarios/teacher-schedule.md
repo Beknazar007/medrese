@@ -1,6 +1,6 @@
-# Видео: Своё расписание по дням недели
-feature: teacher-schedule · role: teacher · version: 1.0.0 · device: mobile
-Длительность: ~35 с
+# Видео: Как посмотреть своё расписание
+feature: teacher-schedule · role: teacher · version: 1.4.0 · device: mobile
+Длительность: ~40 с
 
 ## Шаги
 ```yaml
@@ -10,54 +10,46 @@ feature: teacher-schedule · role: teacher · version: 1.0.0 · device: mobile
   pause: 1.0
   say: intro
 - id: 2
-  action: highlight
-  target: main >> .MuiToggleButtonGroup-root
+  action: click
+  target: role=navigation >> role=link[name="@rd.nav.schedule"]
   pause: 1.0
-  say: days
+  say: open
 - id: 3
   action: highlight
-  target: text=Фикх
-  pause: 1.0
-  say: card
+  target: role=tablist
+  pause: 1.2
+  say: days
 - id: 4
   action: highlight
-  target: main >> .MuiChip-root >> nth=0
-  pause: 0.8
-  say: chips
+  target: role=main >> role=button[name="Фикх"]
+  pause: 1.2
+  say: lesson
 - id: 5
   action: click
-  target: main >> .MuiToggleButtonGroup-root >> .MuiToggleButton-root:not(.Mui-selected) >> nth=0
+  target: role=button[name="@rd.sch.next_week"]
   pause: 1.2
-  say: other_day
+  say: weeks
 - id: 6
-  action: highlight
-  target: text=Акыйда
-  pause: 1.0
-  say: other_lesson
+  action: click
+  target: role=button[name="@rd.sch.prev_week"]
+  pause: 0.8
 - id: 7
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 1.0
-  say: menu
-- id: 8
-  action: highlight
-  target: role=link[name="@nav.my_class"]
-  pause: 1.5
+  target: role=main >> role=button[name="Фикх"]
+  pause: 2.0
   say: outro
 ```
 
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
-| intro | Кирген соң эле өзүңүздүн сабак жадыбалыңыз ачылат. | После входа сразу открывается ваше расписание. |
-| days | Үстүндө жуманын күндөрү. Бүгүнкү күн өзү тандалат. | Сверху дни недели. Сегодняшний день выбран сам. |
-| card | Ар бир сабакта адегенде сабактын аты жазылат. | В каждом уроке сначала написано название предмета. |
-| chips | Астында топ жана аудитория. | Под ним группа и аудитория. |
-| other_day | Башка күндү көрүү үчүн анын атын басыңыз. | Чтобы посмотреть другой день, нажмите на него. |
-| other_lesson | Ошол күнү кайсы сабак, кайсы убакта экени көрүнөт. | Видно, какой урок и в какое время в этот день. |
-| menu | Сабакты өткөрүү үчүн менюну ачыңыз. | Чтобы провести урок, откройте меню. |
-| outro | «Менин классым» бөлүмүндө бүгүнкү сабак ачылат. Бул тууралуу өзүнчө видео бар. | В разделе «Мой класс» открывается сегодняшний урок. Об этом — отдельное видео. |
+| intro | Бул видеодо өзүңүздүн сабак жадыбалыңызды кантип көрүүнү көрсөтөбүз. | Покажем, как посмотреть своё расписание. |
+| open | Төмөнкү менюдан «Жадыбал» бөлүмүн ачыңыз. | В нижнем меню откройте «Расписание». |
+| days | Жогоруда аптанын күндөрү. Бүгүнкү күн өзү тандалат. | Вверху дни недели. Сегодняшний день выбран сам. |
+| lesson | Ар бир сабакта убактысы, предмет, топ, кабинет жана пара жазылган. | У каждого урока — время, предмет, группа, кабинет и номер пары. |
+| weeks | Жебелер менен кийинки же мурунку аптага өтөсүз. | Стрелками можно перейти на следующую или прошлую неделю. |
+| outro | Бүгүнкү сабакты бассаңыз, сабак ачылат. | Нажмите на сегодняшний урок — он откроется. |
 
-Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат»: сегодня «Фикх», в первый другой будний день — «Акыйда»), реальных имён нет.
+Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат», урок «Фикх», группа «Кары 1»), реальных имён нет.
 
 Проверка носителем языка: требуется

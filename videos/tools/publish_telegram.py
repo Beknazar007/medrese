@@ -3,6 +3,7 @@
     python videos/tools/publish_telegram.py            # dry run: shows what would be posted
     python videos/tools/publish_telegram.py --send     # posts and fills published_url / published_at
 
+A posted video that "replaces" an older one deletes the older post from the channel (when Telegram allows).
 Only entries with "approved": true, religious_review != "required" and status "draft" are posted —
 approval is set by a person, never by this script. Each post: the video, its title, «what's new»
 from CHANGELOG.md for that app version, and the entry's "comment". Credentials come from .env:
@@ -16,6 +17,7 @@ import mimetypes
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime
@@ -78,7 +80,18 @@ def caption(entry: dict) -> str:
     if entry.get("comment"):
         parts.append("💬 " + escape(entry["comment"]))
     text = "\n\n".join(parts)
-    return text if len(text) <= CAPTION_LIMIT else text[: CAPTION_LIMIT - 1] + "…"
+    # Tags go last and are never cut: the helper bot and channel search find videos by them.
+    tag_line = " ".join("#" + t for t in tags(entry))
+    room = CAPTION_LIMIT - len(tag_line) - 2
+    if len(text) > room:
+        text = text[: room - 1] + "…"
+    return f"{text}\n\n{tag_line}"
+
+
+def tags(entry: dict) -> list[str]:
+    """Stable hashtags: topic (feature), who it is for (role), language. Telegram tags allow letters, digits and _."""
+    clean = lambda s: re.sub(r"\W", "_", s)  # noqa: E731
+    return [clean(entry["feature"]), clean(entry["role"]), entry["lang"]]
 
 
 def escape(s: str) -> str:
@@ -108,6 +121,28 @@ def send_video(token: str, chat: str, video: Path, text: str, entry: dict) -> di
     if not reply.get("ok"):
         raise RuntimeError(reply)
     return reply["result"]
+
+
+def delete_post(token: str, chat: str, url: str | None) -> str:
+    """Removes a replaced video from the channel. Returns "" on success, else why it stayed (Telegram may refuse
+    old messages; then a person deletes it by hand)."""
+    m = re.search(r"/(\d+)$", url or "")
+    if not m:
+        return "no message id in published_url"
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/deleteMessage",
+        data=json.dumps({"chat_id": chat, "message_id": int(m.group(1))}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            reply = json.loads(r.read())
+    except urllib.error.HTTPError as err:  # Telegram answers 400 with a JSON description
+        reply = json.loads(err.read() or b"{}")
+    if reply.get("ok"):
+        return ""
+    description = reply.get("description", str(reply))
+    return "" if "message to delete not found" in description else description
 
 
 def post_url(chat: str, message: dict) -> str | None:
@@ -159,11 +194,26 @@ def main() -> None:
         message = send_video(token, chat, ROOT / e["file"], text, e)
         e["status"] = "published"
         e["published_url"] = post_url(chat, message)
+        # What the helper bot needs to resend the video to a user without uploading it again.
+        e["telegram"] = {
+            "chat_id": str(chat),
+            "message_id": message["message_id"],
+            "file_id": message.get("video", {}).get("file_id"),
+            "file_unique_id": message.get("video", {}).get("file_unique_id"),
+            "tags": tags(e),
+        }
         e["published_at"] = datetime.now(ZoneInfo("Asia/Bishkek")).isoformat(timespec="seconds")
         if e.get("replaces"):
             for old in registry["videos"]:
                 if old["id"] == e["replaces"]:
                     old["status"] = "outdated"
+                    if old.get("published_url") and not old.get("deleted_at"):
+                        why = delete_post(token, chat, old["published_url"])
+                        if why:
+                            print(f"  ⚠ старое видео {old['id']} не удалено ({why}) — удалить вручную: {old['published_url']}")
+                        else:
+                            old["deleted_at"] = datetime.now(ZoneInfo("Asia/Bishkek")).isoformat(timespec="seconds")
+                            print(f"  старое видео {old['id']} удалено из канала")
         REGISTRY.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"опубликовано: {e['published_url'] or message['message_id']}")
     if not args.send:

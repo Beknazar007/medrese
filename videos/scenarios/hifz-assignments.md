@@ -1,5 +1,5 @@
 # Видео: Задания хифза — выдать задание группе
-feature: hifz-assignments · role: hafiz · version: 0.0.0 · device: mobile
+feature: hifz-assignments · role: hafiz · version: 1.4.0 · device: mobile
 Длительность: ~60 с
 
 ## Шаги
@@ -11,12 +11,9 @@ feature: hifz-assignments · role: hafiz · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.6
-- id: 3
-  action: click
-  target: role=link[name="@nav.hifz_journal"]
-  pause: 0.8
+  target: role=navigation >> role=link[name="@rd.nav.hifz"]
+  pause: 1.0
+  say: nav
 - id: 4
   action: click
   target: role=tab[name="@hifz.tab_assignments"]
@@ -87,6 +84,7 @@ feature: hifz-assignments · role: hafiz · version: 0.0.0 · device: mobile
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
+| nav | Төмөнкү менюдан «Хифз» бөлүмүн ачыңыз. | В нижнем меню откройте «Хифз». |
 | intro | Окуучуларга тапшырма берүүнү көрсөтөбүз. | Покажем, как выдать ученикам задание. |
 | tab | «Тапшырмалар» өтмөгүн ачыңыз. | Откройте вкладку «Задания». |
 | card | Ар бир картада тапшырма, мөөнөт, канча күн өттү жана орточо баа. | В каждой карточке — задание, срок, сколько дней прошло и средний балл. |

@@ -1,5 +1,5 @@
 # Видео: Звонки — номера пар, время и порог опоздания
-feature: timeslots · role: rector · version: 1.1.0 · device: desktop
+feature: timeslots · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~70 с
 
 ## Шаги
@@ -9,9 +9,13 @@ feature: timeslots · role: rector · version: 1.1.0 · device: desktop
   value: rector
   pause: 1.0
   say: intro
+- id: 2a
+  action: click
+  target: role=navigation >> role=link[name="@rd.nav.settings"]
+  pause: 0.8
 - id: 2
   action: click
-  target: role=link[name="@nav.timeslots"]
+  target: role=main >> role=link[name="@nav.timeslots"]
   pause: 1.0
   say: open
 - id: 3
@@ -27,7 +31,7 @@ feature: timeslots · role: rector · version: 1.1.0 · device: desktop
   pause: 0.3
 - id: 5
   action: press
-  value: Control+a
+  value: ControlOrMeta+a
   pause: 0.2
 - id: 6
   action: press
@@ -91,7 +95,7 @@ feature: timeslots · role: rector · version: 1.1.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Сабак убактыларын, башкача айтканда коңгуроолорду, ректор коёт. | Время пар — звонки — задаёт ректор. |
-| open | Менюдан бөлүмдү ачыңыз. | Откройте раздел в меню. |
+| open | Сол жактагы менюдан «Жөндөөлөр» бөлүмүн ачып, «Сабак убактылары» дегенди тандаңыз. Бул бөлүм ректордо гана бар. | В меню слева откройте «Настройки» и выберите «Пары». Этот раздел есть только у ректора. |
 | threshold | Жогоруда — кечигүү босогосу. Сабак ушунча мүнөттөн кеч ачылса, кечикти деп эсептелет. | Вверху — порог опоздания. Если урок открыт позже на столько минут, это опоздание. |
 | threshold_fill | 0дөн 60ка чейин сан жазыңыз, мисалы, 10. | Впишите число от 0 до 60, например 10. |
 | threshold_save | Жанындагы «Сактоо» баскычын басыңыз. | Нажмите «Сохранить» рядом с полем. |

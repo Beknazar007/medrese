@@ -1,5 +1,5 @@
 # Видео: Хафиз-журнал для ректора и декана (просмотр)
-feature: hifz-view · role: rector · version: 0.0.0 · device: desktop
+feature: hifz-view · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~35 с
 
 ## Шаги
@@ -9,9 +9,13 @@ feature: hifz-view · role: rector · version: 0.0.0 · device: desktop
   value: rector
   pause: 1.0
   say: intro
+- id: 2a
+  action: click
+  target: role=navigation >> role=link[name="@rd.nav.study"]
+  pause: 0.8
 - id: 2
   action: click
-  target: role=link[name="@nav.hifz_journal"]
+  target: role=main >> role=link[name="@nav.hifz_journal"]
   pause: 1.0
   say: open
 - id: 3
@@ -39,7 +43,7 @@ feature: hifz-view · role: rector · version: 0.0.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Ректор жана декан хафиз тобунун журналын көрө алат. | Ректор и декан могут смотреть журнал хафиз-групп. |
-| open | Менюдан «Хафиз журналы» бөлүмүн ачыңыз. | Откройте в меню «Журнал хафиз». |
+| open | Сол жактагы менюдан «Окуу» бөлүмүн ачып, «Хафиз журналы» дегенди тандаңыз. | В меню слева откройте «Учёба» и выберите «Журнал хафиз». |
 | period | Мезгилди тандаңыз, мисалы, ай. | Выберите период, например месяц. |
 | average | Ар бир окуучунун орточо баасы жана күндөр боюнча баалары. | Средний балл каждого ученика и оценки по дням. |
 | row | Ж — жаттоо, К — кайталоо. | Ж — жаттоо, К — кайталоо. |

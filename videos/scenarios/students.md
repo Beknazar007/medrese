@@ -1,5 +1,5 @@
 # Видео: Студенты — найти, посмотреть историю, добавить нового
-feature: students · role: rector · version: 0.0.0 · device: desktop
+feature: students · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~60 с
 
 ## Шаги
@@ -9,9 +9,13 @@ feature: students · role: rector · version: 0.0.0 · device: desktop
   value: rector
   pause: 1.0
   say: intro
+- id: 2a
+  action: click
+  target: role=navigation >> role=link[name="@rd.nav.people"]
+  pause: 0.8
 - id: 2
   action: click
-  target: role=link[name="@nav.students"]
+  target: role=main >> role=button[name="@nav.students"]
   pause: 1.0
   say: open
 - id: 3
@@ -70,7 +74,7 @@ feature: students · role: rector · version: 0.0.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Студенттер тизмеси менен иштөөнү көрсөтөбүз. | Покажем, как работать со списком студентов. |
-| open | Менюдан «Студенттер» бөлүмүн ачыңыз. | Откройте в меню «Студенты». |
+| open | Сол жактагы менюдан «Адамдар» бөлүмүн ачып, «Студенттер» дегенди тандаңыз. | В меню слева откройте «Люди» и выберите «Студенты». |
 | search | Издөө талаасына аты-жөнүн жазыңыз. | Впишите имя в поиск. |
 | profile | Аты-жөнүн бассаңыз, ар бир сабак боюнча катышуу жана баалар ачылат. | Если нажать на имя, откроются посещаемость и оценки по каждому предмету. |
 | notes | Төмөндө мугалимдердин жалпы комментарийлери. | Ниже — общие комментарии учителей. |

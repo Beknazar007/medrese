@@ -9,12 +9,12 @@
       "device": "mobile",
       "file": "videos/output/hifz-lesson/hafiz-ky.mp4",
       "subtitles": "videos/output/hifz-lesson/hafiz-ky.srt",
-      "duration_s": 32.2,
+      "duration_s": 60.8,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/hifz-lesson.md",
-      "scenario_hash": "b88437b26968e47e68d7b29d0ffd6f0d5288ba0a64b3b20230c46eab257427b7",
-      "app_version": "1.0.0",
+      "scenario_hash": "be50037102ce191c4bc1e27854df733aeb62475095b575ff6d323591d85795bc",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -22,7 +22,7 @@
         "videos/output/hifz-lesson/frames/hafiz-ky-middle.png",
         "videos/output/hifz-lesson/frames/hafiz-ky-end.png"
       ],
-      "created_at": "2026-11-11T14:26:12+06:00"
+      "created_at": "2026-12-18T18:35:36+06:00"
     },
     {
       "id": "hifz-lesson-hafiz-ru",
@@ -32,12 +32,12 @@
       "device": "mobile",
       "file": "videos/output/hifz-lesson/hafiz-ru.mp4",
       "subtitles": "videos/output/hifz-lesson/hafiz-ru.srt",
-      "duration_s": 37.3,
+      "duration_s": 65.3,
       "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
       "voice_note": null,
       "scenario": "videos/scenarios/hifz-lesson.md",
-      "scenario_hash": "b88437b26968e47e68d7b29d0ffd6f0d5288ba0a64b3b20230c46eab257427b7",
-      "app_version": "1.0.0",
+      "scenario_hash": "be50037102ce191c4bc1e27854df733aeb62475095b575ff6d323591d85795bc",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "frames": [
@@ -45,7 +45,7 @@
         "videos/output/hifz-lesson/frames/hafiz-ru-middle.png",
         "videos/output/hifz-lesson/frames/hafiz-ru-end.png"
       ],
-      "created_at": "2026-11-11T14:27:15+06:00"
+      "created_at": "2026-12-18T18:37:27+06:00"
     }
   ]
 }

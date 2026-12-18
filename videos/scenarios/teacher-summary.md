@@ -1,6 +1,6 @@
-# Видео: Итоги по классу — средний балл и посещаемость
-feature: teacher-summary · role: teacher · version: 0.0.0 · device: mobile
-Длительность: ~35 с
+# Видео: Журнал класса и итоги
+feature: teacher-summary · role: teacher · version: 1.4.0 · device: mobile
+Длительность: ~45 с
 
 ## Шаги
 ```yaml
@@ -11,45 +11,47 @@ feature: teacher-summary · role: teacher · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.6
+  target: role=navigation >> role=link[name="@rd.nav.me"]
+  pause: 1.0
+  say: me
 - id: 3
   action: click
-  target: role=link[name="@nav.my_class"]
-  pause: 1.0
-  say: open_class
+  target: role=link[name="@rd.me.full_journal"]
+  pause: 1.2
+  say: journal
 - id: 4
+  action: highlight
+  target: label=@journal.select_class
+  pause: 1.2
+  say: pick
+- id: 5
   action: click
   target: role=button[name="@journal.performance_title"]
   pause: 1.5
-  say: button
-- id: 5
-  action: highlight
-  target: role=dialog >> role=columnheader[name="@journal.col_average"]
-  pause: 1.0
-  say: average
+  say: summary
 - id: 6
   action: highlight
-  target: role=dialog >> role=columnheader[name="@journal.col_attendance"]
-  pause: 1.0
-  say: bar
+  target: role=dialog >> role=row >> nth=1
+  pause: 2.0
+  say: row
 - id: 7
-  action: click
-  target: role=dialog >> role=button[name="@journal.close"]
-  pause: 1.5
+  action: highlight
+  target: role=dialog >> role=table
+  pause: 2.0
   say: outro
 ```
 
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
-| intro | Классыңыздын жыйынтыгын кантип көрүүнү көрсөтөбүз. | Покажем, как посмотреть итоги по классу. |
-| open_class | «Менин классым» бөлүмүн ачыңыз. | Откройте «Мой класс». |
-| button | «Класстын жыйынтыгы» баскычын басыңыз. | Нажмите «Итоги по классу». |
-| average | Бул жерде ар бир окуучунун орточо баасы. | Здесь средний балл каждого ученика. |
-| bar | Түстүү тилке катышууну көрсөтөт: жашыл — келди, кызыл — келген жок. | Цветная полоска — посещаемость: зелёный — пришёл, красный — отсутствовал. |
-| outro | «Жабуу» баскычы менен журналга кайтасыз. | Кнопкой «Закрыть» вернётесь в журнал. |
+| intro | Бул видеодо класстын толук журналын жана жыйынтыгын көрсөтөбүз. | Покажем полный журнал класса и его итоги. |
+| me | «Мен» бөлүмүн ачыңыз. | Откройте «Профиль». |
+| journal | «Журнал: бардык сабактар жана жетишүү» дегенди басыңыз. | Нажмите «Журнал: все уроки и успеваемость». |
+| pick | Бул жерден каалаган сабакты жана күндү тандасаңыз болот. | Здесь можно выбрать любой урок и день. |
+| summary | «Класстын жыйынтыгы» баскычын басыңыз. | Нажмите «Итоги класса». |
+| row | Ар бир окуучунун орточо баасы жана канча сабакка келгени. | У каждого ученика — средний балл и сколько уроков он посетил. |
+| outro | Катышуусу ар бир абал боюнча өзүнчө саналат. | Посещаемость посчитана отдельно по каждому статусу. |
 
-Данные: стенд `e2e/fixtures/seed.py` (шесть прошлых недель уроков), реальных имён нет.
+Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат», группа «Кары 1»), реальных имён нет.
 
 Проверка носителем языка: требуется

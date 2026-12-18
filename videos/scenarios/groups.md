@@ -1,5 +1,5 @@
 # Видео: Группы — обычная и хафиз
-feature: groups · role: rector · version: 0.0.0 · device: desktop
+feature: groups · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~40 с
 
 ## Шаги
@@ -10,7 +10,10 @@ feature: groups · role: rector · version: 0.0.0 · device: desktop
   pause: 1.0
   say: intro
 - action: click
-  target: role=link[name="@nav.groups"]
+  target: role=navigation >> role=link[name="@rd.nav.study"]
+  pause: 0.8
+- action: click
+  target: role=main >> role=link[name="@nav.groups"]
   pause: 1.0
   say: open
   id: 2
@@ -74,7 +77,7 @@ feature: groups · role: rector · version: 0.0.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Окуучулар топторго бөлүнөт. | Ученики делятся на группы. |
-| open | Менюдан бөлүмдү ачыңыз. | Откройте раздел в меню. |
+| open | Сол жактагы менюдан «Окуу» бөлүмүн ачып, «Топтор» дегенди тандаңыз. | В меню слева откройте «Учёба» и выберите «Группы». |
 | list | Бул жерде мурунку жазуулар. Карандаш менен оңдойсуз, себет менен өчүрөсүз. | Здесь существующие записи. Карандаш — изменить, корзина — удалить. |
 | add | Жаңысы үчүн «Кошуу» баскычын басыңыз. | Для новой записи нажмите «Добавить». |
 | fill | Аталышын, адистигин, курсун жана кафедрасын жазыңыз. | Впишите название, специальность, курс и кафедру. |

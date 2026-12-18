@@ -1,5 +1,5 @@
 # Видео: Освобождение ученика — пропуск по уважительной причине
-feature: excuses · role: rector · version: 0.0.0 · device: desktop
+feature: excuses · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~45 с
 
 ## Шаги
@@ -9,9 +9,13 @@ feature: excuses · role: rector · version: 0.0.0 · device: desktop
   value: rector
   pause: 1.0
   say: intro
+- id: 2a
+  action: click
+  target: role=navigation >> role=link[name="@rd.nav.study"]
+  pause: 0.8
 - id: 2
   action: click
-  target: role=link[name="@nav.excuses"]
+  target: role=main >> role=link[name="@nav.excuses"]
   pause: 1.0
   say: open
 - id: 3
@@ -60,7 +64,7 @@ feature: excuses · role: rector · version: 0.0.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Окуучу ооруп же башка себеп менен келбесе, аны алдын ала белгилесеңиз болот. | Если ученик болеет или отсутствует по причине, это можно отметить заранее. |
-| open | Менюдан «Себептүү катышпоо» бөлүмүн ачыңыз. | Откройте в меню «Пропуски по уважительной причине». |
+| open | Сол жактагы менюдан «Окуу» бөлүмүн ачып, «Себептүү катышпоо» дегенди тандаңыз. | В меню слева откройте «Учёба» и выберите «Пропуски по уважительной причине». |
 | list | Бул жерде мурунку жазуулар: ким, кайсы күндөрү жана эмне себептен. | Здесь прежние записи: кто, в какие дни и по какой причине. |
 | add | Жаңысын кошуу үчүн «Кошуу» баскычын басыңыз. | Чтобы добавить, нажмите «Добавить». |
 | student | Окуучуну тандаңыз. | Выберите ученика. |

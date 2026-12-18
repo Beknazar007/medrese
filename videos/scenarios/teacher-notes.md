@@ -1,5 +1,5 @@
-# Видео: Как написать заметку об ученике и открыть его профиль
-feature: teacher-notes · role: teacher · version: 0.0.0 · device: mobile
+# Видео: Заметки об ученике и его профиль
+feature: teacher-notes · role: teacher · version: 1.4.0 · device: mobile
 Длительность: ~60 с
 
 ## Шаги
@@ -11,56 +11,43 @@ feature: teacher-notes · role: teacher · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.6
+  target: role=link[name="@rd.today.open_lesson"]
+  pause: 1.0
+  say: open
 - id: 3
-  action: click
-  target: role=link[name="@nav.my_class"]
-  pause: 1.0
-  say: open_class
+  action: longpress
+  target: role=button[name="Касымов Байэл"]
+  pause: 1.2
+  say: longpress
 - id: 4
-  action: click
-  target: div[data-testid=attendance-card]:has-text("Бакиров Нурислам") >> role=button[name="@students.notes_title"]
+  action: fill
+  target: role=dialog >> label=@rd.sheet.note
+  value: {ky: "Үй тапшырмасын жакшы аткарды.", ru: "Хорошо выполнил домашнее задание."}
   pause: 1.0
-  say: icon
+  say: write
 - id: 5
   action: highlight
-  target: role=dialog >> text=Сабакта активдүү
+  target: role=dialog >> role=button[name="@rd.sheet.note_private"]
   pause: 1.0
-  say: earlier
+  say: private
 - id: 6
-  action: fill
-  target: role=dialog >> label=@journal.note_body
-  value: {ky: "Бүгүн сабакка жакшы даярданып келди.", ru: "Сегодня хорошо подготовился к уроку."}
-  pause: 0.8
-  say: write
+  action: click
+  target: role=dialog >> role=button[name="@rd.sheet.note_shared"]
+  pause: 1.2
+  say: shared
 - id: 7
-  action: highlight
-  target: role=dialog >> role=radiogroup
-  pause: 1.0
-  say: visibility
-- id: 8
   action: click
-  target: role=dialog >> role=button[name="@journal.note_add"]
-  pause: 0.8
-  say: add
-- id: 10
-  action: highlight
-  target: {ky: "role=dialog >> text=Бүгүн сабакка жакшы", ru: "role=dialog >> text=Сегодня хорошо"}
-  pause: 1.0
-  say: saved
-- id: 11
-  action: click
-  target: role=dialog >> role=button[name="@journal.close"]
-  pause: 0.6
-- id: 12
-  action: click
-  target: text=Бакиров Нурислам
-  pause: 2.5
+  target: role=dialog >> role=button[name="@rd.sheet.profile"]
+  pause: 1.5
   say: profile
-- id: 13
+- id: 8
   action: highlight
-  target: role=dialog
+  target: role=dialog >> role=heading[name="@students.history_title"]
+  pause: 1.5
+  say: history
+- id: 9
+  action: highlight
+  target: role=dialog >> role=heading[name="@students.notes_title"]
   pause: 2.0
   say: outro
 ```
@@ -68,17 +55,16 @@ feature: teacher-notes · role: teacher · version: 0.0.0 · device: mobile
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
-| intro | Бул видеодо окуучу тууралуу эскертме жазууну көрсөтөбүз. | Покажем, как написать заметку об ученике. |
-| open_class | «Менин классым» бөлүмүн ачыңыз. | Откройте «Мой класс». |
-| icon | Окуучунун жанындагы комментарий белгисин басыңыз. | Нажмите значок комментария рядом с учеником. |
-| earlier | Мурунку эскертмелер ушул жерде көрүнөт. | Здесь видны прежние заметки. |
-| write | Эскертмеңизди жазыңыз. | Напишите заметку. |
-| visibility | Жеке эскертмени сиз гана көрөсүз. Жалпысын кафедра башчысы жана ректор да көрөт. | Личную видите только вы. Общую видят ещё завкафедрой и ректор. |
-| add | «Кошуу» баскычын басыңыз. | Нажмите «Добавить». |
-| saved | Эскертме сакталды. | Заметка сохранена. |
-| profile | Окуучунун атын бассаңыз, анын профили ачылат. | Если нажать на имя ученика, откроется его профиль. |
-| outro | Бул жерде анын маалыматы жана сабактарынын тарыхы бар. | Здесь его данные и история занятий. |
+| intro | Бул видеодо окуучу тууралуу эскертүү жазууну көрсөтөбүз. | Покажем, как написать заметку об ученике. |
+| open | Сабакты ачыңыз. | Откройте урок. |
+| longpress | Окуучунун атын басып, кармап туруңуз. | Нажмите на ученика и подержите. |
+| write | «Эскертүү» талаасына жазыңыз. Ал өзү сакталат. | Напишите в поле «Заметка». Она сохранится сама. |
+| private | «Жеке» эскертүүнү сиз гана көрөсүз. | «Личную» заметку видите только вы. |
+| shared | «Жалпы» эскертүүнү кафедра башчысы менен ректор да көрөт. | «Общую» заметку видят также заведующий кафедрой и ректор. |
+| profile | «Профиль» баскычы окуучунун баракчасын ачат. | Кнопка «Профиль» открывает карточку ученика. |
+| history | Бул жерде ар бир сабак боюнча катышуусу жана баалары. | Здесь посещаемость и оценки по каждому предмету. |
+| outro | Ал эми төмөндө — мугалимдердин жалпы эскертүүлөрү. | А ниже — общие заметки учителей. |
 
-Данные: стенд `e2e/fixtures/seed.py` (у «Бакиров Нурислам» уже есть общая заметка), реальных имён нет.
+Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат», группа «Кары 1», ученик «Касымов Байэл»), реальных имён нет.
 
 Проверка носителем языка: требуется

@@ -1,5 +1,5 @@
 # Видео: Учителя — добавить и выдать логин
-feature: teachers · role: rector · version: 0.0.0 · device: desktop
+feature: teachers · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~40 с
 
 ## Шаги
@@ -10,7 +10,10 @@ feature: teachers · role: rector · version: 0.0.0 · device: desktop
   pause: 1.0
   say: intro
 - action: click
-  target: role=link[name="@nav.teachers"]
+  target: role=navigation >> role=link[name="@rd.nav.people"]
+  pause: 0.8
+- action: click
+  target: role=main >> role=button[name="@nav.teachers"]
   pause: 1.0
   say: open
   id: 2
@@ -68,7 +71,7 @@ feature: teachers · role: rector · version: 0.0.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Жаңы мугалимди кошуп, ага кирүү үчүн логин беребиз. | Добавим учителя и выдадим ему логин для входа. |
-| open | Менюдан бөлүмдү ачыңыз. | Откройте раздел в меню. |
+| open | Сол жактагы менюдан «Адамдар» бөлүмүн ачып, «Мугалимдер» дегенди тандаңыз. | В меню слева откройте «Люди» и выберите «Преподаватели». |
 | list | Бул жерде мурунку жазуулар. Карандаш менен оңдойсуз, себет менен өчүрөсүз. | Здесь существующие записи. Карандаш — изменить, корзина — удалить. |
 | add | Жаңысы үчүн «Кошуу» баскычын басыңыз. | Для новой записи нажмите «Добавить». |
 | fill | Логин жана сырсөз ойлоп табыңыз, аты-жөнүн жана кафедрасын жазыңыз. | Придумайте логин и пароль, впишите ФИО и кафедру. |

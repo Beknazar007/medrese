@@ -1,5 +1,5 @@
 # Видео: Журнал хифза — оценки по дням
-feature: hifz-gradebook · role: hafiz · version: 0.0.0 · device: mobile
+feature: hifz-gradebook · role: hafiz · version: 1.4.0 · device: mobile
 Длительность: ~50 с
 
 ## Шаги
@@ -11,12 +11,9 @@ feature: hifz-gradebook · role: hafiz · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.6
-- id: 3
-  action: click
-  target: role=link[name="@nav.hifz_journal"]
-  pause: 0.8
+  target: role=navigation >> role=link[name="@rd.nav.hifz"]
+  pause: 1.0
+  say: nav
 - id: 4
   action: click
   target: role=tab[name="@hifz.tab_journal"]
@@ -68,6 +65,7 @@ feature: hifz-gradebook · role: hafiz · version: 0.0.0 · device: mobile
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
+| nav | Төмөнкү менюдан «Хифз» бөлүмүн ачыңыз. | В нижнем меню откройте «Хифз». |
 | intro | Хафиз журналында бааларды күн боюнча кантип көрүүнү көрсөтөбүз. | Покажем, как смотреть и ставить оценки хифза по дням. |
 | tab | «Журнал» өтмөгүн ачыңыз. | Откройте вкладку «Журнал». |
 | month | Мезгилди тандаңыз: бүгүн, жума, ай же өзүңүз каалаган аралык. | Выберите период: сегодня, неделя, месяц или свой. |
