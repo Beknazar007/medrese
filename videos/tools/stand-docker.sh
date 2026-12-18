@@ -11,7 +11,7 @@ P=${E2E_BACKEND_PORT:-8765}
 docker rm -f "medrese-video-stand-$P" >/dev/null 2>&1
 exec docker run --rm --init --name "medrese-video-stand-$P" -u root \
   -p "127.0.0.1:$P:$P" -v "$ROOT:$ROOT" -w "$PWD" \
-  -e E2E_BACKEND_PORT -e E2E_FRONTEND_PORT -e E2E_DB \
+  -e E2E_BACKEND_PORT -e E2E_FRONTEND_PORT -e E2E_DB -e E2E_EXTRA_DATA \
   --entrypoint python medrese-video-stand -c '
 import runpy, subprocess, sys
 call = subprocess.call
