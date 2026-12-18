@@ -47,6 +47,34 @@ def test_get_or_create_session_is_idempotent(db: Session):
     assert session1.id == session2.id
 
 
+def test_get_or_create_session_returns_the_other_requests_row_when_it_loses_the_race(db: Session, monkeypatch):
+    """Two requests open the same lesson at once: both look, find nothing, both insert. The loser must
+    return the winner's row instead of a 500 from the unique constraint."""
+    from sqlalchemy import func, select
+
+    from app.models.lesson_session import LessonSession
+
+    entry, _, _, _ = _setup(db)
+    opened_at = dict(on_date=date(2026, 9, 7), today=date(2026, 9, 7), now=datetime(2026, 9, 7, 8, 30, tzinfo=BISHKEK_TZ))
+    winner = journal_service.get_or_create_session(db, schedule_entry=entry, **opened_at)
+    db.commit()
+
+    real_find = journal_service._find_session
+    lookups = []
+
+    def stale_first_lookup(*args):
+        # The first lookup happened before the other request committed, so it saw no row.
+        lookups.append(args)
+        return None if len(lookups) == 1 else real_find(*args)
+
+    monkeypatch.setattr(journal_service, "_find_session", stale_first_lookup)
+    loser = journal_service.get_or_create_session(db, schedule_entry=entry, **opened_at)
+    db.commit()
+
+    assert loser.id == winner.id
+    assert db.scalar(select(func.count()).select_from(LessonSession)) == 1
+
+
 def test_get_or_create_session_stamps_check_in_only_once(db: Session):
     entry, _, _, _ = _setup(db)
 

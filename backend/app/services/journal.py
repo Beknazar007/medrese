@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.assignment import TeachingAssignment
@@ -59,12 +60,7 @@ def get_or_create_session(
     """Also doubles as the teacher's check-in: the first time this lesson's date is opened,
     teacher_checked_in_at is stamped — re-opening the same date later doesn't move it.
     """
-    session = db.scalar(
-        select(LessonSession).where(
-            LessonSession.schedule_entry_id == schedule_entry.id,
-            LessonSession.date == on_date,
-        )
-    )
+    session = _find_session(db, schedule_entry.id, on_date)
     if session is not None:
         auto_close_if_ended(session)
         excuse_service.apply_to_session(db, session)
@@ -87,10 +83,29 @@ def get_or_create_session(
         teacher_id=schedule_entry.teacher_id,
         teacher_checked_in_at=datetime.now(timezone.utc),
     )
-    db.add(session)
-    db.flush()
+    try:
+        # A savepoint, so losing the race below undoes only this insert, not the caller's transaction.
+        with db.begin_nested():
+            db.add(session)
+            db.flush()
+    except IntegrityError:
+        # Two requests opened the same lesson at once (a double tap, phone and tablet, a retry on a slow
+        # network): both saw no row, the other one inserted first. Its row is the lesson — return it.
+        session = _find_session(db, schedule_entry.id, on_date)
+        if session is None:
+            raise
+        auto_close_if_ended(session)
     excuse_service.apply_to_session(db, session)
     return session
+
+
+def _find_session(db: Session, schedule_entry_id: int, on_date: date) -> LessonSession | None:
+    return db.scalar(
+        select(LessonSession).where(
+            LessonSession.schedule_entry_id == schedule_entry_id,
+            LessonSession.date == on_date,
+        )
+    )
 
 
 def check_out_session(session: LessonSession) -> None:
