@@ -5463,6 +5463,78 @@
           "ru"
         ]
       }
+    },
+    {
+      "id": "help-bot-all-ky-v1",
+      "feature": "help-bot",
+      "role": "all",
+      "lang": "ky",
+      "app_version": "1.4.0",
+      "scenario": "videos/scenarios/help-bot.md",
+      "scenario_hash": "cf808d426a59837cd89a1eeac52c5898de04114e7877739e1ccc03bf6e1d9f1b",
+      "file": "videos/output/help-bot/all-ky.mp4",
+      "subtitles": "videos/output/help-bot/all-ky.srt",
+      "duration_s": 55.8,
+      "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
+      "religious_review": "not_needed",
+      "native_speaker_review": "required",
+      "status": "published",
+      "approved": true,
+      "approved_by": "Beknazar (в чате 19.12.2026: «Да опубликуй ее и напиши туда в пост ссылку на бота»)",
+      "comment": null,
+      "published_url": "https://t.me/c/4361585977/208",
+      "published_at": "2026-12-19T03:21:03+06:00",
+      "replaces": null,
+      "news": [
+        "Жардамчы бот: @medrese_help_bot — https://t.me/medrese_help_bot"
+      ],
+      "telegram": {
+        "chat_id": "-1004361585977",
+        "message_id": 208,
+        "file_id": "BAACAgIAAyEGAAMBA_iFOQAD0Gslo7_wHAuNjAUSwAnVVF1Ap6q9AALSpwACJ7spSZNVZlabipoWPQQ",
+        "file_unique_id": "AgAD0qcAAie7KUk",
+        "tags": [
+          "help_bot",
+          "all",
+          "ky"
+        ]
+      }
+    },
+    {
+      "id": "help-bot-all-ru-v1",
+      "feature": "help-bot",
+      "role": "all",
+      "lang": "ru",
+      "app_version": "1.4.0",
+      "scenario": "videos/scenarios/help-bot.md",
+      "scenario_hash": "cf808d426a59837cd89a1eeac52c5898de04114e7877739e1ccc03bf6e1d9f1b",
+      "file": "videos/output/help-bot/all-ru.mp4",
+      "subtitles": "videos/output/help-bot/all-ru.srt",
+      "duration_s": 54.1,
+      "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
+      "religious_review": "not_needed",
+      "native_speaker_review": "required",
+      "status": "published",
+      "approved": true,
+      "approved_by": "Beknazar (в чате 19.12.2026: «Да опубликуй ее и напиши туда в пост ссылку на бота»)",
+      "comment": null,
+      "published_url": "https://t.me/c/4361585977/209",
+      "published_at": "2026-12-19T03:21:06+06:00",
+      "replaces": null,
+      "news": [
+        "Бот-помощник: @medrese_help_bot — https://t.me/medrese_help_bot"
+      ],
+      "telegram": {
+        "chat_id": "-1004361585977",
+        "message_id": 209,
+        "file_id": "BAACAgIAAyEGAAMBA_iFOQAD0Wslo8LSSgYJOm4bFghJAirUelr8AALTpwACJ7spSZKV0k0PTLvnPQQ",
+        "file_unique_id": "AgAD06cAAie7KUk",
+        "tags": [
+          "help_bot",
+          "all",
+          "ru"
+        ]
+      }
     }
   ]
 }

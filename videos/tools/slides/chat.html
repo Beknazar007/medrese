@@ -1,0 +1,123 @@
+<!doctype html>
+<!--
+  Drawn phone with a chat to the help bot (@medrese_help_bot), for the video «how to use the bot».
+  A simplified messenger sketch, not a copy of any app; texts match bot/src/bot.js and the bot's menu
+  (videos/tools/bot_catalog.py) — keep them in step when those change. Driven by make_video.py:
+    goto  {tools}/slides/chat.html        (language: the video's, see below)
+    eval  show('who')                  — switch the picture
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>chat</title>
+<style>
+  :root { --accent: #f5a623; --blue: #2f6fd1; --ink: #1c1c1e; --muted: #7c8592; --me: #dcf3c8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 540px; height: 960px; overflow: hidden; background: #e9eef6;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); }
+  .phone { position: absolute; left: 90px; top: 40px; width: 360px; height: 760px; border-radius: 48px;
+    background: #111; padding: 10px; box-shadow: 0 20px 50px rgba(20, 40, 80, .25); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: #cfdbe6; }
+  .status { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px;
+    font-size: 13px; font-weight: 600; background: #fff; }
+  .top { height: 58px; background: #fff; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    border-bottom: 1px solid #e3e7ee; }
+  .ava { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #3d7be0, #1f4ea8);
+    color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px; flex: none; }
+  .top b { font-size: 15px; display: block; } .top small { color: var(--muted); font-size: 12px; }
+  .feed { position: absolute; top: 92px; bottom: 64px; left: 0; right: 0; padding: 12px 10px; display: flex;
+    flex-direction: column; justify-content: flex-end; gap: 8px; overflow: hidden; }
+  .msg { max-width: 86%; background: #fff; border-radius: 14px; padding: 8px 11px; font-size: 14px; line-height: 1.35;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .08); animation: pop .3s ease-out; }
+  .msg.me { align-self: flex-end; background: var(--me); }
+  .kb { display: grid; gap: 5px; margin-top: -3px; max-width: 86%; width: 86%; animation: pop .3s ease-out; }
+  .kb.two { grid-template-columns: 1fr 1fr; }
+  .kb span { background: rgba(255, 255, 255, .78); border-radius: 9px; padding: 8px 6px; text-align: center;
+    font-size: 13px; font-weight: 600; color: #234; }
+  .video { width: 250px; height: 150px; border-radius: 12px; background: linear-gradient(135deg, #2c3e57, #4a6a90);
+    position: relative; display: grid; place-items: center; }
+  .video::after { content: ""; border-left: 22px solid #fff; border-top: 14px solid transparent;
+    border-bottom: 14px solid transparent; margin-left: 6px; }
+  .video i { position: absolute; left: 8px; top: 8px; font-style: normal; font-size: 11px; color: #fff;
+    background: rgba(0, 0, 0, .45); border-radius: 6px; padding: 2px 6px; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #fff; display: flex;
+    align-items: center; justify-content: center; padding: 0 16px; border-top: 1px solid #e3e7ee; }
+  .startbtn { width: 100%; text-align: center; color: var(--blue); font-weight: 700; font-size: 15px; padding: 10px; }
+  .input { width: 100%; height: 38px; border-radius: 19px; background: #f1f3f6; color: var(--muted); font-size: 14px;
+    display: flex; align-items: center; padding: 0 14px; }
+  .ring { position: relative; }
+  .ring::after { content: ""; position: absolute; inset: -5px; border: 3px solid var(--accent); border-radius: 12px;
+    animation: pulse 1.2s ease-in-out infinite; pointer-events: none; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: .55; } }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .label { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font-size: 15px; font-weight: 700; color: #4a5a78; }
+  .caption { position: absolute; left: 24px; right: 24px; top: 818px; min-height: 110px; display: flex; align-items: center;
+    justify-content: center; text-align: center; font-size: 19px; line-height: 1.35; font-weight: 600; color: #1d2a44; }
+</style>
+</head>
+<body>
+<div class="label" id="label"></div>
+<div class="phone"><div class="screen">
+  <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="top"><div class="ava">М</div><div><b>Медресе жардамчы</b><small>@medrese_help_bot · бот</small></div></div>
+  <div class="feed" id="feed"></div>
+  <div class="bottom" id="bottom"></div>
+</div></div>
+<div class="caption" id="caption"></div>
+
+<script>
+  // make_video.py puts the video's language into localStorage (i18nextLng) before the page loads; ?lang= for a manual look.
+  let stored = null;
+  try { stored = localStorage.getItem("i18nextLng"); } catch { /* file:// without storage */ }
+  const lang = (new URLSearchParams(location.search).get("lang") || stored) === "ru" ? "ru" : "ky";
+  const $ = (id) => document.getElementById(id);
+  // The bot's own words (bot/src/bot.js) and a few topics from its menu.
+  const T = {
+    ky: {
+      start: "БАШТОО", input: "Билдирүү", who: "Сиз кимсиз?", pick: "Эмнени үйрөнгүңүз келет? Теманы тандаңыз:",
+      more: "Дагы бир тема керекпи?", back: "⬅️ Артка", langBtn: "🌐 Тил",
+      aud: ["👨‍🏫 Мугалим", "📖 Хафиз мугалими", "🏛 Ректор же декан"],
+      topics: ["Тиркемеге кирүү", "Сырсөздү алмаштыруу", "Менин сабак жадыбалым", "Сабакта катышууну белгилөө",
+               "Сынакта баа коюу", "Окуучу жөнүндө эскертмелер", "Класстын журналы жана жыйынтыктар"],
+      chosen: 3,
+    },
+    ru: {
+      start: "СТАРТ", input: "Сообщение", who: "Кто вы?", pick: "Чему хотите научиться? Выберите тему:",
+      more: "Нужна ещё тема?", back: "⬅️ Назад", langBtn: "🌐 Язык",
+      aud: ["👨‍🏫 Учитель", "📖 Учитель хафиз-группы", "🏛 Ректор или декан"],
+      topics: ["Как войти в приложение", "Как сменить пароль", "Моё расписание", "Отметить посещаемость",
+               "Оценки на экзамене", "Заметки об ученике", "Журнал класса и итоги"],
+      chosen: 3,
+    },
+  }[lang];
+  const LANGS = "Тилди тандаңыз · Выберите язык";
+  const kb = (items, opts = {}) =>
+    `<div class="kb ${opts.two ? "two" : ""}">${items.map((t, i) => `<span class="${(opts.ring || []).includes(i) ? "ring" : ""}">${t}</span>`).join("")}</div>`;
+  const msg = (html, me = false) => `<div class="msg ${me ? "me" : ""}">${html}</div>`;
+  const bottom = (start, ring) =>
+    ($("bottom").innerHTML = start ? `<div class="startbtn ${ring ? "ring" : ""}">${T.start}</div>` : `<div class="input">${T.input}</div>`);
+  const langKb = (ring) => kb(["🇰🇬 Кыргызча", "🇷🇺 Русский"], { two: true, ring: ring ? [lang === "ky" ? 0 : 1] : [] });
+  const whoKb = (ring) => kb([...T.aud, T.langBtn], { ring });
+  const topicsKb = (ring) => kb([...T.topics, T.back], { ring });
+
+  const SCREENS = {
+    start: () => { $("feed").innerHTML = ""; bottom(true, true); },
+    lang: () => { $("feed").innerHTML = msg("/start", true) + msg(LANGS) + langKb(true); bottom(false); },
+    who: () => { $("feed").innerHTML = msg("/start", true) + msg(T.who) + whoKb([0]); bottom(false); },
+    topics: () => { $("feed").innerHTML = msg(T.pick) + topicsKb([T.chosen]); bottom(false); },
+    video: () => {
+      $("feed").innerHTML = msg(`<div class="video"><i>1:15</i></div><div style="margin-top:6px">🎬 ${T.topics[T.chosen]}</div>`)
+        + msg(T.more) + kb([...T.topics.slice(0, 4), "…"]);
+      bottom(false);
+    },
+    roles: () => { $("feed").innerHTML = msg(T.who) + whoKb([1, 2]); bottom(false); },
+    langbtn: () => { $("feed").innerHTML = msg(T.who) + whoKb([3]); bottom(false); },
+    again: () => { $("feed").innerHTML = msg(lang === "ky" ? "Салам" : "Здравствуйте", true) + msg(LANGS) + langKb(false); bottom(false); },
+  };
+  window.show = (name) => SCREENS[name]();
+  window.__caption = (text) => { $("caption").textContent = text; };
+  window.__label = (text) => { $("label").textContent = text; };
+  show("start");
+</script>
+</body>
+</html>
