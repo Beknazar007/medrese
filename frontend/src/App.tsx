@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import { Navigate, Route, BrowserRouter as Router, Routes, useParams } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ConfirmProvider } from "./context/ConfirmContext";
 import Layout from "./Layout";
@@ -31,7 +31,6 @@ const TimeSlotsPage = lazy(() => import("./pages/TimeSlotsPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const TodayPage = lazy(() => import("./pages/today/TodayPage"));
 const LessonPage = lazy(() => import("./pages/today/LessonPage"));
-const HifzLessonPage = lazy(() => import("./pages/today/HifzLessonPage"));
 const PeoplePage = lazy(() => import("./pages/hub/PeoplePage"));
 const StudyPage = lazy(() => import("./pages/hub/StudyPage"));
 const SettingsPage = lazy(() => import("./pages/hub/SettingsPage"));
@@ -206,7 +205,7 @@ export default function App() {
                   path="/hifz-lesson/:entryId"
                   element={
                     <RoleRoute roles={["TEACHER"]}>
-                      <HifzLessonPage />
+                      <HifzLessonRedirect />
                     </RoleRoute>
                   }
                 />
@@ -261,4 +260,11 @@ export default function App() {
       </QueryClientProvider>
     </ColorModeProvider>
   );
+}
+
+/** The hafiz lesson opens in the full hifz journal (decision 19.12: its table was handier than one
+ *  student per screen); old links to /hifz-lesson/<id> still land on the right lesson. */
+function HifzLessonRedirect() {
+  const { entryId } = useParams();
+  return <Navigate to={`/hifz-journal?entry=${encodeURIComponent(entryId ?? "")}`} replace />;
 }

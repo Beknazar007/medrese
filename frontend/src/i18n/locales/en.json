@@ -753,8 +753,8 @@
     },
     "lesson": {
       "opened_at": "opened {{time}}",
-      "hint": "Everyone is «present». Tap an absent student: once — Absent, twice — Late, three times — Excused. Long press — status and note.",
-      "hint_desk": "Keys: 1 Present · 2 Absent · 3 Late · 4 Excused. Arrows — next student.",
+      "hint": "Everyone is «present». Mark only the others: Absent, Late or Excused. Tap again to set «present» back. Tap a name for status and note.",
+      "hint_desk": "Everyone is «present». Keys: 1 Absent · 2 Late · 3 Excused (same key again — back to «present»). Arrows — next student.",
       "saving": "Saving…",
       "saved": "✓ Saved",
       "save_failed": "Not saved",

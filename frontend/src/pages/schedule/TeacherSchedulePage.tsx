@@ -93,7 +93,7 @@ export default function TeacherSchedulePage() {
               key={l.e.id}
               variant="outlined"
               component={isThisWeekToday ? ButtonBase : "div"}
-              onClick={isThisWeekToday ? () => navigate(l.hifz ? `/hifz-lesson/${l.e.id}` : `/lesson/${l.e.id}`) : undefined}
+              onClick={isThisWeekToday ? () => navigate(l.hifz ? `/hifz-journal?entry=${l.e.id}` : `/lesson/${l.e.id}`) : undefined}
               sx={{ width: "100%", display: "flex", gap: 2, p: 2, textAlign: "left", justifyContent: "flex-start" }}
             >
               <Box sx={{ minWidth: 52 }}>

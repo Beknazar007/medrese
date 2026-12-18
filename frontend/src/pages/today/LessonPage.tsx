@@ -25,12 +25,9 @@ import { hhmm } from "../../lib/format";
 import { todayIso } from "../../lib/localDate";
 import FinishLessonDialog from "./FinishLessonDialog";
 import StudentSheet from "./StudentSheet";
-import { AttendanceTile, DeskRow } from "./AttendanceTile";
+import { AttendanceRow, MARKS } from "./AttendanceTile";
 import { SHORT_SCREEN } from "../../lib/media";
 
-/** Tap order on a tile: Келди → Келген жок → Кечикти → Себеби бар → Келди (canvas T2 step 2). */
-const CYCLE: AttendanceStatus[] = ["PRESENT", "ABSENT", "LATE", "EXCUSED"];
-const nextStatus = (s: AttendanceStatus | null): AttendanceStatus => CYCLE[(CYCLE.indexOf(s ?? "PRESENT") + 1) % CYCLE.length];
 const withPresentDefaults = (rows: RosterStudent[]): RosterStudent[] =>
   rows.map((r) => (r.attendance_status ? r : { ...r, attendance_status: "PRESENT" }));
 
@@ -181,15 +178,16 @@ export default function LessonPage() {
 
   const counts = useMemo(() => countAttendance(roster.map((r) => r.attendance_status)), [roster]);
 
-  // Computer: keys 1–4 set the focused student's status, arrows move (decision 16.12).
+  // Computer: keys 1–3 mark the focused student (the same key again — back to «Келди»), arrows move.
   useEffect(() => {
     if (!desk || !session || session.teacher_checked_out_at || finishOpen || sheetStudent != null) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       const r = roster[focusIdx];
-      if (["1", "2", "3", "4"].includes(e.key) && r && !r.excuse_reason) {
-        setStatus(r.student_id, CYCLE[Number(e.key) - 1]);
+      if (["1", "2", "3"].includes(e.key) && r && !r.excuse_reason) {
+        const mark = MARKS[Number(e.key) - 1];
+        setStatus(r.student_id, r.attendance_status === mark ? "PRESENT" : mark);
         setFocusIdx((i) => Math.min(i + 1, roster.length - 1));
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -289,33 +287,23 @@ export default function LessonPage() {
         <Paper variant="outlined" sx={{ p: 3, textAlign: "center", borderStyle: "dashed" }}>
           <Typography color="text.secondary">{t("rd.lesson.no_students")}</Typography>
         </Paper>
-      ) : desk ? (
+      ) : (
         <Paper variant="outlined" sx={{ overflow: "hidden" }}>
           {roster.map((r, i) => (
-            <DeskRow
+            <AttendanceRow
               key={r.student_id}
               row={r}
               index={i}
-              focused={i === focusIdx}
+              desk={desk}
+              focused={desk && i === focusIdx}
               isExam={session.is_exam}
-              onFocus={() => setFocusIdx(i)}
+              onFocus={desk ? () => setFocusIdx(i) : undefined}
               onStatus={(s) => setStatus(r.student_id, s)}
               onScore={(v) => setScore(r.student_id, v)}
               onOpen={() => setSheetStudent(r.student_id)}
             />
           ))}
         </Paper>
-      ) : (
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(76px, 1fr))", gap: 1 }}>
-          {roster.map((r) => (
-            <AttendanceTile
-              key={r.student_id}
-              row={r}
-              onTap={() => !r.excuse_reason && setStatus(r.student_id, nextStatus(r.attendance_status))}
-              onLongPress={() => setSheetStudent(r.student_id)}
-            />
-          ))}
-        </Box>
       )}
 
       {/* Summary + finish stay in reach of the thumb, above the tab bar. */}
