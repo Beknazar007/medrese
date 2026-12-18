@@ -9,12 +9,12 @@
       "device": "desktop",
       "file": "videos/output/non-working-days/rector-ky.mp4",
       "subtitles": "videos/output/non-working-days/rector-ky.srt",
-      "duration_s": 52.3,
+      "duration_s": 62.8,
       "voice": "elevenlabs:eleven_v3:jsSE6b3qmZL9jOxuseza",
       "voice_note": null,
       "scenario": "videos/scenarios/non-working-days.md",
-      "scenario_hash": "1d3607afb6c5bb0bc98c3ebec0371ddef4f893e59b32ce1cd269d34ffec4c972",
-      "app_version": "1.1.0",
+      "scenario_hash": "e7a440dcdd97c4fc373353f5d1e750df8ea91f62ffc69d849d559bcfc0302305",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "required",
       "frames": [
@@ -22,7 +22,7 @@
         "videos/output/non-working-days/frames/rector-ky-middle.png",
         "videos/output/non-working-days/frames/rector-ky-end.png"
       ],
-      "created_at": "2026-12-07T22:24:27+06:00"
+      "created_at": "2026-12-18T19:25:45+06:00"
     },
     {
       "id": "non-working-days-rector-ru",
@@ -32,12 +32,12 @@
       "device": "desktop",
       "file": "videos/output/non-working-days/rector-ru.mp4",
       "subtitles": "videos/output/non-working-days/rector-ru.srt",
-      "duration_s": 55.2,
+      "duration_s": 63.8,
       "voice": "elevenlabs:eleven_v3:MWyJiWDobXN8FX3CJTdE",
       "voice_note": null,
       "scenario": "videos/scenarios/non-working-days.md",
-      "scenario_hash": "1d3607afb6c5bb0bc98c3ebec0371ddef4f893e59b32ce1cd269d34ffec4c972",
-      "app_version": "1.1.0",
+      "scenario_hash": "e7a440dcdd97c4fc373353f5d1e750df8ea91f62ffc69d849d559bcfc0302305",
+      "app_version": "1.3.1",
       "religious_review": "not_needed",
       "native_speaker_review": "not_needed",
       "frames": [
@@ -45,7 +45,7 @@
         "videos/output/non-working-days/frames/rector-ru-middle.png",
         "videos/output/non-working-days/frames/rector-ru-end.png"
       ],
-      "created_at": "2026-12-07T22:25:56+06:00"
+      "created_at": "2026-12-18T19:27:32+06:00"
     }
   ]
 }

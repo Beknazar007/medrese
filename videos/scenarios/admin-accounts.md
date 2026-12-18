@@ -1,5 +1,5 @@
 # Видео: Админ-аккаунты — ректор и заведующие
-feature: admin-accounts · role: rector · version: 0.0.0 · device: desktop
+feature: admin-accounts · role: rector · version: 1.4.0 · device: desktop
 Длительность: ~40 с
 
 ## Шаги
@@ -10,7 +10,10 @@ feature: admin-accounts · role: rector · version: 0.0.0 · device: desktop
   pause: 1.0
   say: intro
 - action: click
-  target: role=link[name="@nav.admin_accounts"]
+  target: role=navigation >> role=link[name="@rd.nav.settings"]
+  pause: 0.8
+- action: click
+  target: role=main >> role=link[name="@nav.admin_accounts"]
   pause: 1.0
   say: open
   id: 2
@@ -59,7 +62,7 @@ feature: admin-accounts · role: rector · version: 0.0.0 · device: desktop
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
 | intro | Ректор жана кафедра башчылары үчүн аккаунттарды ректор гана ачат. | Аккаунты ректора и заведующих создаёт только ректор. |
-| open | Менюдан бөлүмдү ачыңыз. | Откройте раздел в меню. |
+| open | Сол жактагы менюдан «Жөндөөлөр» бөлүмүн ачып, «Админ каттоолор» дегенди тандаңыз. Бул бөлүм ректордо гана бар. | В меню слева откройте «Настройки» и выберите «Админ-аккаунты». Этот раздел есть только у ректора. |
 | list | Бул жерде мурунку жазуулар. Карандаш менен оңдойсуз, себет менен өчүрөсүз. | Здесь существующие записи. Карандаш — изменить, корзина — удалить. |
 | add | Жаңысы үчүн «Кошуу» баскычын басыңыз. | Для новой записи нажмите «Добавить». |
 | fill | Колдонуучунун атын жана сырсөзүн жазыңыз. | Впишите имя пользователя и пароль. |

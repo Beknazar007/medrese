@@ -1,5 +1,5 @@
 # Видео: План и экзамен одного ученика
-feature: hifz-plans-exams · role: hafiz · version: 0.0.0 · device: mobile
+feature: hifz-plans-exams · role: hafiz · version: 1.4.0 · device: mobile
 Длительность: ~60 с
 
 ## Шаги
@@ -11,12 +11,9 @@ feature: hifz-plans-exams · role: hafiz · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.6
-- id: 3
-  action: click
-  target: role=link[name="@nav.hifz_journal"]
-  pause: 0.8
+  target: role=navigation >> role=link[name="@rd.nav.hifz"]
+  pause: 1.0
+  say: nav
 - id: 4
   action: click
   target: .MuiPaper-root:has-text("Осмонов Абдулла") >> role=button[name="@hifz.targets_button"]
@@ -89,6 +86,7 @@ feature: hifz-plans-exams · role: hafiz · version: 0.0.0 · device: mobile
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
+| nav | Төмөнкү менюдан «Хифз» бөлүмүн ачыңыз. | В нижнем меню откройте «Хифз». |
 | intro | Бир окуучуга план жана экзамен кошууну көрсөтөбүз. | Покажем, как добавить одному ученику план и экзамен. |
 | plans_icon | «Сабак» өтмөгүндө окуучунун картасындагы «Пландар» белгисин басыңыз. | Во вкладке «Урок» нажмите значок «Планы» на карточке ученика. |
 | plans_list | Мурунку пландар жогоруда. | Вверху — прежние планы. |

@@ -203,6 +203,13 @@ class Stand:
                     subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
                 else:
                     p.terminate()
+        # Wait until they are really gone: otherwise the next start() can see the old backend answer /health
+        # (e.g. a Docker-run backend still shutting down) and record against a stand that is about to vanish.
+        for p in self.procs:
+            try:
+                p.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                p.kill()
         self.procs.clear()
 
 
@@ -272,7 +279,13 @@ async def synthesize(lines: dict[str, str], voice: dict, out_dir: Path) -> dict[
 
 def spotlight(locator) -> None:
     # Headless video has no mouse pointer — outline the element so the viewer sees where to tap.
-    locator.scroll_into_view_if_needed()
+    try:
+        locator.scroll_into_view_if_needed()
+    except Exception as err:  # a list re-rendered right after a save: the locator finds the new element on retry
+        if "not attached" not in str(err):
+            raise
+        time.sleep(0.5)
+        locator.scroll_into_view_if_needed()
     locator.evaluate(
         """el => { const o = el.style.outline; el.style.outline = '3px solid #f5a623';
                     el.style.outlineOffset = '2px'; setTimeout(() => { el.style.outline = o; }, 900); }"""
@@ -342,7 +355,8 @@ def record(sc: Scenario, lang: str, base_url: str, clips: dict[str, Path], clip_
             if action == "login":  # quick, off-topic part of most videos: log in as a stand account
                 page.goto(base_url + "/login")
                 page.get_by_label(strings["login"]["username"]).fill(str(value))
-                page.get_by_label(strings["login"]["password"]).fill("password")
+                # Not by label: the «show password» button's name also contains the word «password».
+                page.locator("input[type=password]").fill("password")
                 page.get_by_role("button", name=strings["login"]["submit"]).click()
                 page.wait_for_load_state("networkidle")
             elif action == "goto":
@@ -359,6 +373,11 @@ def record(sc: Scenario, lang: str, base_url: str, clips: dict[str, Path], clip_
                 spotlight(loc)
                 time.sleep(0.5)
                 loc.click()
+            elif action == "longpress":  # the student tile opens its sheet on a long press (contextmenu)
+                loc = locate(page, target)
+                spotlight(loc)
+                time.sleep(0.8)
+                loc.click(button="right")
             elif action == "fill":
                 loc = locate(page, target)
                 spotlight(loc)
@@ -367,6 +386,8 @@ def record(sc: Scenario, lang: str, base_url: str, clips: dict[str, Path], clip_
                 else:
                     loc.click()
                     loc.press_sequentially(str(value), delay=90)  # typed letter by letter, like a person
+            elif action == "upload":  # value: a file under videos/tools/assets (a made-up sample, never a real document)
+                locate(page, target).set_input_files(str(TOOLS / "assets" / str(value)))
             elif action == "select":
                 locate(page, target).select_option(str(value))
             elif action == "highlight":

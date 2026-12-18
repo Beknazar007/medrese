@@ -11,8 +11,10 @@ feature: <feature> · role: <rector|dean|teacher|hafiz> · version: X.Y.Z · dev
   login      value: teacher|hafiz|dean|rector       — быстро войти учёткой стенда (обычно шаг 1)
   goto       target: /адрес                         — открыть страницу стенда
   click      target: <локатор>                      — нажать (элемент подсвечивается)
+  longpress  target: <локатор>                      — долгое нажатие (плитка ученика → окно ученика)
   fill       target: <локатор>, value: текст        — ввести текст по буквам
   select     target: <локатор>, value: вариант
+  upload     target: <input type=file>, value: файл из videos/tools/assets (только выдуманный образец)
   highlight  target: <локатор>                      — только подсветить
   wait       target: /адрес | <локатор>             — дождаться страницы или элемента
   press      value: Escape                          — нажать клавишу (закрыть меню)

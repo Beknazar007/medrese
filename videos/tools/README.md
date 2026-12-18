@@ -25,6 +25,15 @@ videos/tools/.venv/Scripts/python videos/tools/make_video.py videos/scenarios/lo
 Скрипт сам поднимает стенд (бэкенд :8767 на свежей SQLite, фронтенд :5177) и гасит его в конце.
 `PYTHON=...` — каким python запускать бэкенд стенда, если не `python`.
 
+**Без установки бэкенда (Mac, Docker).** Бэкенд стенда можно запускать в Docker — на компьютер ставятся только инструменты видео:
+
+```bash
+docker build -t medrese-video-stand backend          # один раз; после записи можно удалить: docker rmi medrese-video-stand
+PYTHON=videos/tools/stand-docker.sh videos/tools/.venv/bin/python videos/tools/make_video.py videos/scenarios/login.md
+```
+
+На macOS python в venv лежит в `.venv/bin/python` (на Windows — `.venv/Scripts/python`).
+
 Результат в `videos/output/<feature>/`:
 
 | файл | что это |

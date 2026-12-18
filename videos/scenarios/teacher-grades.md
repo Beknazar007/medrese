@@ -1,6 +1,6 @@
-# Видео: Как поставить оценки за экзамен
-feature: teacher-grades · role: teacher · version: 0.0.0 · device: mobile
-Длительность: ~50 с
+# Видео: Как поставить оценки на экзамене
+feature: teacher-grades · role: teacher · version: 1.4.0 · device: mobile
+Длительность: ~60 с
 
 ## Шаги
 ```yaml
@@ -11,48 +11,51 @@ feature: teacher-grades · role: teacher · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.6
-- id: 3
-  action: click
-  target: role=link[name="@nav.my_class"]
+  target: role=link[name="@rd.today.open_lesson"]
   pause: 1.0
-  say: open_class
+  say: open
+- id: 3
+  action: highlight
+  target: text=@rd.lesson.exam_hint
+  pause: 1.0
+  say: only_exam
 - id: 4
   action: click
-  target: label=@journal.exam_toggle
-  pause: 1.0
-  say: exam
+  target: role=switch
+  pause: 1.2
+  say: exam_on
 - id: 5
-  action: highlight
-  target: div[data-testid=attendance-card] >> nth=0 >> label=@journal.col_grade
-  pause: 1.0
-  say: column
+  action: longpress
+  target: role=button[name="Касымов Байэл"]
+  pause: 1.2
+  say: longpress
 - id: 6
   action: click
-  target: role=button[name="@journal.mark_all_present"]
-  pause: 1.0
-  say: attendance
+  target: role=dialog >> role=button[name="90"]
+  pause: 1.2
+  say: quick
 - id: 7
-  action: fill
-  target: div[data-testid=attendance-card]:has-text("Асанов Эмир") >> input[type=number]
-  value: "85"
+  action: click
+  target: role=dialog >> role=button[name="@rd.sheet.done"]
   pause: 0.8
-  say: score
+  say: done
 - id: 8
-  action: fill
-  target: div[data-testid=attendance-card]:has-text("Бакиров Нурислам") >> input[type=number]
-  value: "92"
+  action: longpress
+  target: role=button[name="Нурланов Ислам"]
   pause: 0.8
 - id: 9
   action: fill
-  target: div[data-testid=attendance-card]:has-text("Жумабеков Адил") >> input[type=number]
-  value: "74"
-  pause: 0.8
-  say: next
+  target: role=dialog >> label=@rd.sheet.other
+  value: "75"
+  pause: 1.2
+  say: other
 - id: 10
+  action: click
+  target: role=dialog >> role=button[name="@rd.sheet.done"]
+  pause: 1.0
+- id: 11
   action: highlight
-  target: text=@hifz.autosave_hint
+  target: text=@rd.lesson.saved
   pause: 2.0
   say: outro
 ```
@@ -60,15 +63,16 @@ feature: teacher-grades · role: teacher · version: 0.0.0 · device: mobile
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
-| intro | Бул видеодо сынак сабагында баа коюуну көрсөтөбүз. | Покажем, как поставить оценки на экзаменационном уроке. |
-| open_class | «Менин классым» бөлүмүн ачыңыз. Бүгүнкү сабак өзү ачылат. | Откройте «Мой класс». Сегодняшний урок откроется сам. |
-| exam | Баа сынак сабагында гана коюлат. «Бул — сынак» белгисин басыңыз. | Оценки ставятся только за экзамен. Отметьте «Это экзамен». |
-| column | Ар бир окуучуда баа үчүн талаа пайда болду. | У каждого ученика появилось поле для оценки. |
-| attendance | Адегенде ким келгенин белгилеңиз. | Сначала отметьте, кто пришёл. |
-| score | Ар бир окуучуга нөлдөн жүзгө чейин баа жазыңыз. | Впишите каждому оценку от нуля до ста. |
-| next | Калган окуучуларга да ушундай жазасыз. | Остальным — так же. |
+| intro | Бул видеодо сынакта баа коюуну көрсөтөбүз. | Покажем, как поставить оценки на экзамене. |
+| open | Бүгүнкү сабакты ачыңыз. | Откройте сегодняшний урок. |
+| only_exam | 0дөн 100гө чейинки баа сынакта гана коюлат. | Оценки от 0 до 100 ставятся только на экзамене. |
+| exam_on | Сынак болсо, «Бул — сынак» которгучун күйгүзүңүз. | Если это экзамен, включите переключатель «Это экзамен». |
+| longpress | Окуучунун атын басып, кармап туруңуз — анын терезеси ачылат. | Нажмите на ученика и подержите — откроется его окно. |
+| quick | Баа баскычтары бар: 100, 90, 80, 70. Бирин басыңыз. | Есть кнопки с оценками: 100, 90, 80, 70. Нажмите нужную. |
+| done | «Даяр» баскычы терезени жабат. | Кнопка «Готово» закрывает окно. |
+| other | Башка баа керек болсо, аны «Башка» талаасына жазыңыз. | Если нужна другая оценка, впишите её в поле «Другая». |
 | outro | Баалар өзү сакталат. Даяр! | Оценки сохраняются сами. Готово! |
 
-Данные: стенд `e2e/fixtures/seed.py`, реальных имён нет.
+Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат», урок «Фикх», группа «Кары 1»), реальных имён нет.
 
 Проверка носителем языка: требуется

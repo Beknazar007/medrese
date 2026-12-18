@@ -1,5 +1,5 @@
 # Видео: Как сменить пароль
-feature: change-password · role: teacher · version: 0.0.0 · device: mobile
+feature: change-password · role: teacher · version: 1.4.0 · device: mobile
 Длительность: ~45 с
 
 ## Шаги
@@ -11,14 +11,14 @@ feature: change-password · role: teacher · version: 0.0.0 · device: mobile
   say: intro
 - id: 2
   action: click
-  target: role=button[name="@nav.menu"]
-  pause: 0.8
-  say: menu
+  target: role=navigation >> role=link[name="@rd.nav.me"]
+  pause: 1.0
+  say: me
 - id: 3
   action: click
-  target: role=button[name="@nav.change_password"]
+  target: role=button[name="@rd.me.password"]
   pause: 1.0
-  say: item
+  say: open
 - id: 4
   action: fill
   target: role=dialog >> label=@password.current
@@ -40,27 +40,27 @@ feature: change-password · role: teacher · version: 0.0.0 · device: mobile
 - id: 7
   action: click
   target: role=dialog >> role=button[name="@password.save"]
-  pause: 1.0
+  pause: 2.5
   say: save
 - id: 8
-  action: wait
-  target: /schedule
-  pause: 2.5
+  action: highlight
+  target: role=button[name="@rd.me.logout"]
+  pause: 2.0
   say: outro
 ```
 
 ## Озвучка
 | ключ | ky (кыргызча) | ru |
 |---|---|---|
-| intro | Ректор берген сырсөздү өзүңүздүкүнө алмаштырыңыз. Кантип экенин көрсөтөбүз. | Пароль, выданный ректором, лучше сменить на свой. Покажем как. |
-| menu | Менюну ачыңыз. | Откройте меню. |
-| item | «Сырсөздү алмаштыруу» дегенди басыңыз. | Нажмите «Сменить пароль». |
-| current | Азыркы сырсөздү жазыңыз. | Введите текущий пароль. |
-| new | Жаңы сырсөздү жазыңыз, кеминде алты белги. | Введите новый пароль, не короче шести символов. |
+| intro | Бул видеодо сырсөздү кантип алмаштырууну көрсөтөбүз. | Покажем, как сменить пароль. |
+| me | Төмөнкү менюдан «Мен» бөлүмүн ачыңыз. | В нижнем меню откройте «Профиль». |
+| open | «Сырсөздү алмаштыруу» баскычын басыңыз. | Нажмите «Сменить пароль». |
+| current | Адегенде учурдагы сырсөздү жазыңыз. | Сначала введите текущий пароль. |
+| new | Жаңы сырсөздү жазыңыз, кеминде сегиз белги. | Введите новый пароль, не короче восьми символов. |
 | repeat | Жаңы сырсөздү дагы бир жолу жазыңыз. | Повторите новый пароль. |
-| save | «Сактоо» баскычын басыңыз. | Нажмите «Сохранить». |
-| outro | Ылдыйда «Сырсөз алмаштырылды» деген билдирүү чыкты. Кийинки жолу жаңы сырсөз менен киресиз. | Внизу появилось сообщение «Пароль изменён». В следующий раз входите с новым паролем. |
+| save | «Сактоо» баскычын басыңыз. Башка түзмөктөрдөгү кирүүлөр жабылат. | Нажмите «Сохранить». Вход на других устройствах закроется. |
+| outro | Кийинки жолу жаңы сырсөз менен киресиз. Чыгуу баскычы да ушул жерде. | В следующий раз входите с новым паролем. Кнопка «Выйти» — тоже здесь. |
 
-Данные: стенд `e2e/fixtures/seed.py`, реальных имён нет.
+Данные: стенд `e2e/fixtures/seed.py` (учитель «Мамытов Азамат»), реальных имён нет.
 
 Проверка носителем языка: требуется
