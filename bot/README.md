@@ -5,6 +5,7 @@
 
 - Логика: [`src/bot.js`](src/bot.js). Без ввода-вывода: на вход update, на выходе вызовы Bot API. Тесты: `npm test`.
 - Вебхук: [`src/index.js`](src/index.js), Cloudflare Worker. Проверяет секрет вебхука.
+- Прогресс: что пользователь уже посмотрел, хранится в Cloudflare KV `SEEN` (ключ `u:<chat id>`, список тем). В меню у просмотренных тем ✅, над списком «Көрүлдү: n/N (%)», на 100% бот поздравляет. После видео — одна кнопка «📚 Темалар».
 - Меню: [`src/catalog.json`](src/catalog.json). Создаётся из `videos/registry.json` скриптом
   `python videos/tools/bot_catalog.py`, а `publish_telegram.py --send` пересобирает его сам.
   Темы, их кыргызские и русские названия и для кого они показываются задаются в `TOPICS` в `bot_catalog.py`.
