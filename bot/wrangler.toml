@@ -2,3 +2,8 @@ name = "medrese-help-bot"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 # Secrets, never in this file: npx wrangler secret put BOT_TOKEN / WEBHOOK_SECRET
+
+# Watched topics per chat, for the progress (✅, «Көрүлдү: n/N», 100%).
+[[kv_namespaces]]
+binding = "SEEN"
+id = "7e63de38029845429875ef38e93f5702"
