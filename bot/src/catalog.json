@@ -1,0 +1,413 @@
+{
+ "channel": "-1004361585977",
+ "topics": [
+  {
+   "key": "install-app-android-chrome",
+   "aud": "tha",
+   "title": {
+    "ky": "Android телефонго орнотуу",
+    "ru": "Установить на Android"
+   },
+   "post": {
+    "ky": 141,
+    "ru": 142
+   }
+  },
+  {
+   "key": "install-app-iphone-safari",
+   "aud": "tha",
+   "title": {
+    "ky": "iPhone'го орнотуу (Safari)",
+    "ru": "Установить на iPhone (Safari)"
+   },
+   "post": {
+    "ky": 172,
+    "ru": 173
+   }
+  },
+  {
+   "key": "install-app-iphone-chrome",
+   "aud": "tha",
+   "title": {
+    "ky": "iPhone'го орнотуу (Chrome)",
+    "ru": "Установить на iPhone (Chrome)"
+   },
+   "post": {
+    "ky": 143,
+    "ru": 144
+   }
+  },
+  {
+   "key": "login-teacher",
+   "aud": "tha",
+   "title": {
+    "ky": "Тиркемеге кирүү",
+    "ru": "Как войти в приложение"
+   },
+   "post": {
+    "ky": 139,
+    "ru": 140
+   }
+  },
+  {
+   "key": "change-password-teacher",
+   "aud": "tha",
+   "title": {
+    "ky": "Сырсөздү алмаштыруу",
+    "ru": "Как сменить пароль"
+   },
+   "post": {
+    "ky": 150,
+    "ru": 151
+   }
+  },
+  {
+   "key": "settings-teacher",
+   "aud": "tha",
+   "title": {
+    "ky": "Тил жана түнкү режим",
+    "ru": "Язык и ночной режим"
+   },
+   "post": {
+    "ky": 188,
+    "ru": 189
+   }
+  },
+  {
+   "key": "teacher-schedule-teacher",
+   "aud": "th",
+   "title": {
+    "ky": "Менин сабак жадыбалым",
+    "ru": "Моё расписание"
+   },
+   "post": {
+    "ky": 200,
+    "ru": 201
+   }
+  },
+  {
+   "key": "teacher-attendance-teacher",
+   "aud": "th",
+   "title": {
+    "ky": "Сабакта катышууну белгилөө",
+    "ru": "Отметить посещаемость"
+   },
+   "post": {
+    "ky": 194,
+    "ru": 195
+   }
+  },
+  {
+   "key": "teacher-grades-teacher",
+   "aud": "th",
+   "title": {
+    "ky": "Сынакта баа коюу",
+    "ru": "Оценки на экзамене"
+   },
+   "post": {
+    "ky": 196,
+    "ru": 197
+   }
+  },
+  {
+   "key": "teacher-notes-teacher",
+   "aud": "th",
+   "title": {
+    "ky": "Окуучу жөнүндө эскертмелер",
+    "ru": "Заметки об ученике"
+   },
+   "post": {
+    "ky": 198,
+    "ru": 199
+   }
+  },
+  {
+   "key": "teacher-summary-teacher",
+   "aud": "th",
+   "title": {
+    "ky": "Класстын журналы жана жыйынтыктар",
+    "ru": "Журнал класса и итоги"
+   },
+   "post": {
+    "ky": 202,
+    "ru": 203
+   }
+  },
+  {
+   "key": "hifz-lesson-hafiz",
+   "aud": "h",
+   "title": {
+    "ky": "Хафиз сабагы: баалар жана беттер",
+    "ru": "Урок хифза: оценки и страницы"
+   },
+   "post": {
+    "ky": 166,
+    "ru": 167
+   }
+  },
+  {
+   "key": "hifz-gradebook-hafiz",
+   "aud": "h",
+   "title": {
+    "ky": "Хафиз журналы",
+    "ru": "Журнал хифза"
+   },
+   "post": {
+    "ky": 164,
+    "ru": 165
+   }
+  },
+  {
+   "key": "hifz-assignments-hafiz",
+   "aud": "h",
+   "title": {
+    "ky": "Хафиз тапшырмалары",
+    "ru": "Задания хифза"
+   },
+   "post": {
+    "ky": 162,
+    "ru": 163
+   }
+  },
+  {
+   "key": "hifz-plans-exams-hafiz",
+   "aud": "h",
+   "title": {
+    "ky": "Окуучунун планы жана сынагы",
+    "ru": "План и экзамен ученика"
+   },
+   "post": {
+    "ky": 168,
+    "ru": 169
+   }
+  },
+  {
+   "key": "manager-today-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Жетекчинин «Бүгүн» бети",
+    "ru": "«Сегодня» руководства"
+   },
+   "post": {
+    "ky": 174,
+    "ru": 175
+   }
+  },
+  {
+   "key": "monitoring-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Мугалимдердин мониторинги",
+    "ru": "Мониторинг учителей"
+   },
+   "post": {
+    "ky": 176,
+    "ru": 177
+   }
+  },
+  {
+   "key": "reports-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Excel отчетун жүктөп алуу",
+    "ru": "Отчёт в Excel"
+   },
+   "post": {
+    "ky": 180,
+    "ru": 181
+   }
+  },
+  {
+   "key": "schedule-edit-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Сабак жадыбалын көрүү жана өзгөртүү",
+    "ru": "Расписание: посмотреть и изменить"
+   },
+   "post": {
+    "ky": 184,
+    "ru": 185
+   }
+  },
+  {
+   "key": "dashboard-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Статистика",
+    "ru": "Статистика"
+   },
+   "post": {
+    "ky": 152,
+    "ru": 153
+   }
+  },
+  {
+   "key": "students-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Студенттер",
+    "ru": "Студенты"
+   },
+   "post": {
+    "ky": 190,
+    "ru": 191
+   }
+  },
+  {
+   "key": "documents-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Студенттин документтери",
+    "ru": "Документы студента"
+   },
+   "post": {
+    "ky": 156,
+    "ru": 157
+   }
+  },
+  {
+   "key": "excuses-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Окуучуну бошотуу",
+    "ru": "Освобождение ученика"
+   },
+   "post": {
+    "ky": 158,
+    "ru": 159
+   }
+  },
+  {
+   "key": "teachers-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Мугалимдер жана алардын логиндери",
+    "ru": "Учителя и их логины"
+   },
+   "post": {
+    "ky": 204,
+    "ru": 205
+   }
+  },
+  {
+   "key": "groups-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Группалар",
+    "ru": "Группы"
+   },
+   "post": {
+    "ky": 160,
+    "ru": 161
+   }
+  },
+  {
+   "key": "subjects-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Предметтер жана сааттар",
+    "ru": "Предметы и часы"
+   },
+   "post": {
+    "ky": 192,
+    "ru": 193
+   }
+  },
+  {
+   "key": "assignments-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Ким кайсы предметти окутат",
+    "ru": "Кто какой предмет ведёт"
+   },
+   "post": {
+    "ky": 148,
+    "ru": 149
+   }
+  },
+  {
+   "key": "hifz-view-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Хафиз журналын көрүү",
+    "ru": "Хафиз-журнал (просмотр)"
+   },
+   "post": {
+    "ky": 170,
+    "ru": 171
+   }
+  },
+  {
+   "key": "departments-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Кафедралар жана башчылар",
+    "ru": "Кафедры и заведующие"
+   },
+   "post": {
+    "ky": 154,
+    "ru": 155
+   }
+  },
+  {
+   "key": "semesters-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Семестрлер",
+    "ru": "Семестры"
+   },
+   "post": {
+    "ky": 186,
+    "ru": 187
+   }
+  },
+  {
+   "key": "non-working-days-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Иштебеген күндөр",
+    "ru": "Нерабочие дни"
+   },
+   "post": {
+    "ky": 178,
+    "ru": 179
+   }
+  },
+  {
+   "key": "rooms-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Аудиториялар",
+    "ru": "Аудитории"
+   },
+   "post": {
+    "ky": 182,
+    "ru": 183
+   }
+  },
+  {
+   "key": "timeslots-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Коңгуроолор жана пара убактысы",
+    "ru": "Звонки и время пар"
+   },
+   "post": {
+    "ky": 206,
+    "ru": 207
+   }
+  },
+  {
+   "key": "admin-accounts-rector",
+   "aud": "a",
+   "title": {
+    "ky": "Админ аккаунттары",
+    "ru": "Админ-аккаунты"
+   },
+   "post": {
+    "ky": 146,
+    "ru": 147
+   }
+  }
+ ]
+}

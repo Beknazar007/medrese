@@ -218,6 +218,11 @@ def main() -> None:
         print(f"опубликовано: {e['published_url'] or message['message_id']}")
     if not args.send:
         print("\nЭто пробный прогон. Отправить: --send")
+    else:
+        # The help bot's menu points at channel posts: refresh it, then redeploy the bot (bot/README.md).
+        import bot_catalog
+
+        bot_catalog.main()
 
 
 if __name__ == "__main__":

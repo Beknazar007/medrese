@@ -1,0 +1,4 @@
+name = "medrese-help-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+# Secrets, never in this file: npx wrangler secret put BOT_TOKEN / WEBHOOK_SECRET
